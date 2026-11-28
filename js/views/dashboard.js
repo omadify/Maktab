@@ -318,6 +318,19 @@ function renderDirectorDashboard(el, ctx) {
               <div>Yakuniy hisobot (25-sana): <b>${esc(deadlines.d25Label)}</b> (${deadlines.n25} kun qoldi)</div>
             </div>
           </div>
+
+          <div class="card card-compact">
+            <div class="card-header" style="margin-bottom:8px">
+              <div style="display:flex;align-items:center;gap:8px"><div class="kpi-icon primary">${icon('megaphone', 15)}</div><h3 class="card-title">So‘nggi e’lonlar</h3></div>
+              <button type="button" class="btn btn-ghost btn-sm" id="dir-ann-btn">Barchasi ${icon('chevron-right', 14)}</button>
+            </div>
+            ${((ctx.announcements?.rows || []).filter(a => a.status === 'published').slice(0, 2).map(a => `
+              <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px">
+                <div style="font-weight:600;color:var(--text)">${esc(a.title)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${esc(a.author_name || 'Rahbariyat')}</div>
+              </div>
+            `).join('')) || '<p style="margin:0;font-size:12.5px;color:var(--text-muted)">Hozircha faol e’lonlar yo‘q.</p>'}
+          </div>
         </div>
       </div>
     </div>
@@ -362,6 +375,8 @@ function renderDirectorDashboard(el, ctx) {
   $('#dir-all-rank').onclick = () => ctx.navigate('ranking');
   const monBtn = $('#dir-mon-btn');
   if (monBtn) monBtn.onclick = () => ctx.navigate('monitoring');
+  const annBtn = $('#dir-ann-btn');
+  if (annBtn) annBtn.onclick = () => ctx.navigate('announcements');
   $$('[data-open-prof]').forEach(c => { c.onclick = () => ctx.openProfile(Number(c.dataset.openProf)); });
 }
 
@@ -695,6 +710,19 @@ function renderTeacherDashboard(el, ctx) {
               Yakuniy hisobot: <b>${esc(deadlines.d25Label)}</b> (${deadlines.n25} kun)
             </div>
           </div>
+
+          <div class="card card-compact">
+            <div class="card-header" style="margin-bottom:8px">
+              <div style="display:flex;align-items:center;gap:8px"><div class="kpi-icon primary">${icon('megaphone', 15)}</div><h3 class="card-title">Maktab e’lonlari</h3></div>
+              <button type="button" class="btn btn-ghost btn-sm" id="td-ann-btn">Barchasi ${icon('chevron-right', 14)}</button>
+            </div>
+            ${((ctx.announcements?.rows || []).filter(a => a.status === 'published').slice(0, 2).map(a => `
+              <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px">
+                <div style="font-weight:600;color:var(--text)">${esc(a.title)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${esc(a.author_name || 'Rahbariyat')}</div>
+              </div>
+            `).join('')) || '<p style="margin:0;font-size:12.5px;color:var(--text-muted)">Hozircha faol e’lonlar yo‘q.</p>'}
+          </div>
         </div>
       </div>
     </div>
@@ -706,6 +734,8 @@ function renderTeacherDashboard(el, ctx) {
   $('#td-dev').onclick = () => ctx.navigate('dev_plan');
   $('#td-my-res').onclick = () => ctx.navigate('my_results');
   $('#td-open-prof').onclick = () => ctx.openProfile(me.id);
+  const tdAnn = $('#td-ann-btn');
+  if (tdAnn) tdAnn.onclick = () => ctx.navigate('announcements');
 }
 
 /* ==========================================================================

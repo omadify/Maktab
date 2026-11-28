@@ -1,6 +1,7 @@
-// Application Orchestrator V6: 3-Layer Liquid Shell, Native Mobile Dock, RBAC Router, V6 Modules & Safe State Lifecycle
+// Application Orchestrator V10: Aether Institutional, Public Homepage, E'lonlar, Liquid Shell & RBAC Router
 import { ROLE, IMAP } from './js/config.js';
 import { api, saveSession, loadSession, isV4SecurityActive } from './js/api.js';
+import { isDemoMode } from './js/demo.js';
 import { icon } from './js/icons.js';
 import {
   $,
@@ -16,6 +17,7 @@ import {
   animateCounters
 } from './js/ui.js';
 import { syncLiquidPills, bindScrollAwareTopbar } from './js/motion.js';
+import { renderPublicHome } from './js/views/public_home.js';
 import { renderLogin, renderPasswordChange } from './js/views/auth.js';
 import { buildNotifications, markLocalNotifRead, openGlobalSearch } from './js/command.js';
 import { renderDashboard, renderMyResults, renderAnalytics, resetDashboardViewState } from './js/views/dashboard.js';
@@ -27,6 +29,7 @@ import { renderMonitoring } from './js/views/monitoring.js';
 import { renderMyActivity } from './js/views/activity.js';
 import { renderAppeals, resetAppealsViewState } from './js/views/appeals.js';
 import { renderDevPlan, resetDevPlanViewState } from './js/views/dev_plan.js';
+import { renderAnnouncements, resetAnnouncementsViewState } from './js/views/announcements.js';
 
 const STATE = {
   users: [],
@@ -35,6 +38,7 @@ const STATE = {
   myActivity: { available: null, rows: [] },
   appeals: { available: null, rows: [] },
   devGoals: { available: null, rows: [] },
+  announcements: { available: null, rows: [] },
   serverNotifications: [],
   loading: false,
   syncError: null,
@@ -42,6 +46,7 @@ const STATE = {
 };
 
 let ME = null;
+let PUBLIC_VIEW = 'home';
 let SESSION_EXPIRES_AT = null;
 let CUR_ROUTE = 'dashboard';
 let ROUTE_PARAMS = {};
@@ -73,6 +78,7 @@ const ROUTE_TITLES = {
   presence: 'Faol foydalanuvchilar',
   my_activity: 'Mening faoliyatim',
   appeals: 'Murojaatlar va apellyatsiyalar',
+  announcements: 'E’lonlar',
   dev_plan: 'Rivojlanish rejasi',
   settings: 'Sozlamalar'
 };
@@ -104,6 +110,7 @@ function getNavSections() {
       items: [
         { id: 'reviews', label: 'Tasdiqlash markazi', icon: 'check-circle', badge: pendingReviewCount },
         { id: 'appeals', label: 'Murojaatlar', icon: 'message-square', badge: openAppealsCount },
+        { id: 'announcements', label: 'E’lonlar', icon: 'megaphone' },
         { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' }
       ]
     });
@@ -138,6 +145,7 @@ function getNavSections() {
     sections.push({
       title: 'Ma’lumotnoma va monitoring',
       items: [
+        { id: 'announcements', label: 'E’lonlar', icon: 'megaphone' },
         { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' },
         { id: 'reports', label: 'Hisobotlar', icon: 'file-text' },
         { id: 'my_activity', label: 'Mening faoliyatim', icon: 'clock' },
@@ -160,6 +168,7 @@ function getNavSections() {
       title: 'Katalog va tahlil',
       items: [
         { id: 'teachers', label: 'Pedagoglar', icon: 'users' },
+        { id: 'announcements', label: 'E’lonlar', icon: 'megaphone' },
         { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' },
         { id: 'analytics', label: 'Statistika', icon: 'bar-chart-3' },
         { id: 'reports', label: 'Hisobotlar', icon: 'file-text' },
@@ -180,7 +189,7 @@ function getNavSections() {
       title: 'Shaxsiy kabinet',
       items: [
         { id: 'profile', label: 'Profil va portfolio', icon: 'user' },
-        { id: 'my_activity', label: 'Mening faoliyatim', icon: 'clock' },
+        { id: 'announcements', label: 'E’lonlar', icon: 'megaphone' },
         { id: 'appeals', label: 'Murojaatlar', icon: 'message-square', badge: openAppealsCount },
         { id: 'dev_plan', label: 'Rivojlanish rejasi', icon: 'target' },
         { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' }
@@ -232,15 +241,15 @@ function getMobileDockItems() {
 
 function getAllowedRoutes(role) {
   if (role === 'director') {
-    return ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+    return ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
   }
   if (role === 'it_admin') {
-    return ['dashboard', 'admin', 'teachers', 'ranking', 'criteria', 'reports', 'monitoring', 'login_history', 'presence', 'my_activity', 'profile', 'portfolio_print', 'settings'];
+    return ['dashboard', 'admin', 'teachers', 'ranking', 'criteria', 'reports', 'monitoring', 'login_history', 'presence', 'my_activity', 'announcements', 'profile', 'portfolio_print', 'settings'];
   }
   if (role === 'reviewer') {
-    return ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'my_activity', 'appeals', 'profile', 'portfolio_print', 'settings'];
+    return ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'my_activity', 'appeals', 'announcements', 'profile', 'portfolio_print', 'settings'];
   }
-  return ['dashboard', 'my_results', 'add_entry', 'ranking', 'criteria', 'my_activity', 'appeals', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+  return ['dashboard', 'my_results', 'add_entry', 'ranking', 'criteria', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
 }
 
 function startHeartbeat() {
@@ -283,6 +292,7 @@ function resetAllModules() {
   resetAdminViewState();
   resetAppealsViewState();
   resetDevPlanViewState();
+  resetAnnouncementsViewState();
 }
 
 async function handleLogout() {
@@ -301,6 +311,7 @@ async function handleLogout() {
   STATE.myActivity = { available: null, rows: [] };
   STATE.appeals = { available: null, rows: [] };
   STATE.devGoals = { available: null, rows: [] };
+  STATE.announcements = { available: null, rows: [] };
   STATE.serverNotifications = [];
   resetAllModules();
   render();
@@ -334,6 +345,7 @@ async function syncData(showToastOnError = false) {
     if (isV4SecurityActive()) {
       tasks.push(api.fetchNotifications().then(n => { STATE.serverNotifications = n; }).catch(() => {}));
       tasks.push(api.fetchMyActivity(120).then(a => { STATE.myActivity = a; }).catch(() => {}));
+      tasks.push(api.fetchAnnouncements().then(an => { STATE.announcements = an; }).catch(() => {}));
       if (['teacher', 'reviewer', 'director'].includes(ME.role)) {
         tasks.push(api.fetchAppeals().then(ap => { STATE.appeals = ap; }).catch(() => {}));
         tasks.push(api.fetchDevGoals().then(dg => { STATE.devGoals = dg; }).catch(() => {}));
@@ -379,6 +391,7 @@ function getContext() {
     myActivity: STATE.myActivity,
     appeals: STATE.appeals,
     devGoals: STATE.devGoals,
+    announcements: STATE.announcements,
     serverNotifications: STATE.serverNotifications,
     lastSync: STATE.lastSync,
     route: CUR_ROUTE,
@@ -479,7 +492,8 @@ function renderAppShell() {
   const notifications = buildNotifications({
     ...ctx,
     appeals: STATE.appeals.rows || [],
-    devGoals: STATE.devGoals.rows || []
+    devGoals: STATE.devGoals.rows || [],
+    announcements: STATE.announcements.rows || []
   });
   const unreadCount = notifications.filter(n => !n.read).length;
   const isDark = resolveTheme() === 'dark';
@@ -615,6 +629,11 @@ function renderAppShell() {
         ${IS_OFFLINE ? `
           <div class="offline-banner" role="status">
             ${icon('wifi-off', 15)}<span>Internet aloqasi uzilgan. Ma’lumotlar yangilanmayapti.</span>
+          </div>
+        ` : ''}
+        ${isDemoMode() ? `
+          <div class="pub-demo-banner noprint" role="status" style="width:100%;margin:0 0 12px">
+            ${icon('info', 15)}<span><b>Sinov (Demo) rejimi:</b> Xavfsiz mahalliy ko‘rish — haqiqiy bazaga yozilmaydi.</span>
           </div>
         ` : ''}
 
@@ -763,6 +782,7 @@ function renderAppShell() {
   else if (CUR_ROUTE === 'monitoring' || CUR_ROUTE === 'login_history' || CUR_ROUTE === 'presence') renderMonitoring(main, ctx);
   else if (CUR_ROUTE === 'my_activity') renderMyActivity(main, ctx);
   else if (CUR_ROUTE === 'appeals') renderAppeals(main, ctx);
+  else if (CUR_ROUTE === 'announcements') renderAnnouncements(main, ctx);
   else if (CUR_ROUTE === 'dev_plan') renderDevPlan(main, ctx);
   else if (CUR_ROUTE === 'settings') renderSettings(main, ctx);
 
@@ -775,10 +795,26 @@ function render() {
   const root = $('#root');
   if (!ME) {
     stopHeartbeat();
+    if (PUBLIC_VIEW === 'home') {
+      renderPublicHome(root, {
+        onOpenLogin: () => {
+          PUBLIC_VIEW = 'login';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+      return;
+    }
     renderLogin(root, {
+      onBackHome: () => {
+        PUBLIC_VIEW = 'home';
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
       onLoginSuccess: async user => {
         const sess = loadSession();
         ME = user;
+        PUBLIC_VIEW = 'home';
         SESSION_EXPIRES_AT = sess?.expiresAt || null;
         EXPIRY_WARNED = false;
         CUR_ROUTE = 'dashboard';

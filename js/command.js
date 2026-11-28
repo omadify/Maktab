@@ -22,7 +22,7 @@ export function markLocalNotifRead(id) {
 }
 
 export function buildNotifications(ctx) {
-  const { me, entries, appeals = [], devGoals = [], serverNotifications = [] } = ctx;
+  const { me, entries, appeals = [], devGoals = [], announcements = [], serverNotifications = [] } = ctx;
   const prefs = me.preferences?.notif_prefs || {};
   const items = [];
   const seenKeys = new Set();
@@ -175,13 +175,29 @@ export function buildNotifications(ctx) {
     });
   }
 
+  // 8. Published Important/Urgent Announcements
+  const annRows = Array.isArray(announcements) ? announcements : (announcements?.rows || []);
+  for (const a of annRows.filter(x => x.status === 'published').slice(0, 3)) {
+    const id = `ann_${a.id}`;
+    items.push({
+      id,
+      read: localRead.has(id),
+      tone: a.priority === 'urgent' ? 'error' : (a.priority === 'important' ? 'warning' : 'primary'),
+      icon: 'megaphone',
+      title: `E’lon: ${a.title}`,
+      desc: a.author_name || 'Maktab ma’muriyati',
+      action: () => { markLocalNotifRead(id); ctx.navigate('announcements'); }
+    });
+  }
+
   return items;
 }
 
 export function openGlobalSearch(ctx) {
-  const { me, users, entries, navigate, openProfile, navPages = [] } = ctx;
+  const { me, users, entries, announcements = { rows: [] }, navigate, openProfile, navPages = [] } = ctx;
   const ranking = getRanking(users, entries);
   const canSeeStaffUsers = ['director', 'it_admin', 'reviewer'].includes(me.role);
+  const annRows = Array.isArray(announcements) ? announcements : (announcements?.rows || []);
   let selectedIdx = 0;
 
   openModal({
@@ -309,6 +325,31 @@ export function openGlobalSearch(ctx) {
               onSelect: () => { closeModal(true); navigate('criteria', { highlightInd: i.id }); }
             }))
           });
+        }
+
+        // 4B. Published Announcements
+        if (annRows.length) {
+          const matchedAnn = annRows
+            .filter(a => !query || `${a.title} ${a.body}`.toLowerCase().includes(query))
+            .slice(0, 3);
+          if (matchedAnn.length) {
+            groups.push({
+              label: 'E’lonlar',
+              items: matchedAnn.map(a => ({
+                html: `
+                  <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                    <span style="color:var(--primary)">${icon('megaphone', 15)}</span>
+                    <div style="min-width:0">
+                      <div style="font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.title)}</div>
+                      <div style="font-size:12px;color:var(--text-muted)">${esc(a.author_name || 'Rahbariyat')}</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-neutral">E’lon</span>
+                `,
+                onSelect: () => { closeModal(true); navigate('announcements'); }
+              }))
+            });
+          }
         }
 
         // 5. Permitted entries (when query >= 2 chars)

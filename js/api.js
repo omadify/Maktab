@@ -1,5 +1,12 @@
-// Hardened Supabase Data Access Layer V6: AbortController, Timeouts, File Magic Validation, V4+V6 RPCs + Graceful Fallback
+// Hardened Supabase Data Access Layer V10: AbortController, Timeouts, File Magic Validation, V4+V6+V10 RPCs + Safe Demo Mode
 import { CFG, detectClientMeta, tempPw } from './config.js';
+import { isDemoMode, createDemoStore } from './demo.js';
+
+let demoStore = null;
+function getDemo() {
+  if (!demoStore) demoStore = createDemoStore();
+  return demoStore;
+}
 
 const SESSION_KEY = 'maktab_session_v4';
 const LEGACY_KEY = 'maktab_user';
@@ -181,6 +188,14 @@ export async function validateImageFile(file) {
 
 export const api = {
   async login(login, pw) {
+    if (isDemoMode()) {
+      const res = getDemo().login(login);
+      if (!res.ok) return res;
+      v4MigrationAvailable = true;
+      v6MigrationAvailable = true;
+      saveSession(res.user, res.token, res.expiresAt);
+      return res;
+    }
     const meta = detectClientMeta();
     try {
       const res = await req('rpc/auth_login', {
@@ -247,6 +262,12 @@ export const api = {
   },
 
   async fetchWorkspaceData() {
+    if (isDemoMode()) {
+      const d = getDemo();
+      v4MigrationAvailable = true;
+      v6MigrationAvailable = true;
+      return { me: d.getCurrentUser(), users: [...d.users], entries: [...d.entries] };
+    }
     const token = getSessionToken();
     if (token) {
       try {
@@ -278,6 +299,7 @@ export const api = {
   },
 
   async submitEntry(entry) {
+    if (isDemoMode()) return getDemo().submitEntry(entry);
     const token = getSessionToken();
     if (token && v4MigrationAvailable) {
       return req('rpc/submit_entry', {
@@ -301,6 +323,7 @@ export const api = {
   },
 
   async reviewEntry(id, status, note, revUid) {
+    if (isDemoMode()) return getDemo().reviewEntry(id, status, note);
     const token = getSessionToken();
     if (token && v4MigrationAvailable) {
       const res = await req('rpc/review_entry_atomic', {
@@ -378,6 +401,24 @@ export const api = {
   },
 
   async fetchMonitoringData(limit = 150) {
+    if (isDemoMode()) {
+      return {
+        available: true,
+        activities: [
+          { id: 1, actor_uid: 1, actor_name: 'Alisher Xolmatov', actor_role: 'director', action: 'announcement_published', target_type: 'announcement', target_id: '1', outcome: 'success', created_at: new Date().toISOString(), metadata: {} },
+          { id: 2, actor_uid: 3, actor_name: 'D.Rasulova', actor_role: 'reviewer', action: 'entry_approved', target_type: 'entry', target_id: '1003', outcome: 'success', created_at: new Date(Date.now() - 3600000).toISOString(), metadata: { ind: 18 } }
+        ],
+        logins: [
+          { id: 1, uid: 1, login: 'direktor', user_name: 'Alisher Xolmatov', role: 'director', success: true, device_type: 'desktop', browser: 'Chrome', os: 'Windows', created_at: new Date().toISOString() },
+          { id: 2, uid: 101, login: 'a.karimov', user_name: 'Azizbek Karimov', role: 'teacher', success: true, device_type: 'mobile', browser: 'Safari', os: 'iOS', created_at: new Date(Date.now() - 1800000).toISOString() }
+        ],
+        presence: [
+          { uid: 1, last_seen_at: new Date().toISOString(), active_sessions: 1 },
+          { uid: 101, last_seen_at: new Date(Date.now() - 60000).toISOString(), active_sessions: 1 }
+        ],
+        serverTime: new Date().toISOString()
+      };
+    }
     const token = getSessionToken();
     if (!token) return { available: false, activities: [], logins: [], presence: [] };
     try {
@@ -412,6 +453,7 @@ export const api = {
   },
 
   async fetchNotifications() {
+    if (isDemoMode()) return [];
     const token = getSessionToken();
     if (!token || !v4MigrationAvailable) return [];
     try {
@@ -474,6 +516,9 @@ export const api = {
   },
 
   async fetchMySessions() {
+    if (isDemoMode()) {
+      return { available: true, rows: [{ id: 'demo-sess-1', device_type: 'desktop', browser: 'Chrome', os: 'Linux', created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), expires_at: new Date(Date.now() + 12 * 3600000).toISOString(), is_current: true }] };
+    }
     const token = getSessionToken();
     if (!token) return { available: false, rows: [] };
     try {
@@ -499,6 +544,7 @@ export const api = {
   },
 
   async fetchMyActivity(limit = 120) {
+    if (isDemoMode()) return { available: true, rows: [] };
     const token = getSessionToken();
     if (!token) return { available: false, rows: [] };
     try {
@@ -518,6 +564,7 @@ export const api = {
   },
 
   async fetchAppeals() {
+    if (isDemoMode()) return { available: true, rows: [...getDemo().appeals] };
     const token = getSessionToken();
     if (!token) return { available: false, rows: [] };
     try {
@@ -585,6 +632,7 @@ export const api = {
   },
 
   async fetchDevGoals() {
+    if (isDemoMode()) return { available: true, rows: [...getDemo().devGoals] };
     const token = getSessionToken();
     if (!token) return { available: false, rows: [] };
     try {
@@ -637,6 +685,112 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ p_token: token, p_task_id: taskId })
     });
+  },
+
+  /* ========================================================================
+     V10 PUBLIC HOMEPAGE, E'LONLAR & DECISION REVERSAL RPCs
+     ======================================================================== */
+  async fetchPublicHomepageData() {
+    if (isDemoMode()) {
+      const d = getDemo();
+      return {
+        available: true,
+        config: d.publicConfig,
+        announcements: d.announcements.filter(a => a.status === 'published' && a.is_public),
+        stats: {
+          teachers_count: d.users.filter(u => u.active && u.ranked && u.role === 'teacher').length,
+          approved_count: d.entries.filter(e => e.status === 'approved').length,
+          indicators_count: 15,
+          max_score: 130
+        }
+      };
+    }
+    try {
+      const res = await req('rpc/get_public_homepage_data', {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      return {
+        available: true,
+        config: res?.config || {},
+        announcements: Array.isArray(res?.announcements) ? res.announcements : [],
+        stats: res?.stats || { teachers_count: null, approved_count: null, indicators_count: 15, max_score: 130 }
+      };
+    } catch {
+      return {
+        available: false,
+        config: {
+          school_name: 'Norin tuman ixtisoslashtirilgan maktabi',
+          tagline: '26-AF buyruq asosidagi pedagoglar samaradorligi va reyting platformasi',
+          intro: 'O‘qituvchilar salohiyati, o‘quvchilar yutuqlari va fan bo‘yicha faollikni shaffof, adolatli va hujjatlashtirilgan tarzda baholash ekotizimi.'
+        },
+        announcements: [],
+        stats: { teachers_count: null, approved_count: null, indicators_count: 15, max_score: 130 }
+      };
+    }
+  },
+
+  async fetchAnnouncements() {
+    if (isDemoMode()) {
+      return { available: true, rows: [...getDemo().announcements] };
+    }
+    const token = getSessionToken();
+    if (!token) return { available: false, rows: [] };
+    try {
+      const rows = await req('rpc/get_announcements', {
+        method: 'POST',
+        body: JSON.stringify({ p_token: token })
+      });
+      return { available: true, rows: Array.isArray(rows) ? rows : [] };
+    } catch (err) {
+      if (isRpcMissing(err)) return { available: false, rows: [] };
+      throw err;
+    }
+  },
+
+  async upsertAnnouncement(data) {
+    if (isDemoMode()) return getDemo().upsertAnnouncement(data);
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/upsert_announcement', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_data: data })
+    });
+  },
+
+  async deleteAnnouncement(id) {
+    if (isDemoMode()) return getDemo().deleteAnnouncement(id);
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/delete_announcement', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_id: id })
+    });
+  },
+
+  async updatePublicHomepageConfig(config) {
+    if (isDemoMode()) {
+      Object.assign(getDemo().publicConfig, config);
+      return { ok: true, config: getDemo().publicConfig };
+    }
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/update_public_homepage_config', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_config: config })
+    });
+  },
+
+  async revertEntryDecision(id, note) {
+    if (isDemoMode()) return getDemo().revertEntry(id, note);
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    const res = await req('rpc/revert_entry_decision', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_entry_id: id, p_note: note })
+    });
+    if (res && res.ok === false) throw new Error(res.error || 'Qarorni bekor qilib bo‘lmadi.');
+    return res;
   },
 
   /* ========================================================================

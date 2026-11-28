@@ -17,6 +17,7 @@ import {
 } from '../js/config.js';
 import { validateProofFile, validateImageFile } from '../js/api.js';
 import { csvCell } from '../js/ui.js';
+import { createDemoStore } from '../js/demo.js';
 
 let passed = 0;
 async function test(name, fn) {
@@ -150,13 +151,13 @@ await test('makeLogin handles Uzbek transliteration and deduplication', () => {
   assert.equal(extractSubjectLabel('10-A sinf | Ingliz tili'), 'Ingliz tili');
 });
 
-// 4. Static Codebase Integrity (V6 Imports, Exports, Assets, No Emoji, No Blocking Dialogs)
-await test('All V6 ES modules, assets, emoji-free UI, and non-blocking dialogs pass audit', async () => {
+// 4. Static Codebase Integrity (V10 Imports, Exports, Assets, No Emoji, No Blocking Dialogs)
+await test('All V10 ES modules, assets, emoji-free UI, and non-blocking dialogs pass audit', async () => {
   const files = [
-    'app.js', 'js/config.js', 'js/api.js', 'js/icons.js', 'js/ui.js', 'js/motion.js', 'js/charts.js', 'js/command.js',
-    'js/views/auth.js', 'js/views/dashboard.js', 'js/views/ranking.js', 'js/views/profile.js',
+    'app.js', 'js/config.js', 'js/api.js', 'js/demo.js', 'js/icons.js', 'js/ui.js', 'js/motion.js', 'js/charts.js', 'js/command.js',
+    'js/views/public_home.js', 'js/views/auth.js', 'js/views/dashboard.js', 'js/views/ranking.js', 'js/views/profile.js',
     'js/views/entries.js', 'js/views/admin.js', 'js/views/monitoring.js',
-    'js/views/activity.js', 'js/views/appeals.js', 'js/views/dev_plan.js'
+    'js/views/activity.js', 'js/views/appeals.js', 'js/views/announcements.js', 'js/views/dev_plan.js'
   ];
   for (const f of files) {
     assert.ok(fs.existsSync(f), `Missing file ${f}`);
@@ -204,6 +205,106 @@ await test('SQL V4 & V6 migrations contain all 15 indicators, security tables, a
     assert.ok(sqlV6.includes(`public.${rpc}`), `Missing RPC ${rpc} in V6 SQL migration`);
   }
   assert.ok(sqlV6.includes('enable row level security'), 'RLS must be enabled on V6 tables');
+
+  const sqlV10 = fs.readFileSync('supabase/migrations/20261128_v10_platform_upgrade.sql', 'utf8');
+  for (const tbl of ['announcements', 'institutional_settings']) {
+    assert.ok(sqlV10.includes(`public.${tbl}`), `Missing table ${tbl} in V10 SQL migration`);
+  }
+  for (const rpc of [
+    'get_public_homepage_data', 'get_announcements', 'upsert_announcement',
+    'delete_announcement', 'update_public_homepage_config', 'revert_entry_decision'
+  ]) {
+    assert.ok(sqlV10.includes(`public.${rpc}`), `Missing RPC ${rpc} in V10 SQL migration`);
+  }
+  assert.ok(sqlV10.includes('enable row level security'), 'RLS must be enabled on V10 tables');
+});
+
+await test('Golden 26-AF edge cases: zero, exact cap, above cap, ties, period boundaries', () => {
+  // Zero entries
+  const zero = calcScores([]);
+  assert.equal(zero.A, 0);
+  assert.equal(zero.B, 0);
+  assert.equal(zero.C, 0);
+  assert.equal(zero.T, 0);
+
+  // Exact cap across all 15 indicators = 130
+  const maxRows = IND.map(i => ({ ind: i.id, status: 'approved', pts: i.max }));
+  const full = calcScores(maxRows);
+  assert.equal(full.A, 50);
+  assert.equal(full.B, 30);
+  assert.equal(full.C, 50);
+  assert.equal(full.T, 130);
+
+  // Above cap must still clamp to 130
+  const overRows = IND.map(i => ({ ind: i.id, status: 'approved', pts: i.max + 25 }));
+  const over = calcScores(overRows);
+  assert.equal(over.T, 130);
+
+  // Period filter boundaries
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const periodRows = [
+    { date: `${ym}-15`, status: 'approved', pts: 5 },
+    { date: '2020-01-01', status: 'approved', pts: 5 }
+  ];
+  assert.equal(filterEntriesByPeriod(periodRows, 'this_month').length, 1);
+  assert.equal(filterEntriesByPeriod(periodRows, 'all').length, 2);
+});
+
+await test('V10 DemoStore E2E: 4 roles, submit -> approve/reject -> revert -> announcements', () => {
+  const store = createDemoStore();
+
+  // Teacher submits entry -> server derives pts
+  const tLogin = store.login('a.karimov');
+  assert.equal(tLogin.ok, true);
+  assert.equal(tLogin.user.role, 'teacher');
+  const sub = store.submitEntry({
+    ind: 15,
+    type: 'Xalqaro sertifikat',
+    qty: 2,
+    descr: '2 nafar o‘quvchi SAT sertifikati',
+    date: '2026-11-28'
+  });
+  assert.equal(sub.ok, true);
+  assert.equal(sub.pts, 4);
+
+  // Reviewer approves
+  const rLogin = store.login('d.rasulova');
+  assert.equal(rLogin.ok, true);
+  assert.equal(store.reviewEntry(sub.id, 'approved', 'Tasdiqlandi').ok, true);
+  assert.equal(store.entries.find(e => e.id === sub.id).status, 'approved');
+
+  // Director reverts decision & manages announcements
+  const dLogin = store.login('direktor');
+  assert.equal(dLogin.ok, true);
+  assert.equal(store.revertEntry(sub.id, 'Qayta tekshirish zarur').ok, true);
+  assert.equal(store.entries.find(e => e.id === sub.id).status, 'pending');
+
+  const ann = store.upsertAnnouncement({
+    title: 'V10 Sinov E’loni',
+    body: 'Ommaviy sinov matni',
+    audience: 'all',
+    priority: 'important',
+    status: 'published',
+    is_public: true
+  });
+  assert.equal(ann.ok, true);
+  assert.ok(store.announcements.some(a => a.id === ann.id && a.is_public));
+  assert.equal(store.deleteAnnouncement(ann.id).ok, true);
+});
+
+await test('dist/ publish bundle excludes .py, .sql, .env, .md files', () => {
+  if (!fs.existsSync('dist')) return;
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(d =>
+    d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]
+  );
+  const distFiles = walk('dist');
+  for (const f of distFiles) {
+    assert.equal(/\.(py|sql|env|md)$/i.test(f), false, `Forbidden file in dist/: ${f}`);
+  }
+  assert.ok(distFiles.some(f => f.endsWith('index.html')));
+  assert.ok(distFiles.some(f => f.endsWith('robots.txt')));
+  assert.ok(distFiles.some(f => f.endsWith('sitemap.xml')));
 });
 
 console.log(`\nALL ${passed} TESTS PASSED SUCCESSFULLY.`);

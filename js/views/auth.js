@@ -2,12 +2,14 @@
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, esc, toast, applyTheme, resolveTheme } from '../ui.js';
+import { isDemoMode } from '../demo.js';
 
-export function renderLogin(root, { onLoginSuccess }) {
+export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
   const isDark = resolveTheme() === 'dark';
 
   root.innerHTML = `
-    <div class="auth-theme-float">
+    <div class="auth-theme-float" style="display:flex;align-items:center;gap:8px">
+      ${onBackHome ? `<button type="button" class="btn btn-glass btn-sm btn-pill" id="auth-home-btn">${icon('chevron-left', 15)} Bosh sahifa</button>` : ''}
       <button type="button" class="btn btn-glass btn-icon btn-pill" id="auth-theme-btn" title="Mavzuni almashtirish" aria-label="Mavzuni almashtirish">
         ${icon(isDark ? 'sun' : 'moon', 17)}
       </button>
@@ -117,10 +119,34 @@ export function renderLogin(root, { onLoginSuccess }) {
             ${icon('lock', 14)}
             <span>Parolni unutgan bo‘lsangiz, maktab IT mutaxassisiga murojaat qiling.</span>
           </div>
+          ${isDemoMode() ? `
+            <div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--primary-border)">
+              <div style="font-size:11.5px;font-weight:700;color:var(--primary);margin-bottom:8px">SINOV (DEMO) REJIMI — TEZKOR KIRISH</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <button type="button" class="btn btn-secondary btn-sm" data-demo-login="direktor">Direktor</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-demo-login="a.karimov">Pedagog</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-demo-login="d.rasulova">Mas’ul</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-demo-login="it_admin">IT Admin</button>
+              </div>
+            </div>
+          ` : ''}
         </div>
       </main>
     </div>
   `;
+
+  if (onBackHome && $('#auth-home-btn')) {
+    $('#auth-home-btn').onclick = () => onBackHome();
+  }
+  if (isDemoMode()) {
+    root.querySelectorAll('[data-demo-login]').forEach(btn => {
+      btn.onclick = () => {
+        $('#lg').value = btn.dataset.demoLogin;
+        $('#pw').value = 'Demo#2026';
+        $('#login-form').requestSubmit();
+      };
+    });
+  }
 
   $('#auth-theme-btn').onclick = () => {
     const next = resolveTheme() === 'dark' ? 'light' : 'dark';

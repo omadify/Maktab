@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const OUT = 'dist';
-const ASSETS = ['index.html', 'app.js', 'style.css', 'css', 'js'];
+const ASSETS = ['index.html', 'app.js', 'style.css', 'robots.txt', 'sitemap.xml', 'css', 'js'];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });

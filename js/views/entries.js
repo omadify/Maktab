@@ -414,6 +414,7 @@ export function renderReviews(el, ctx) {
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             ${sel.status !== 'approved' ? `<button type="button" class="btn btn-success" id="rev-do-approve" style="flex:1">${icon('check', 15)} Tasdiqlash</button>` : ''}
             ${sel.status !== 'rejected' ? `<button type="button" class="btn btn-danger" id="rev-do-reject" style="flex:1">${icon('x', 15)} Rad etish</button>` : ''}
+            ${isDirector && sel.status !== 'pending' ? `<button type="button" class="btn btn-secondary" id="rev-do-revert" style="flex:1">${icon('undo-2', 15)} Qayta tekshiruvga</button>` : ''}
           </div>
         `}
       </div>
@@ -445,6 +446,25 @@ export function renderReviews(el, ctx) {
     if (appBtn) appBtn.onclick = () => handleDecision('approved');
     const rejBtn = $('#rev-do-reject', container);
     if (rejBtn) rejBtn.onclick = () => handleDecision('rejected');
+    const revBtn = $('#rev-do-revert', container);
+    if (revBtn) {
+      revBtn.onclick = async () => {
+        const note = ($('#rev-inline-note', container)?.value || '').trim();
+        if (note.length < 5) {
+          return toast('Qarorni bekor qilish uchun kamida 5 ta belgili sabab yozing.', 'warning');
+        }
+        revBtn.disabled = true;
+        try {
+          await api.revertEntryDecision(sel.id, note);
+          toast('Qaror bekor qilindi va qayta tekshiruvga o‘tkazildi.', 'info');
+          if (onDone) onDone();
+          await ctx.refresh();
+        } catch (err) {
+          toast('Xatolik: ' + err.message, 'error');
+          revBtn.disabled = false;
+        }
+      };
+    }
   }
 
   function renderSplit() {

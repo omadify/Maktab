@@ -26,12 +26,12 @@ import { syncLiquidPills } from '../motion.js';
 import { exportRankingCSV } from './ranking.js';
 
 let adminState = { tab: 'users', search: '', roleFilter: 'all' };
-let reportState = { startDate: '', endDate: '' };
+let reportState = { startDate: '', endDate: '', subject: 'all', status: 'all' };
 let settingsSection = 'appearance';
 
 export function resetAdminViewState() {
   adminState = { tab: 'users', search: '', roleFilter: 'all' };
-  reportState = { startDate: '', endDate: '' };
+  reportState = { startDate: '', endDate: '', subject: 'all', status: 'all' };
   settingsSection = 'appearance';
 }
 
@@ -660,16 +660,26 @@ export function renderReports(el, ctx) {
   const { me, users, entries } = ctx;
   const isStaff = ['director', 'reviewer'].includes(me.role);
   const ranking = getRanking(users, entries);
+  const userMap = new Map(users.map(u => [u.id, u]));
+  const subjects = Array.from(new Set(ranking.map(r => extractSubjectLabel(r.subject)))).sort();
 
   const inRange = e => {
     if (reportState.startDate && e.date < reportState.startDate) return false;
     if (reportState.endDate && e.date > reportState.endDate) return false;
+    if (reportState.status !== 'all' && e.status !== reportState.status) return false;
+    if (reportState.subject !== 'all') {
+      const u = userMap.get(e.uid);
+      if (extractSubjectLabel(u?.subject) !== reportState.subject) return false;
+    }
     return true;
   };
 
   const rangedEntries = entries.filter(inRange);
   const approvedEntries = rangedEntries.filter(e => e.status === 'approved');
   const rejectedEntries = rangedEntries.filter(e => e.status === 'rejected');
+  const filteredRanking = reportState.subject === 'all'
+    ? ranking
+    : ranking.filter(r => extractSubjectLabel(r.subject) === reportState.subject);
 
   function downloadCsv(filename, header, rows) {
     const body = rows.map(r => r.map(csvCell).join(';')).join('\n');
@@ -682,20 +692,33 @@ export function renderReports(el, ctx) {
       <div class="page-header">
         <div>
           <h1 class="page-title">Hisobotlar markazi</h1>
-          <p class="page-desc">Generatsiya sanasi: ${new Date().toLocaleDateString('uz-UZ')} · Barcha CSV fayllar Excel UTF-8 va formula-himoyasi bilan.</p>
+          <p class="page-desc">Generatsiya vaqti: ${formatDateTimeTashkent(new Date())} (Toshkent) · Barcha CSV fayllar Excel UTF-8 va formula-himoyasi bilan.</p>
+        </div>
+        <div class="page-actions noprint">
+          <button type="button" class="btn btn-secondary" id="rep-print-btn">${icon('printer', 15)} Sahifani chop etish</button>
         </div>
       </div>
 
-      <div class="card card-compact">
+      <div class="card card-compact noprint">
         <div class="filter-bar" style="margin-bottom:0">
           <div class="filter-controls">
-            <span style="font-size:13px;font-weight:500;color:var(--text-2)">Yutuqlar sanasi oralig‘i:</span>
+            <span style="font-size:13px;font-weight:500;color:var(--text-2)">Davr:</span>
             <input id="rep-start" type="date" class="input" value="${esc(reportState.startDate)}" style="width:auto" aria-label="Boshlanish sanasi">
             <span style="color:var(--text-muted)">—</span>
             <input id="rep-end" type="date" class="input" value="${esc(reportState.endDate)}" style="width:auto" aria-label="Tugash sanasi">
-            ${(reportState.startDate || reportState.endDate) ? '<button type="button" class="btn btn-ghost btn-sm" id="rep-clear">Tozalash</button>' : ''}
+            <select id="rep-subj" class="input" style="width:auto;min-width:150px" aria-label="Fan filtri">
+              <option value="all" ${reportState.subject === 'all' ? 'selected' : ''}>Barcha fanlar</option>
+              ${subjects.map(s => `<option value="${esc(s)}" ${reportState.subject === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+            </select>
+            <select id="rep-status" class="input" style="width:auto;min-width:140px" aria-label="Holat filtri">
+              <option value="all" ${reportState.status === 'all' ? 'selected' : ''}>Barcha holatlar</option>
+              <option value="approved" ${reportState.status === 'approved' ? 'selected' : ''}>Tasdiqlangan</option>
+              <option value="pending" ${reportState.status === 'pending' ? 'selected' : ''}>Tekshiruvda</option>
+              <option value="rejected" ${reportState.status === 'rejected' ? 'selected' : ''}>Rad etilgan</option>
+            </select>
+            ${(reportState.startDate || reportState.endDate || reportState.subject !== 'all' || reportState.status !== 'all') ? '<button type="button" class="btn btn-ghost btn-sm" id="rep-clear">Tozalash</button>' : ''}
           </div>
-          <span style="font-size:12.5px;color:var(--text-muted)">Oraliqdagi yutuqlar: <b>${rangedEntries.length}</b> ta</span>
+          <span style="font-size:12.5px;color:var(--text-muted)">Filtrlangan yutuqlar: <b>${rangedEntries.length}</b> ta</span>
         </div>
       </div>
 
@@ -766,12 +789,15 @@ export function renderReports(el, ctx) {
     </div>
   `;
 
+  $('#rep-print-btn').onclick = () => window.print();
   $('#rep-start').onchange = e => { reportState.startDate = e.target.value; renderReports(el, ctx); };
   $('#rep-end').onchange = e => { reportState.endDate = e.target.value; renderReports(el, ctx); };
+  $('#rep-subj').onchange = e => { reportState.subject = e.target.value; renderReports(el, ctx); };
+  $('#rep-status').onchange = e => { reportState.status = e.target.value; renderReports(el, ctx); };
   const cl = $('#rep-clear');
-  if (cl) cl.onclick = () => { reportState = { startDate: '', endDate: '' }; renderReports(el, ctx); };
+  if (cl) cl.onclick = () => { reportState = { startDate: '', endDate: '', subject: 'all', status: 'all' }; renderReports(el, ctx); };
 
-  $('#rep-rk-btn').onclick = () => exportRankingCSV(ranking.map(r => ({ ...r, globalRank: r.rank })), 'Umumiy');
+  $('#rep-rk-btn').onclick = () => exportRankingCSV(filteredRanking.map(r => ({ ...r, globalRank: r.rank })), reportState.subject === 'all' ? 'Umumiy' : reportState.subject);
 
   $('#rep-app-btn').onclick = () => downloadCsv(
     'tasdiqlangan_yutuqlar.csv',
