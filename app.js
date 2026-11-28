@@ -16,7 +16,7 @@ import {
   skeletonDashboardHtml,
   animateCounters
 } from './js/ui.js';
-import { syncLiquidPills, bindScrollAwareTopbar } from './js/motion.js';
+import { syncLiquidPills, bindScrollAwareTopbar, runViewTransition } from './js/motion.js';
 import { renderPublicHome } from './js/views/public_home.js';
 import { renderLogin, renderPasswordChange } from './js/views/auth.js';
 import { buildNotifications, markLocalNotifRead, openGlobalSearch } from './js/command.js';
@@ -119,17 +119,8 @@ function getNavSections() {
       items: [
         { id: 'analytics', label: 'Statistika', icon: 'bar-chart-3' },
         { id: 'reports', label: 'Hisobotlar', icon: 'file-text' },
-        { id: 'admin', label: 'Foydalanuvchilar', icon: 'shield' }
-      ]
-    });
-    sections.push({
-      title: 'Shaxsiy va monitoring',
-      items: [
-        { id: 'my_activity', label: 'Mening faoliyatim', icon: 'clock' },
-        { id: 'dev_plan', label: 'Rivojlanish rejasi', icon: 'target' },
-        { id: 'monitoring', label: 'So‘nggi harakatlar', icon: 'activity' },
-        { id: 'login_history', label: 'Kirishlar tarixi', icon: 'history' },
-        { id: 'presence', label: 'Faol sessiyalar', icon: 'radio' }
+        { id: 'admin', label: 'Foydalanuvchilar', icon: 'shield' },
+        { id: 'monitoring', label: 'Monitoring', icon: 'activity' }
       ]
     });
   } else if (role === 'it_admin') {
@@ -137,21 +128,18 @@ function getNavSections() {
       title: 'Texnik boshqaruv',
       items: [
         { id: 'dashboard', label: 'Boshqaruv paneli', icon: 'layout-dashboard' },
-        { id: 'admin', label: 'Pedagoglar va import', icon: 'users' },
+        { id: 'admin', label: 'Foydalanuvchilar', icon: 'users' },
+        { id: 'monitoring', label: 'Monitoring', icon: 'activity' },
         { id: 'ranking', label: 'Reyting jadvali', icon: 'trophy' },
-        { id: 'teachers', label: 'Pedagog profillari', icon: 'user-check' }
+        { id: 'teachers', label: 'Pedagoglar', icon: 'user-check' }
       ]
     });
     sections.push({
-      title: 'Ma’lumotnoma va monitoring',
+      title: 'Ma’lumotnoma va hisobot',
       items: [
         { id: 'announcements', label: 'E’lonlar', icon: 'megaphone' },
-        { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' },
         { id: 'reports', label: 'Hisobotlar', icon: 'file-text' },
-        { id: 'my_activity', label: 'Mening faoliyatim', icon: 'clock' },
-        { id: 'monitoring', label: 'So‘nggi harakatlar', icon: 'activity' },
-        { id: 'login_history', label: 'Kirishlar tarixi', icon: 'history' },
-        { id: 'presence', label: 'Faol foydalanuvchilar', icon: 'radio' }
+        { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' }
       ]
     });
   } else if (role === 'reviewer') {
@@ -414,7 +402,9 @@ function getContext() {
         ROUTE_PARAMS = params;
         MOBILE_DRAWER_OPEN = false;
         IS_BACKGROUND_REFRESH = false;
-        render();
+        const hashTarget = params?.uid ? `#${CUR_ROUTE}/${params.uid}` : `#${CUR_ROUTE}`;
+        if (window.location.hash !== hashTarget) history.pushState(null, '', hashTarget);
+        runViewTransition(() => render());
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     },
@@ -424,7 +414,9 @@ function getContext() {
         ROUTE_PARAMS = { uid };
         MOBILE_DRAWER_OPEN = false;
         IS_BACKGROUND_REFRESH = false;
-        render();
+        const hashTarget = `#profile/${uid}`;
+        if (window.location.hash !== hashTarget) history.pushState(null, '', hashTarget);
+        runViewTransition(() => render());
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     },
@@ -434,7 +426,9 @@ function getContext() {
         ROUTE_PARAMS = { uid };
         MOBILE_DRAWER_OPEN = false;
         IS_BACKGROUND_REFRESH = false;
-        render();
+        const hashTarget = `#portfolio_print/${uid}`;
+        if (window.location.hash !== hashTarget) history.pushState(null, '', hashTarget);
+        runViewTransition(() => render());
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     },
@@ -860,10 +854,44 @@ window.addEventListener('offline', () => { IS_OFFLINE = true; toast('Internet al
 initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } });
 
 (async function init() {
+  const applyHashRoute = () => {
+    const raw = (window.location.hash || '').replace(/^#/, '');
+    if (!raw || !ME) return;
+    const [r, idPart] = raw.split('/');
+    const allowed = getAllowedRoutes(ME.role);
+    if (allowed.includes(r)) {
+      CUR_ROUTE = r;
+      ROUTE_PARAMS = idPart ? { uid: Number(idPart) } : {};
+    }
+  };
+  window.addEventListener('hashchange', () => {
+    if (!ME) return;
+    applyHashRoute();
+    render();
+  });
+
+  if (isDemoMode()) {
+    const qp = new URLSearchParams(window.location.search);
+    const autoRole = qp.get('role');
+    if (autoRole) {
+      const res = await api.login(autoRole, 'Demo#2026');
+      if (res?.ok && res.user) {
+        ME = res.user;
+        SESSION_EXPIRES_AT = res.expiresAt || null;
+        await syncData(false);
+        const targetRoute = qp.get('route');
+        if (targetRoute && getAllowedRoutes(ME.role).includes(targetRoute)) CUR_ROUTE = targetRoute;
+        render();
+        return;
+      }
+    }
+  }
+
   const sess = loadSession();
   if (sess?.user) {
     ME = sess.user;
     SESSION_EXPIRES_AT = sess.expiresAt;
+    applyHashRoute();
     render();
     await syncData(false);
   }

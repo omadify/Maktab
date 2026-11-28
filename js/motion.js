@@ -7,6 +7,40 @@ export function isReducedMotion() {
 }
 
 /**
+ * Smoothly wraps DOM route transitions with the View Transitions API when supported and motion is allowed.
+ */
+export function runViewTransition(updateFn) {
+  if (!isReducedMotion() && typeof document.startViewTransition === 'function') {
+    try {
+      return document.startViewTransition(() => updateFn());
+    } catch {}
+  }
+  updateFn();
+  return null;
+}
+
+/**
+ * Purposeful scroll-linked reveal for public homepage sections without scroll hijacking.
+ */
+export function bindPublicReveal(root = document) {
+  const els = root.querySelectorAll('.pub-reveal');
+  if (!els.length) return;
+  if (isReducedMotion() || typeof IntersectionObserver !== 'function') {
+    els.forEach(el => el.classList.add('is-visible'));
+    return;
+  }
+  const io = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        io.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+  els.forEach(el => io.observe(el));
+}
+
+/**
  * Slides a `.liquid-pill-indicator` smoothly behind the active button inside `.liquid-control-group` or `.tabs-pill`.
  */
 export function syncLiquidPills(root = document) {

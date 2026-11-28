@@ -1023,3 +1023,16 @@ code {
   .pub-main { padding: 24px 0 40px; gap: 36px; }
   .pub-nav-inner { padding: 8px 12px; }
 }
+
+.pub-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
+}
+.pub-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-reveal { opacity: 1; transform: none; transition: none; }
+}

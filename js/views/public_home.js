@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, esc, applyTheme, resolveTheme, formatDateUz } from '../ui.js';
 import { isDemoMode } from '../demo.js';
+import { bindPublicReveal } from '../motion.js';
 
 export async function renderPublicHome(root, { onOpenLogin }) {
   const isDark = resolveTheme() === 'dark';
@@ -118,7 +119,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
           </section>
 
           <!-- 26-AF 3-Section Overview -->
-          <section id="pub-mezon" class="pub-section">
+          <section id="pub-mezon" class="pub-section pub-reveal">
             <div class="pub-section-head">
               <h2 class="pub-section-title">Baholashning uch asosiy ustuni</h2>
               <p class="pub-section-desc">Har bir pedagog faoliyati 26-AF-sonli buyruq asosida tasdiqlovchi hujjatlar bilan baholanadi.</p>
@@ -126,7 +127,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             <div class="grid-3">
               <article class="card pub-pillar-card">
                 <div class="pub-pillar-top">
-                  <span class="badge badge-primary">A bo‘lim</span>
+                  <span class="badge badge-primary">A bo‘lim · 7 ta mezon</span>
                   <span class="pub-pillar-pts">${SEC.A[1]} ball</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.A[0])}</h3>
@@ -135,7 +136,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
 
               <article class="card pub-pillar-card">
                 <div class="pub-pillar-top">
-                  <span class="badge badge-success">B bo‘lim</span>
+                  <span class="badge badge-success">B bo‘lim · 4 ta mezon</span>
                   <span class="pub-pillar-pts">${SEC.B[1]} ball</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.B[0])}</h3>
@@ -144,7 +145,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
 
               <article class="card pub-pillar-card">
                 <div class="pub-pillar-top">
-                  <span class="badge badge-warning">C bo‘lim</span>
+                  <span class="badge badge-warning">C bo‘lim · 4 ta mezon</span>
                   <span class="pub-pillar-pts">${SEC.C[1]} ball</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.C[0])}</h3>
@@ -154,7 +155,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
           </section>
 
           <!-- Public Announcements -->
-          <section id="pub-elonlar" class="pub-section">
+          <section id="pub-elonlar" class="pub-section pub-reveal">
             <div class="pub-section-head">
               <h2 class="pub-section-title">Ochiq e’lonlar va xabarlar</h2>
               <p class="pub-section-desc">Maktab ma’muriyati tomonidan e’lon qilingan rasmiy axborotlar.</p>
@@ -221,6 +222,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
     $('#pub-login-top').onclick = goLogin;
     $('#pub-login-hero').onclick = goLogin;
     $('#pub-login-foot').onclick = goLogin;
+    bindPublicReveal(root);
   };
 
   draw(null);

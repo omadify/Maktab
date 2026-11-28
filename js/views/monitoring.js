@@ -74,9 +74,26 @@ export function renderMonitoring(el, ctx) {
     return;
   }
 
-  if (tab === 'activity') return renderActivityView(el, ctx, activities);
-  if (tab === 'logins') return renderLoginHistoryView(el, ctx, logins);
-  return renderPresenceView(el, ctx, presence, nowMs);
+  const wrap = document.createElement('div');
+  wrap.className = 'stack-v';
+  wrap.innerHTML = `
+    <div class="tabs-pill" style="align-self:flex-start">
+      <button type="button" class="tab-btn ${tab === 'activity' ? 'active' : ''}" data-mon-tab="monitoring">${icon('activity', 14)} So‘nggi harakatlar</button>
+      <button type="button" class="tab-btn ${tab === 'logins' ? 'active' : ''}" data-mon-tab="login_history">${icon('history', 14)} Kirishlar tarixi</button>
+      <button type="button" class="tab-btn ${tab === 'presence' ? 'active' : ''}" data-mon-tab="presence">${icon('radio', 14)} Faol sessiyalar</button>
+    </div>
+    <div id="mon-inner"></div>
+  `;
+  el.innerHTML = '';
+  el.appendChild(wrap);
+  $$('[data-mon-tab]', wrap).forEach(b => {
+    b.onclick = () => ctx.navigate(b.dataset.monTab);
+  });
+  syncLiquidPills(wrap);
+  const inner = $('#mon-inner', wrap);
+  if (tab === 'activity') return renderActivityView(inner, ctx, activities);
+  if (tab === 'logins') return renderLoginHistoryView(inner, ctx, logins);
+  return renderPresenceView(inner, ctx, presence, nowMs);
 }
 
 function renderActivityView(el, ctx, activities) {
