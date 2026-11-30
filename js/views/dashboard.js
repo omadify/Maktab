@@ -3,7 +3,7 @@ import { IND, IMAP, ROLE, SEC, calcScores, filterEntriesByPeriod, getRanking, ge
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, toast, confirmDialog, avatarHtml, badgeStatus, emptyStateHtml, formatDateUz, formatDateTimeTashkent, getTodayTashkent } from '../ui.js';
-import { scoreRingSvg, syncLiquidPills } from '../motion.js';
+import { scoreRingSvg, segmentedScoreRingSvg, syncLiquidPills } from '../motion.js';
 import { renderAreaChart, renderLineChart, renderBarChart, renderHorizontalBarChart, renderDonutChart } from '../charts.js';
 
 let myResPeriod = 'all';
@@ -135,17 +135,17 @@ function renderDirectorDashboard(el, ctx) {
 
   el.innerHTML = `
     <div class="stack-v">
-      <!-- Executive Hero Panel -->
-      <section class="hero-panel stagger-item">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap">
-          <div style="max-width:660px">
+      <!-- Director Asymmetric Command Bento -->
+      <section class="bento-grid">
+        <div class="bento-card bento-focal glass-interactive glass-specular bento-col-8 stagger-item bento-focal-split">
+          <div style="min-width:0">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
               <span class="badge badge-primary">${curYear - 1}–${curYear} o‘quv yili</span>
               <span class="badge badge-neutral">26-AF · 130 ballik tizim</span>
-              <span style="font-size:12px;color:var(--text-muted)">Yangilangan: ${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</span>
+              <span style="font-size:12px;color:var(--text-muted)">${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</span>
             </div>
             <h1 class="page-title" style="font-size:26px">${getGreetingUz()}, ${esc(me.name.split(' ')[0])}</h1>
-            <p class="page-desc" style="font-size:14px;margin-top:6px">
+            <p class="page-desc" style="font-size:13.5px;margin-top:6px">
               Norin tuman ixtisoslashtirilgan maktabi — pedagoglar samaradorligi, tasdiqlash navbati va murojaatlar boshqaruv markazi.
             </p>
             <div class="page-actions" style="margin-top:18px">
@@ -156,44 +156,39 @@ function renderDirectorDashboard(el, ctx) {
             </div>
           </div>
 
-          <div style="display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:18px;background:var(--surface-soft);border:1px solid var(--border)">
-            ${scoreRingSvg({ value: avgScore, max: 130, size: 112, stroke: 10, color: 'var(--primary)', sub: '/ 130 o‘rtacha' })}
+          <div class="glass-frosted" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;flex-shrink:0">
+            ${scoreRingSvg({ value: avgScore, max: 130, size: 96, stroke: 9, color: 'var(--primary)', sub: '/ 130' })}
             <div>
-              <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em">Maktab indeksi</div>
-              <div style="font-size:20px;font-weight:700;margin-top:2px;color:var(--text)">${Math.round((avgScore / 130) * 100)}% samaradorlik</div>
-              <div style="font-size:12.5px;color:var(--text-2);margin-top:4px">${ranking.length} nafar reytingdagi pedagog</div>
-              <div style="font-size:12px;color:var(--success);margin-top:2px">${approvedCount} ta tasdiqlangan yutuq</div>
+              <div class="bento-eyebrow">Maktab indeksi</div>
+              <div style="font-size:18px;font-weight:750;margin-top:2px;color:var(--text);font-variant-numeric:tabular-nums">${Math.round((avgScore / 130) * 100)}% samaradorlik</div>
+              <div style="font-size:12px;color:var(--text-2);margin-top:3px">${ranking.length} nafar pedagog</div>
+              <div style="font-size:11.5px;color:var(--success);margin-top:2px">${approvedCount} ta yutuq</div>
             </div>
           </div>
         </div>
+
+        <div class="bento-card glass-interactive bento-col-4 stagger-item" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px">
+          <div>
+            <div class="bento-eyebrow">Tezkor holat</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+              <div style="padding:12px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--border)">
+                <div style="font-size:11.5px;color:var(--text-muted)">Tasdiqlash navbati</div>
+                <div class="bento-stat-num" style="font-size:26px;margin-top:4px;color:${pendingEntries.length > 0 ? 'var(--warning)' : 'var(--success)'}" data-count="${pendingEntries.length}">${pendingEntries.length}</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Rad etilgan: ${rejectedCount}</div>
+              </div>
+              <div style="padding:12px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--border)">
+                <div style="font-size:11.5px;color:var(--text-muted)">Faol xodimlar</div>
+                <div class="bento-stat-num" style="font-size:26px;margin-top:4px" data-count="${monAvail ? onlineNow : activeAccounts}">${monAvail ? onlineNow : activeAccounts}</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${monAvail ? `Bugun: ${todayLogins} kirish` : `${activeAccounts} faol hisob`}</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px">
+            <span style="color:var(--text-muted)">Ochiq murojaatlar: <b style="color:var(--text)">${openAppeals.length}</b></span>
+            <span class="badge ${pendingEntries.length > 0 ? 'badge-warning' : 'badge-success'}">${pendingEntries.length > 0 ? 'Tekshiruv zarur' : 'Navbat toza'}</span>
+          </div>
+        </div>
       </section>
-
-      <!-- Priority KPIs -->
-      <div class="kpi-grid">
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Jami pedagoglar</span><span class="kpi-icon primary">${icon('users', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${ranking.length}">0</span><span class="kpi-unit">nafar</span></div>
-          <div class="kpi-foot"><span>Reytingda faol</span><span class="badge badge-neutral">${activeAccounts} xodim</span></div>
-        </div>
-
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Tasdiqlash navbati</span><span class="kpi-icon warning">${icon('clock', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${pendingEntries.length}">0</span><span class="kpi-unit">ta ariza</span></div>
-          <div class="kpi-foot"><span>Rad etilgan: ${rejectedCount}</span>${pendingEntries.length > 0 ? '<span class="badge badge-warning">Tekshiruv zarur</span>' : '<span class="badge badge-success">Navbat toza</span>'}</div>
-        </div>
-
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Tasdiqlangan yutuqlar</span><span class="kpi-icon success">${icon('check-circle', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${approvedCount}">0</span><span class="kpi-unit">ta yutuq</span></div>
-          <div class="kpi-foot"><span>Ochiq murojaatlar: ${openAppeals.length}</span></div>
-        </div>
-
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Faol foydalanuvchilar</span><span class="kpi-icon success">${icon('radio', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value">${monAvail ? onlineNow : activeAccounts}</span><span class="kpi-unit">${monAvail ? 'hozir onlayn' : 'faol hisob'}</span></div>
-          <div class="kpi-foot"><span>${monAvail ? `Bugungi kirishlar: ${todayLogins}` : 'Monitoring migratsiyasidan so‘ng'}</span></div>
-        </div>
-      </div>
 
       <!-- Main Charts -->
       <div class="grid-asymmetric">
@@ -395,42 +390,45 @@ function renderItAdminDashboard(el, ctx) {
 
   el.innerHTML = `
     <div class="stack-v">
-      <div class="hero-panel stagger-item">
-        <div class="page-header" style="margin-bottom:0">
-          <div>
-            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">Texnik boshqaruv · Oxirgi sinxronizatsiya: ${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</div>
-            <h1 class="page-title">IT mutaxassis boshqaruv paneli</h1>
-            <p class="page-desc">Akkauntlar holati, ommaviy Excel/CSV import va tizimga kirish xavfsizligi monitoringi.</p>
-          </div>
-          <div class="page-actions">
-            <button type="button" class="btn btn-secondary" id="it-refresh">${icon('refresh-cw', 15)} Yangilash</button>
+      <section class="bento-grid">
+        <div class="bento-card bento-focal glass-interactive bento-col-8 stagger-item">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Texnik boshqaruv · Oxirgi sinxronizatsiya: ${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</div>
+          <h1 class="page-title">IT operatsiyalar markazi</h1>
+          <p class="page-desc" style="margin-top:6px">Akkauntlar holati, ommaviy Excel/CSV import va tizimga kirish xavfsizligi monitoringi.</p>
+          <div class="page-actions" style="margin-top:18px">
             <button type="button" class="btn btn-primary" id="it-users-btn">${icon('user-plus', 15)} Pedagoglar boshqaruvi</button>
+            <button type="button" class="btn btn-secondary" id="it-refresh">${icon('refresh-cw', 15)} Yangilash</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px">
+            <div style="padding:12px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--border)">
+              <div style="font-size:11.5px;color:var(--text-muted)">Jami hisoblar</div>
+              <div class="bento-stat-num" style="font-size:24px;margin-top:4px" data-count="${users.length}">${users.length}</div>
+              <div style="font-size:11px;color:var(--text-muted)">${teachersCount} pedagog</div>
+            </div>
+            <div style="padding:12px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--border)">
+              <div style="font-size:11.5px;color:var(--text-muted)">Faol akkauntlar</div>
+              <div class="bento-stat-num" style="font-size:24px;margin-top:4px;color:var(--success)" data-count="${activeCount}">${activeCount}</div>
+              <div style="font-size:11px;color:var(--text-muted)">Faolsiz: ${inactiveCount}</div>
+            </div>
+            <div style="padding:12px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--border)">
+              <div style="font-size:11.5px;color:var(--text-muted)">Parol kutilmoqda</div>
+              <div class="bento-stat-num" style="font-size:24px;margin-top:4px;color:${mustChangeCount > 0 ? 'var(--warning)' : 'var(--text)'}" data-count="${mustChangeCount}">${mustChangeCount}</div>
+              <div style="font-size:11px;color:var(--text-muted)">Vaqtinchalik parol</div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Jami foydalanuvchilar</span><span class="kpi-icon primary">${icon('users', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${users.length}">0</span><span class="kpi-unit">nafar</span></div>
-          <div class="kpi-foot"><span>${teachersCount} nafar pedagog</span></div>
+        <div class="bento-card glass-interactive bento-col-4 stagger-item" style="display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <div class="bento-eyebrow">Reyting qamrovi</div>
+            <div class="bento-stat-num" style="font-size:36px;margin-top:10px;color:var(--primary)" data-count="${ranking.length}">${ranking.length}</div>
+            <div style="font-size:13px;color:var(--text-2);margin-top:4px">Faol va reytingga ulangan pedagoglar</div>
+          </div>
+          <div style="padding-top:14px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text-muted)">
+            Excel/CSV ommaviy yuklash brauzer xotirasida xavfsiz bajariladi.
+          </div>
         </div>
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Faol akkauntlar</span><span class="kpi-icon success">${icon('user-check', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${activeCount}">0</span><span class="kpi-unit">ta</span></div>
-          <div class="kpi-foot"><span>Faolsiz: ${inactiveCount} ta</span></div>
-        </div>
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Parol almashtirishi kerak</span><span class="kpi-icon warning">${icon('key', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${mustChangeCount}">0</span><span class="kpi-unit">ta hisob</span></div>
-          <div class="kpi-foot"><span>Birinchi kirish kutilmoqda</span></div>
-        </div>
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Reytingda qatnashuvchilar</span><span class="kpi-icon">${icon('trophy', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${ranking.length}">0</span><span class="kpi-unit">nafar</span></div>
-          <div class="kpi-foot"><span>Faol va reytingga ulangan</span></div>
-        </div>
-      </div>
+      </section>
 
       <div class="grid-2">
         <div class="card">
@@ -495,52 +493,35 @@ function renderReviewerDashboard(el, ctx) {
 
   el.innerHTML = `
     <div class="stack-v">
-      <section class="hero-panel stagger-item">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-              <span class="badge badge-primary">${esc(ROLE[me.role])}</span>
-              <span class="badge badge-neutral">Faqat tekshiruvchi · Reytingdan tashqari</span>
-              <span class="badge badge-warning">${myQueue.length} ta navbat</span>
-            </div>
-            <h1 class="page-title">${getGreetingUz()}, ${esc(me.name)}</h1>
-            <p class="page-desc">Sizga biriktirilgan ${assignedInds.length} ta 26-AF mezoni bo‘yicha tasdiqlash navbati va murojaatlar boshqaruvi.</p>
-            <div class="page-actions" style="margin-top:16px">
-              <button type="button" class="btn btn-primary" id="rv-queue">${icon('check-circle', 15)} Tasdiqlash navbati (${myQueue.length})</button>
-              <button type="button" class="btn btn-secondary" id="rv-appeals">${icon('message-square', 15)} Murojaatlar (${openAppeals.length})</button>
-              <button type="button" class="btn btn-secondary" id="rv-rank">${icon('trophy', 15)} Reyting jadvali</button>
-            </div>
+      <section class="bento-grid">
+        <div class="bento-card bento-focal glass-interactive bento-col-8 stagger-item">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <span class="badge badge-primary">${esc(ROLE[me.role])}</span>
+            <span class="badge badge-neutral">Faqat tekshiruvchi · Reytingdan tashqari</span>
+            <span class="badge ${myQueue.length > 0 ? 'badge-warning' : 'badge-success'}">${myQueue.length} ta navbat</span>
           </div>
-          <div style="padding:14px 18px;border-radius:16px;background:var(--surface-soft);border:1px solid var(--border);min-width:210px">
-            <div style="font-size:11.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em">Biriktirilgan mezonlar</div>
-            <div style="font-size:26px;font-weight:800;color:var(--primary);margin-top:4px;font-variant-numeric:tabular-nums">${assignedInds.length} <small style="font-size:12.5px;font-weight:500;color:var(--text-muted)">ta indikator</small></div>
+          <h1 class="page-title">${getGreetingUz()}, ${esc(me.name)}</h1>
+          <p class="page-desc" style="margin-top:6px">Sizga biriktirilgan ${assignedInds.length} ta 26-AF mezoni bo‘yicha tasdiqlash studiyasi va murojaatlar boshqaruvi.</p>
+          <div class="page-actions" style="margin-top:16px">
+            <button type="button" class="btn btn-primary" id="rv-queue">${icon('check-circle', 15)} Tasdiqlash navbati (${myQueue.length})</button>
+            <button type="button" class="btn btn-secondary" id="rv-appeals">${icon('message-square', 15)} Murojaatlar (${openAppeals.length})</button>
+            <button type="button" class="btn btn-secondary" id="rv-rank">${icon('trophy', 15)} Reyting jadvali</button>
+          </div>
+        </div>
+
+        <div class="bento-card glass-interactive bento-col-4 stagger-item" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+          <div>
+            <div class="bento-eyebrow">Biriktirilgan mezonlar</div>
+            <div class="bento-stat-num" style="color:var(--primary);margin-top:6px">${assignedInds.length} <small style="font-size:13px;font-weight:500;color:var(--text-muted)">ta indikator</small></div>
             <div style="font-size:12px;color:var(--text-2);margin-top:4px">${assignedInds.map(i => `${i.sec}-${i.id}`).join(', ')}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted)">
+            <span>Tasdiqlangan: <b style="color:var(--success)">${approvedCnt}</b></span>
+            <span>Rad etilgan: <b style="color:var(--error)">${rejectedCnt}</b></span>
+            <span>Muddat: <b>${deadlines.n20} kun</b></span>
           </div>
         </div>
       </section>
-
-      <div class="kpi-grid">
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Sizning navbatingiz</span><span class="kpi-icon warning">${icon('clock', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${myQueue.length}">0</span><span class="kpi-unit">ta ariza</span></div>
-          <div class="kpi-foot"><span>Tekshirishni kutmoqda</span></div>
-        </div>
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Tasdiqlangan jami</span><span class="kpi-icon success">${icon('check-circle', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${approvedCnt}">0</span><span class="kpi-unit">ta yutuq</span></div>
-          <div class="kpi-foot"><span>Rad etilgan: ${rejectedCnt} ta</span></div>
-        </div>
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Ochiq murojaatlar</span><span class="kpi-icon primary">${icon('message-square', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value" data-count="${openAppeals.length}">0</span><span class="kpi-unit">ta ish</span></div>
-          <div class="kpi-foot"><span>Javob yoki ko‘rib chiqish</span></div>
-        </div>
-        <div class="kpi-card stagger-item">
-          <div class="kpi-top"><span class="kpi-label">Topshirish muddati</span><span class="kpi-icon">${icon('calendar', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value">${deadlines.n20}</span><span class="kpi-unit">kun qoldi</span></div>
-          <div class="kpi-foot"><span>${esc(deadlines.d20Label)}</span></div>
-        </div>
-      </div>
 
       <div class="card">
         <div class="card-header">
@@ -610,69 +591,56 @@ function renderTeacherDashboard(el, ctx) {
 
   el.innerHTML = `
     <div class="stack-v">
-      <!-- Teacher Executive Hero -->
-      <section class="hero-panel stagger-item">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+      <!-- Teacher Asymmetric Professional Workspace -->
+      <section class="bento-grid">
+        <div class="bento-card bento-focal glass-interactive bento-col-7 stagger-item" style="display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
             <div style="cursor:pointer" id="td-open-prof">${avatarHtml(me.name, 'xl', me.avatar_url)}</div>
             <div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-                <span class="badge badge-primary">${myRank ? `#${myRank.rank}-o‘rin (${ranking.length} tadan)` : 'Reytingdan tashqari'}</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                <span class="badge badge-primary">${myRank && myRank.T > 0 ? `#${myRank.rank}-o‘rin (${ranking.length} tadan)` : 'Reytingda ball kutilmoqda'}</span>
                 <span class="badge badge-neutral">${esc(me.subject || 'Pedagog')}</span>
               </div>
               <h1 class="page-title">${getGreetingUz()}, ${esc(me.name)}</h1>
-              <p class="page-desc">Tasdiqlangan rasmiy ball: <b>${k.T} / 130 ball</b> (${Math.round((k.T / 130) * 100)}%) · ${myEntries.filter(e => e.status === 'pending').length} ta tekshiruvda</p>
+              <p class="page-desc" style="margin-top:4px">Tasdiqlangan rasmiy ball: <b>${k.T} / 130 ball</b> (${Math.round((k.T / 130) * 100)}%) · ${myEntries.filter(e => e.status === 'pending').length} ta tekshiruvda</p>
               <div class="page-actions" style="margin-top:14px">
                 <button type="button" class="btn btn-primary" id="td-add">${icon('plus', 15)} Yutuq qo‘shish</button>
                 <button type="button" class="btn btn-secondary" id="td-port">${icon('printer', 15)} A4 Portfolio</button>
-                <button type="button" class="btn btn-secondary" id="td-dev">${icon('target', 15)} Rivojlanish rejasi (${activeGoals.length})</button>
+                <button type="button" class="btn btn-secondary" id="td-dev">${icon('target', 15)} Reja (${activeGoals.length})</button>
               </div>
             </div>
           </div>
 
-          <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
-            ${scoreRingSvg({ value: k.T, max: 130, size: 118, stroke: 10, color: 'var(--primary)', sub: '/ 130 ball' })}
-            <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            ${segmentedScoreRingSvg({ a: k.A, b: k.B, c: k.C, total: k.T, max: 130, size: 138, stroke: 12 })}
+            <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot online"></span><span>Tasdiqlangan: <b>${myEntries.filter(e => e.status === 'approved').length}</b></span></div>
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot recent"></span><span>Tekshiruvda: <b>${myEntries.filter(e => e.status === 'pending').length}</b></span></div>
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot" style="background:var(--error)"></span><span>Rad etilgan: <b>${myEntries.filter(e => e.status === 'rejected').length}</b></span></div>
             </div>
           </div>
         </div>
+
+        <div class="bento-card glass-interactive bento-col-5 stagger-item" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+          <div class="bento-eyebrow">26-AF Bo‘limlar kesimi</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-a)">A · Salohiyat</span><span style="font-variant-numeric:tabular-nums"><b>${k.A}</b> / 50 ${waitA > 0 ? `<small style="color:var(--warning)">(+${waitA})</small>` : ''}</span></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.A / 50) * 100}%;background:var(--sec-a)"></i></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-b)">B · O‘quvchilar</span><span style="font-variant-numeric:tabular-nums"><b>${k.B}</b> / 30 ${waitB > 0 ? `<small style="color:var(--warning)">(+${waitB})</small>` : ''}</span></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.B / 30) * 100}%;background:var(--sec-b)"></i></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-c)">C · Faollik</span><span style="font-variant-numeric:tabular-nums"><b>${k.C}</b> / 50 ${waitC > 0 ? `<small style="color:var(--warning)">(+${waitC})</small>` : ''}</span></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.C / 50) * 100}%;background:var(--sec-c)"></i></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);padding-top:6px;border-top:1px solid var(--border)">
+            <span>Qolgan imkoniyat: <b>${Math.round((remA + remB + remC) * 10) / 10} ball</b></span>
+            <span>Kutilayotgan: <b>+${Math.round((waitA + waitB + waitC) * 10) / 10}</b></span>
+          </div>
+        </div>
       </section>
-
-      <!-- A, B, C Detailed Breakdown -->
-      <div class="grid-3">
-        <div class="card card-compact stagger-item">
-          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12.5px;font-weight:600;color:var(--sec-a)">A bo‘lim · Salohiyat</span><span class="badge badge-neutral">Maks: 50</span></div>
-          <div style="font-size:28px;font-weight:700;margin:6px 0;font-variant-numeric:tabular-nums">${k.A} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
-          <div class="progress-single"><i style="width:${(k.A / 50) * 100}%;background:var(--sec-a)"></i></div>
-          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);margin-top:8px">
-            <span>Kutilmoqda: <b>+${waitA}</b></span>
-            <span>Imkoniyat: <b>${remA}</b></span>
-          </div>
-        </div>
-
-        <div class="card card-compact stagger-item">
-          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12.5px;font-weight:600;color:var(--sec-b)">B bo‘lim · O‘quvchilar</span><span class="badge badge-neutral">Maks: 30</span></div>
-          <div style="font-size:28px;font-weight:700;margin:6px 0;font-variant-numeric:tabular-nums">${k.B} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
-          <div class="progress-single"><i style="width:${(k.B / 30) * 100}%;background:var(--sec-b)"></i></div>
-          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);margin-top:8px">
-            <span>Kutilmoqda: <b>+${waitB}</b></span>
-            <span>Imkoniyat: <b>${remB}</b></span>
-          </div>
-        </div>
-
-        <div class="card card-compact stagger-item">
-          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12.5px;font-weight:600;color:var(--sec-c)">C bo‘lim · Faollik</span><span class="badge badge-neutral">Maks: 50</span></div>
-          <div style="font-size:28px;font-weight:700;margin:6px 0;font-variant-numeric:tabular-nums">${k.C} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
-          <div class="progress-single"><i style="width:${(k.C / 50) * 100}%;background:var(--sec-c)"></i></div>
-          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);margin-top:8px">
-            <span>Kutilmoqda: <b>+${waitC}</b></span>
-            <span>Imkoniyat: <b>${remC}</b></span>
-          </div>
-        </div>
-      </div>
 
       <div class="grid-asymmetric">
         <div class="card">

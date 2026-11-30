@@ -79,7 +79,7 @@ export function renderRanking(el, ctx) {
   }
 
   const subjects = Array.from(new Set(globalRanking.map(r => extractSubjectLabel(r.subject)))).sort();
-  const top3 = globalRanking.slice(0, 3);
+  const top3 = globalRanking.filter(r => r.T > 0).slice(0, 3);
 
   el.innerHTML = `
     <div class="stack-v">
@@ -93,12 +93,13 @@ export function renderRanking(el, ctx) {
         </div>
       </div>
 
-      <!-- Top 3 Refined Metallic Podium -->
+      ${top3.length > 0 ? `
+      <!-- Top 3 Refined Metallic Podium (qualified non-zero scores only) -->
       <div class="podium-grid">
         ${top3.map(r => {
           const u = userMap.get(r.id);
           return `
-            <div class="podium-card rank-${r.rank} stagger-item" data-open-prof="${r.id}">
+            <div class="podium-card rank-${r.rank} glass-interactive stagger-item" data-open-prof="${r.id}">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
                 <span class="rank-badge r${r.rank}">#${r.rank}-o‘rin</span>
                 <span class="badge badge-neutral">${r.approvedCount} ta yutuq</span>
@@ -125,6 +126,7 @@ export function renderRanking(el, ctx) {
           `;
         }).join('')}
       </div>
+      ` : ''}
 
       <div class="card">
         <div class="filter-bar">

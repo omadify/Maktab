@@ -1,89 +1,115 @@
 /* ==========================================================================
-   MOTION DESIGN SYSTEM V6
-   GPU-composited transform & opacity choreography + Reduced Motion Safety
+   MAKTAB NEXUS — MOTION DESIGN SYSTEM (PRO MAX)
+   GPU-composited Choreography, View Transitions, Spring Micro-interactions
    ========================================================================== */
 
-@keyframes v6FadeIn {
+@keyframes nexusFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes v6PageEnter {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@keyframes v6StaggerUp {
-  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.99); }
+@keyframes nexusPageEnter {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.995); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-@keyframes v6ModalPop {
-  from { opacity: 0; transform: scale(0.95) translate3d(0, 10px, 0); }
+@keyframes nexusStaggerUp {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.988); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes nexusModalPop {
+  from { opacity: 0; transform: scale(0.94) translate3d(0, 12px, 0); }
   to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
 }
 
-@keyframes v6SheetSlideUp {
+@keyframes nexusSheetSlideUp {
   from { opacity: 0; transform: translate3d(0, 100%, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-@keyframes v6DrawerLeft {
+@keyframes nexusDrawerLeft {
   from { opacity: 0.7; transform: translate3d(100%, 0, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-@keyframes v6PopoverEnter {
-  from { opacity: 0; transform: scale(0.95) translate3d(0, -6px, 0); }
+@keyframes nexusPopoverEnter {
+  from { opacity: 0; transform: scale(0.94) translate3d(0, -6px, 0); }
   to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
 }
 
-@keyframes v6ToastEnter {
-  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.96); }
+@keyframes nexusToastEnter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.95); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-@keyframes v6RingDraw {
+@keyframes nexusCapsuleExpand {
+  from { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.94); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes nexusRingDraw {
   from { stroke-dashoffset: var(--ring-circ, 400); }
   to { stroke-dashoffset: var(--ring-offset, 0); }
 }
 
-@keyframes v6Shimmer {
+@keyframes nexusBarDraw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes nexusShimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
-@keyframes v6Spin {
+@keyframes nexusSpin {
   to { transform: rotate(360deg); }
 }
 
-.anim-spin { animation: v6Spin 900ms linear infinite; }
+/* View Transitions API smooth crossfade + subtle scale */
+::view-transition-old(root) {
+  animation: 180ms var(--ease-out) both nexusFadeIn reverse;
+}
+::view-transition-new(root) {
+  animation: 240ms var(--ease-out) both nexusPageEnter;
+}
+
+.anim-spin { animation: nexusSpin 900ms linear infinite; }
 
 .page-enter {
-  animation: v6PageEnter var(--dur-page) var(--ease-out) both;
+  animation: nexusPageEnter var(--dur-page) var(--ease-out) both;
 }
 .no-anim {
   animation: none !important;
 }
 
-/* Staggered entrance (35–65ms intervals) — disabled when .no-anim parent is present */
+/* Staggered entrance (30-50ms intervals) */
 .stagger-item {
-  animation: v6StaggerUp var(--dur-sheet) var(--ease-out) backwards;
+  animation: nexusStaggerUp var(--dur-sheet) var(--ease-out) backwards;
 }
-.stagger-item:nth-child(1) { animation-delay: 25ms; }
-.stagger-item:nth-child(2) { animation-delay: 65ms; }
-.stagger-item:nth-child(3) { animation-delay: 105ms; }
-.stagger-item:nth-child(4) { animation-delay: 145ms; }
-.stagger-item:nth-child(5) { animation-delay: 185ms; }
-.stagger-item:nth-child(6) { animation-delay: 225ms; }
+.stagger-item:nth-child(1) { animation-delay: 20ms; }
+.stagger-item:nth-child(2) { animation-delay: 55ms; }
+.stagger-item:nth-child(3) { animation-delay: 90ms; }
+.stagger-item:nth-child(4) { animation-delay: 125ms; }
+.stagger-item:nth-child(5) { animation-delay: 160ms; }
+.stagger-item:nth-child(6) { animation-delay: 195ms; }
+.stagger-item:nth-child(7) { animation-delay: 230ms; }
+.stagger-item:nth-child(8) { animation-delay: 265ms; }
 
 .no-anim .stagger-item,
-.no-anim .kpi-card {
+.no-anim .kpi-card,
+.no-anim .bento-card {
   animation: none !important;
 }
 
 .progress-ring-arc {
-  animation: v6RingDraw 720ms var(--ease-out) both;
+  animation: nexusRingDraw 760ms var(--ease-out) both;
+}
+
+.bar-fill-anim {
+  transform-origin: left center;
+  animation: nexusBarDraw 560ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

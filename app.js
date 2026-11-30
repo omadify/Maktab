@@ -16,7 +16,14 @@ import {
   skeletonDashboardHtml,
   animateCounters
 } from './js/ui.js';
-import { syncLiquidPills, bindScrollAwareTopbar, runViewTransition } from './js/motion.js';
+import {
+  syncLiquidPills,
+  syncSidebarActivePill,
+  bindScrollAwareTopbar,
+  bindInteractiveGlass,
+  bindMobileKeyboardDock,
+  runViewTransition
+} from './js/motion.js';
 import { renderPublicHome } from './js/views/public_home.js';
 import { renderLogin, renderPasswordChange } from './js/views/auth.js';
 import { buildNotifications, markLocalNotifRead, openGlobalSearch } from './js/command.js';
@@ -498,18 +505,38 @@ function renderAppShell() {
       ? `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('check-circle', 15)} <span class="hide-xs">Tasdiqlash</span></button>`
       : `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('user-plus', 15)} <span class="hide-xs">Pedagog qo‘shish</span></button>`);
 
+  // Build real-state Nexus Control Capsule summary
+  const pendingForRole = STATE.entries.filter(e => {
+    if (e.status !== 'pending') return false;
+    if (ME.role === 'director') return true;
+    if (ME.role === 'reviewer') return Boolean(IMAP[e.ind]?.resp.includes(ME.name));
+    if (ME.role === 'teacher') return e.uid === ME.id;
+    return false;
+  }).length;
+  const openAppealsForRole = (STATE.appeals.rows || []).filter(a => ['new', 'in_review', 'needs_info'].includes(a.status)).length;
+  const capsuleDotClass = IS_OFFLINE ? 'is-warn' : (STATE.loading ? 'is-sync' : (pendingForRole > 0 ? 'is-active' : 'is-ok'));
+  const capsuleLabel = IS_OFFLINE
+    ? 'Oflayn rejim'
+    : STATE.loading
+      ? 'Sinxronlanmoqda…'
+      : (['director', 'reviewer'].includes(ME.role)
+        ? (pendingForRole > 0 ? `${pendingForRole} ta navbatda` : 'Navbat bo‘sh')
+        : (ME.role === 'teacher'
+          ? (pendingForRole > 0 ? `${pendingForRole} ta tekshiruvda` : 'Tizim barqaror')
+          : `${STATE.users.filter(u => u.active).length} faol xodim`));
+
   const skipPageAnim = LAST_RENDERED_ROUTE === CUR_ROUTE || IS_BACKGROUND_REFRESH;
 
   root.innerHTML = `
     <div class="app-shell ${SIDEBAR_COLLAPSED ? 'sidebar-collapsed' : ''} ${MOBILE_DRAWER_OPEN ? 'mobile-drawer-open' : ''}">
       <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
-      <aside class="sidebar glass-nav noprint" aria-label="Asosiy navigatsiya">
+      <aside class="sidebar glass-nav glass-specular noprint" aria-label="Asosiy navigatsiya">
         <div class="sidebar-head">
           <div class="brand-mark">
             <div class="brand-logo">${icon('graduation-cap', 18)}</div>
             <div class="brand-text">
-              <div class="brand-name">Pedagog Reyting</div>
+              <div class="brand-name">Maktab Nexus</div>
               <div class="brand-sub">Norin tuman maktabi</div>
             </div>
           </div>
@@ -520,7 +547,7 @@ function renderAppShell() {
           </button>
         </div>
 
-        <div class="sidebar-nav">
+        <div class="sidebar-nav" id="sidebar-nav-scroll">
           ${navSections.map(sec => `
             <div class="nav-section">
               <div class="nav-section-title">${esc(sec.title)}</div>
@@ -539,7 +566,7 @@ function renderAppShell() {
         </div>
 
         <div class="sidebar-foot">
-          <div class="sidebar-user-card" style="cursor:pointer" id="sidebar-user-btn" title="Profilni ochish">
+          <div class="sidebar-user-card glass-interactive" style="cursor:pointer" id="sidebar-user-btn" title="Profilni ochish">
             ${avatarHtml(ME.name, 'sm', ME.avatar_url)}
             <div class="sidebar-user-meta">
               <div class="sidebar-user-name">${esc(ME.name)}</div>
@@ -550,10 +577,43 @@ function renderAppShell() {
       </aside>
 
       <div class="workspace">
-        <header class="topbar glass-nav noprint" id="app-topbar">
+        <header class="topbar glass-nav glass-specular noprint" id="app-topbar">
           <div class="topbar-left">
             <button type="button" class="btn btn-ghost btn-icon mobile-menu-btn" id="mobile-menu-btn" aria-label="Menyuni ochish">${icon('menu', 19)}</button>
             ${renderBreadcrumb()}
+          </div>
+
+          <div class="popover-wrap hide-xs">
+            <button type="button" class="nexus-capsule glass-clear" id="nexus-capsule-btn" aria-expanded="false" aria-label="Nexus Holat Kapsulasi">
+              <span class="nexus-capsule-dot ${capsuleDotClass}"></span>
+              <span class="nexus-capsule-label">${esc(capsuleLabel)}</span>
+              ${openAppealsForRole > 0 ? `<span class="nexus-capsule-chip">${openAppealsForRole} murojaat</span>` : ''}
+            </button>
+            <div class="popover-menu glass-dense nexus-capsule-panel" id="nexus-capsule-menu" style="display:none">
+              <div class="nexus-capsule-head">
+                <div>
+                  <div style="font-size:12.5px;font-weight:700;color:var(--text)">Nexus Holat Kapsulasi</div>
+                  <div style="font-size:11.5px;color:var(--text-muted)">${STATE.lastSync ? `Oxirgi sinxronizatsiya: ${STATE.lastSync.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}` : 'Mahalliy ma’lumotlar'}</div>
+                </div>
+                <button type="button" class="btn btn-ghost btn-icon btn-sm" id="capsule-refresh-btn" title="Yangilash" aria-label="Yangilash">${icon('refresh-cw', 14)}</button>
+              </div>
+              <div class="dropdown-sep"></div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                ${['director', 'reviewer'].includes(ME.role) ? `
+                  <button type="button" class="dropdown-item" id="cap-reviews">${icon('check-circle', 15)} Tasdiqlash navbati (${pendingForRole})</button>
+                ` : ''}
+                ${ME.role === 'teacher' ? `
+                  <button type="button" class="dropdown-item" id="cap-add-entry">${icon('plus', 15)} Yangi yutuq kiritish</button>
+                  <button type="button" class="dropdown-item" id="cap-my-results">${icon('award', 15)} Mening natijalarim</button>
+                ` : ''}
+                ${ME.role === 'it_admin' ? `
+                  <button type="button" class="dropdown-item" id="cap-admin">${icon('users', 15)} Foydalanuvchilar boshqaruvi</button>
+                  <button type="button" class="dropdown-item" id="cap-monitoring">${icon('activity', 15)} Tizim monitoringi</button>
+                ` : ''}
+                <button type="button" class="dropdown-item" id="cap-search">${icon('search', 15)} Tezkor qidiruv (Ctrl+K)</button>
+                <button type="button" class="dropdown-item" id="cap-theme">${icon(isDark ? 'sun' : 'moon', 15)} ${isDark ? 'Yorug‘ mavzuga o‘tish' : 'Tungi mavzuga o‘tish'}</button>
+              </div>
+            </div>
           </div>
 
           <div class="topbar-right">
@@ -620,7 +680,7 @@ function renderAppShell() {
           </div>
         </header>
 
-        ${IS_OFFLINE ? `
+        ${IS_OFFLINE && !isDemoMode() ? `
           <div class="offline-banner" role="status">
             ${icon('wifi-off', 15)}<span>Internet aloqasi uzilgan. Ma’lumotlar yangilanmayapti.</span>
           </div>
@@ -635,7 +695,7 @@ function renderAppShell() {
       </div>
 
       <!-- Native Mobile Bottom Dock -->
-      <nav class="mobile-bottom-nav glass-nav noprint" aria-label="Tezkor mobil navigatsiya">
+      <nav class="mobile-bottom-nav glass-nav glass-specular noprint" id="mobile-bottom-nav" aria-label="Tezkor mobil navigatsiya">
         ${dockItems.map(item => {
           const isAct = CUR_ROUTE === item.id || (item.id === 'profile' && CUR_ROUTE === 'profile' && (ROUTE_PARAMS.uid || ME.id) === ME.id);
           return `
@@ -697,13 +757,46 @@ function renderAppShell() {
 
   const notifMenu = $('#notif-menu');
   const profileMenu = $('#profile-menu');
+  const capsuleMenu = $('#nexus-capsule-menu');
+  const capsuleBtn = $('#nexus-capsule-btn');
   const closePopovers = () => {
     const nm = $('#notif-menu');
     const pm = $('#profile-menu');
+    const cm = $('#nexus-capsule-menu');
+    const cb = $('#nexus-capsule-btn');
     if (nm) nm.style.display = 'none';
     if (pm) pm.style.display = 'none';
+    if (cm) cm.style.display = 'none';
+    if (cb) cb.setAttribute('aria-expanded', 'false');
   };
   window._closeTopbarPopovers = closePopovers;
+
+  if (capsuleBtn && capsuleMenu) {
+    capsuleBtn.onclick = e => {
+      e.stopPropagation();
+      const open = capsuleMenu.style.display === 'block';
+      closePopovers();
+      capsuleMenu.style.display = open ? 'none' : 'block';
+      capsuleBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    };
+    capsuleMenu.onclick = e => e.stopPropagation();
+    const capRefresh = $('#capsule-refresh-btn');
+    if (capRefresh) capRefresh.onclick = () => { closePopovers(); ctx.refresh(); };
+    const capRev = $('#cap-reviews');
+    if (capRev) capRev.onclick = () => { closePopovers(); ctx.navigate('reviews'); };
+    const capAdd = $('#cap-add-entry');
+    if (capAdd) capAdd.onclick = () => { closePopovers(); ctx.navigate('add_entry'); };
+    const capMy = $('#cap-my-results');
+    if (capMy) capMy.onclick = () => { closePopovers(); ctx.navigate('my_results'); };
+    const capAdm = $('#cap-admin');
+    if (capAdm) capAdm.onclick = () => { closePopovers(); ctx.navigate('admin'); };
+    const capMon = $('#cap-monitoring');
+    if (capMon) capMon.onclick = () => { closePopovers(); ctx.navigate('monitoring'); };
+    const capSearch = $('#cap-search');
+    if (capSearch) capSearch.onclick = () => { closePopovers(); openGlobalSearch(ctx); };
+    const capTheme = $('#cap-theme');
+    if (capTheme) capTheme.onclick = () => { closePopovers(); ctx.toggleTheme(); };
+  }
 
   $('#notif-btn').onclick = e => {
     e.stopPropagation();
@@ -781,6 +874,9 @@ function renderAppShell() {
   else if (CUR_ROUTE === 'settings') renderSettings(main, ctx);
 
   syncLiquidPills(main);
+  syncSidebarActivePill($('#sidebar-nav-scroll'));
+  bindInteractiveGlass(root);
+  bindMobileKeyboardDock($('#mobile-bottom-nav'));
   animateCounters(main, skipPageAnim);
   IS_BACKGROUND_REFRESH = false;
 }

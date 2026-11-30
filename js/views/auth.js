@@ -41,7 +41,7 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
         </p>
 
         <div class="auth-bento-pills">
-          <div class="auth-glass-tile">
+          <div class="auth-glass-tile glass-interactive">
             <div class="kpi-icon primary">${icon('award', 17)}</div>
             <div>
               <div style="font-size:13.5px;font-weight:600;color:var(--text)">26-AF 130 ballik mezon</div>
@@ -49,7 +49,7 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
             </div>
           </div>
 
-          <div class="auth-glass-tile">
+          <div class="auth-glass-tile glass-interactive">
             <div class="kpi-icon success">${icon('shield', 17)}</div>
             <div>
               <div style="font-size:13.5px;font-weight:600;color:var(--text)">Mas’ul ekspert tasdig‘i</div>
@@ -57,7 +57,7 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
             </div>
           </div>
 
-          <div class="auth-glass-tile">
+          <div class="auth-glass-tile glass-interactive">
             <div class="kpi-icon warning">${icon('target', 17)}</div>
             <div>
               <div style="font-size:13.5px;font-weight:600;color:var(--text)">Rivojlanish va murojaatlar</div>
@@ -65,7 +65,7 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
             </div>
           </div>
 
-          <div class="auth-glass-tile">
+          <div class="auth-glass-tile glass-interactive">
             <div class="kpi-icon">${icon('printer', 17)}</div>
             <div>
               <div style="font-size:13.5px;font-weight:600;color:var(--text)">Rasmiy A4 Portfolio</div>
@@ -76,7 +76,7 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
       </section>
 
       <main class="auth-main">
-        <div class="auth-card glass-frosted">
+        <div class="auth-card glass-frosted glass-specular">
           <div style="margin-bottom:22px">
             <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--primary);margin-bottom:6px">Shaxsiy kabinet</div>
             <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;letter-spacing:-0.025em">Tizimga kirish</h2>
