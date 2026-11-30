@@ -60,12 +60,12 @@ export function renderAddEntry(el, ctx) {
               </select>
             </div>
 
-            <div id="at-wrap" style="display:none" class="stack-v">
+            <div id="at-wrap" style="display:none" class="stack-v field-reveal">
               <div class="field">
                 <label for="at">2. Yutuq turi va darajasi</label>
                 <select id="at" class="input" required></select>
               </div>
-              <div id="cert-opts-wrap" style="display:none" class="grid-2">
+              <div id="cert-opts-wrap" style="display:none" class="grid-2 cert-opts-panel field-reveal">
                 <div class="field" id="cert-subj-field" style="display:none">
                   <label for="cert-subj-cat">Fan toifasi (1-kategoriya)</label>
                   <select id="cert-subj-cat" class="input">
@@ -91,7 +91,7 @@ export function renderAddEntry(el, ctx) {
               </div>
             </div>
 
-            <div id="pts-preview-box" style="display:none;padding:13px 15px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--primary-border);align-items:center;justify-content:space-between">
+            <div id="pts-preview-box" class="field-reveal" style="display:none;padding:13px 15px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--primary-border);align-items:center;justify-content:space-between">
               <span style="font-size:13px;font-weight:500;color:var(--text-2)">Hisoblanadigan ball (server tekshiradi)</span>
               <span id="pts-preview" style="font-size:17px;font-weight:700;color:var(--primary)"></span>
             </div>
@@ -342,9 +342,15 @@ export function renderAddEntry(el, ctx) {
     if (unitPts == null || capped == null) { box.style.display = 'none'; return; }
     const raw = Math.round(unitPts * qty * 100) / 100;
     box.style.display = 'flex';
-    $('#pts-preview').textContent = (ind.max != null && raw > ind.max)
-      ? `+${capped} ball (limit: ${ind.max})`
-      : `+${capped} ball`;
+    const prevEl = $('#pts-preview');
+    prevEl.innerHTML = (ind.max != null && raw > ind.max)
+      ? `+${capped} ball <span class="badge badge-neutral" style="font-size:11px">limit: ${ind.max}</span>`
+      : (ind.max == null
+        ? `+${capped} ball <span class="badge badge-primary" style="font-size:11px">Cheklanmagan</span>`
+        : `+${capped} ball`);
+    prevEl.classList.remove('pts-pop');
+    void prevEl.offsetWidth;
+    prevEl.classList.add('pts-pop');
   }
 
   $('#ai').onchange = () => { ctx.setDirtyForm(true); syncTypeAndPreview(); };
@@ -748,13 +754,13 @@ export function renderCriteria(el, ctx) {
     zone.innerHTML = `
       <div class="grid-2">
         ${filtered.map(i => `
-          <div class="card card-compact" style="box-shadow:none;${highlightId === i.id ? 'border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-glow)' : ''}">
+          <div class="card card-compact stagger-item" style="box-shadow:none;${highlightId === i.id ? 'border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-glow)' : ''}">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px">
               <div>
                 <span class="badge ${i.sec === 'A' ? 'badge-primary' : (i.sec === 'B' ? 'badge-success' : 'badge-warning')}">${i.sec}-${i.id}</span>
                 <h4 style="font-size:14.5px;font-weight:600;margin-top:6px">${esc(i.name)}</h4>
               </div>
-              <span class="badge badge-neutral" style="font-weight:700">${i.max != null ? `Maks: ${i.max} ball` : 'Cheklanmagan'}</span>
+              <span class="badge ${i.max != null ? 'badge-neutral' : 'badge-primary'}" style="font-weight:700">${i.max != null ? `Maks: ${i.max} ball` : 'Cheklanmagan'}</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px">
               ${i.types.map(t => `
