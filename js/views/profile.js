@@ -722,17 +722,17 @@ function renderProfileOverview(body, k, approvedEntries, canViewPrivate) {
             <tbody>
               ${IND.map(i => {
                 const sc = k.by[i.id] || { ok: 0, wait: 0 };
-                const pct = Math.round((sc.ok / i.max) * 100);
+                const pct = i.max != null ? Math.round((sc.ok / i.max) * 100) : (sc.ok > 0 ? 100 : 0);
                 return `
                   <tr>
                     <td><span class="badge badge-neutral">${i.sec}-${i.id}</span></td>
                     <td><b>${esc(i.name)}</b></td>
                     <td><b style="color:${sc.ok > 0 ? 'var(--primary)' : 'var(--text-muted)'}">${sc.ok}</b>${canViewPrivate && sc.wait > 0 ? ` <span style="font-size:11.5px;color:var(--warning)">(+${sc.wait})</span>` : ''}</td>
-                    <td>${i.max}</td>
+                    <td>${i.max != null ? i.max : 'Cheklanmagan'}</td>
                     <td>
                       <div style="display:flex;align-items:center;gap:8px">
-                        <div class="progress-single" style="flex:1"><i style="width:${pct}%"></i></div>
-                        <span style="font-size:12px;color:var(--text-muted);min-width:34px;text-align:right">${pct}%</span>
+                        <div class="progress-single" style="flex:1"><i style="width:${Math.min(100, pct)}%"></i></div>
+                        <span style="font-size:12px;color:var(--text-muted);min-width:34px;text-align:right">${i.max != null ? `${pct}%` : '—'}</span>
                       </div>
                     </td>
                   </tr>

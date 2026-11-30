@@ -828,7 +828,7 @@ export function renderReports(el, ctx) {
       'Indikator;Bo‘lim;Maksimal ball;Tasdiqlangan arizalar;Jami ball',
       IND.map(i => {
         const list = approvedEntries.filter(e => e.ind === i.id);
-        return [`${i.id}. ${i.name}`, SEC[i.sec][0], i.max, list.length, list.reduce((s, e) => s + Number(e.pts || 0), 0)];
+        return [`${i.id}. ${i.name}`, SEC[i.sec][0], i.max ?? 'Cheklanmagan', list.length, list.reduce((s, e) => s + Number(e.pts || 0), 0)];
       })
     );
   };

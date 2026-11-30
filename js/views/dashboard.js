@@ -578,6 +578,7 @@ function renderTeacherDashboard(el, ctx) {
   const remC = Math.max(0, Math.round((50 - k.C) * 10) / 10);
 
   const opportunities = IND
+    .filter(i => i.max != null)
     .map(i => {
       const st = k.by[i.id] || { ok: 0, wait: 0 };
       const remaining = Math.max(0, Math.round((i.max - st.ok - st.wait) * 10) / 10);

@@ -1,5 +1,9 @@
 // Achievement Submission, Split-Panel Review Center (Desktop + Mobile Sheet) & Criteria Explorer V6
-import { IND, IMAP, SEC, calcAuthoritativePts } from '../config.js';
+import {
+  IND, IMAP, SEC,
+  CERT_LEVELS, INTL_CERT_LEVELS, STUDENT_MILLIY_SUBJECT_CATS, CERT_INDICATOR_IDS,
+  calcAuthoritativePts
+} from '../config.js';
 import { api, validateProofFile } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, toast, badgeStatus, emptyStateHtml, formatDateUz, avatarHtml, openDetailDrawer, closeModal, getTodayTashkent } from '../ui.js';
@@ -7,13 +11,13 @@ import { syncLiquidPills } from '../motion.js';
 
 let revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
 let critState = { sec: 'all', search: '' };
-let draftForm = { ind: '', type: '', qty: 1, date: '', descr: '', file: null, previewUrl: null };
+let draftForm = { ind: '', type: '', certSubjCat: 'Majburiy fanlar', certLevel: 'B', qty: 1, date: '', descr: '', file: null, previewUrl: null };
 
 export function resetEntriesViewState() {
   if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
   revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
   critState = { sec: 'all', search: '' };
-  draftForm = { ind: '', type: '', qty: 1, date: '', descr: '', file: null, previewUrl: null };
+  draftForm = { ind: '', type: '', certSubjCat: 'Majburiy fanlar', certLevel: 'B', qty: 1, date: '', descr: '', file: null, previewUrl: null };
 }
 
 /* ==========================================================================
@@ -49,7 +53,7 @@ export function renderAddEntry(el, ctx) {
                 ${['A', 'B', 'C'].map(secKey => `
                   <optgroup label="${secKey}-bo‘lim: ${esc(SEC[secKey][0])} (maks ${SEC[secKey][1]} ball)">
                     ${IND.filter(i => i.sec === secKey).map(i => `
-                      <option value="${i.id}" ${String(draftForm.ind) === String(i.id) ? 'selected' : ''}>${i.id}. ${esc(i.name)} (maks: ${i.max} ball)</option>
+                      <option value="${i.id}" ${String(draftForm.ind) === String(i.id) ? 'selected' : ''}>${i.id}. ${esc(i.name)} (${i.max != null ? `maks: ${i.max} ball` : 'cheklanmagan'})</option>
                     `).join('')}
                   </optgroup>
                 `).join('')}
@@ -60,6 +64,18 @@ export function renderAddEntry(el, ctx) {
               <div class="field">
                 <label for="at">2. Yutuq turi va darajasi</label>
                 <select id="at" class="input" required></select>
+              </div>
+              <div id="cert-opts-wrap" style="display:none" class="grid-2">
+                <div class="field" id="cert-subj-field" style="display:none">
+                  <label for="cert-subj-cat">Fan toifasi (1-kategoriya)</label>
+                  <select id="cert-subj-cat" class="input">
+                    ${STUDENT_MILLIY_SUBJECT_CATS.map(c => `<option value="${esc(c)}" ${draftForm.certSubjCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field" id="cert-level-field" style="display:none">
+                  <label for="cert-level" id="cert-level-lbl">Sertifikat darajasi</label>
+                  <select id="cert-level" class="input"></select>
+                </div>
               </div>
               <div id="adoc" class="form-alert info"></div>
             </div>
@@ -124,7 +140,7 @@ export function renderAddEntry(el, ctx) {
   $('#add-crit-link').onclick = () => ctx.navigate('criteria');
   $('#cancel-add-btn').onclick = () => {
     if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-    draftForm = { ind: '', type: '', qty: 1, date: today, descr: '', file: null, previewUrl: null };
+    draftForm = { ind: '', type: '', certSubjCat: 'Majburiy fanlar', certLevel: 'B', qty: 1, date: today, descr: '', file: null, previewUrl: null };
     ctx.setDirtyForm(false);
     ctx.navigate('my_results');
   };
@@ -190,39 +206,151 @@ export function renderAddEntry(el, ctx) {
   dz.ondrop = e => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files?.length) handleFileSelect(e.dataTransfer.files[0]); };
   fileInp.onchange = () => handleFileSelect(fileInp.files[0]);
 
+  function isTeacherCert(id) {
+    return id === 3 || id === 4;
+  }
+
+  function isStudentCert(id) {
+    return id === 15 || id === 21;
+  }
+
+  function resolveCertTypeName(id) {
+    const base = $('#at').value;
+    if (!CERT_INDICATOR_IDS.has(id)) return base;
+    if (isTeacherCert(id)) {
+      const lvl = $('#cert-level').value || 'B';
+      return `${base} (${lvl})`;
+    }
+    if (isStudentCert(id)) {
+      if (base.startsWith('Xalqaro')) return base;
+      const cat = $('#cert-subj-cat').value || 'Majburiy fanlar';
+      const lvl = $('#cert-level').value || 'B';
+      return `${base} — ${cat} (${lvl})`;
+    }
+    return base;
+  }
+
+  function syncCertSubFields() {
+    const id = Number($('#ai').value);
+    const ind = IMAP[id];
+    const base = $('#at').value;
+    const wrap = $('#cert-opts-wrap');
+    const subjField = $('#cert-subj-field');
+    const levelField = $('#cert-level-field');
+    const levelSel = $('#cert-level');
+    const levelLbl = $('#cert-level-lbl');
+
+    if (!ind || !CERT_INDICATOR_IDS.has(id)) {
+      wrap.style.display = 'none';
+      subjField.style.display = 'none';
+      levelField.style.display = 'none';
+      updatePts();
+      return;
+    }
+
+    if (isTeacherCert(id)) {
+      const isIntl = base.startsWith('Xalqaro');
+      const levels = isIntl ? INTL_CERT_LEVELS : CERT_LEVELS;
+      const fallback = isIntl ? 'C1' : 'B';
+      const cur = levels.includes(draftForm.certLevel) ? draftForm.certLevel : fallback;
+      draftForm.certLevel = cur;
+      subjField.style.display = 'none';
+      levelField.style.display = 'flex';
+      levelLbl.textContent = isIntl ? 'Sertifikat darajasi (Xalqaro)' : 'Sertifikat darajasi (Milliy)';
+      levelSel.innerHTML = levels.map(lv => {
+        const tName = `${base} (${lv})`;
+        const pts = calcAuthoritativePts(id, tName, 1);
+        return `<option value="${esc(lv)}" ${cur === lv ? 'selected' : ''}>${esc(lv)} — +${pts} ball</option>`;
+      }).join('');
+      wrap.style.display = 'grid';
+    } else if (isStudentCert(id)) {
+      const isMilliy = base.startsWith('Milliy');
+      if (!isMilliy) {
+        wrap.style.display = 'none';
+        subjField.style.display = 'none';
+        levelField.style.display = 'none';
+      } else {
+        const cat = $('#cert-subj-cat').value || draftForm.certSubjCat || 'Majburiy fanlar';
+        draftForm.certSubjCat = cat;
+        const cur = CERT_LEVELS.includes(draftForm.certLevel) ? draftForm.certLevel : 'B';
+        draftForm.certLevel = cur;
+        subjField.style.display = 'flex';
+        levelField.style.display = 'flex';
+        levelLbl.textContent = 'Sertifikat darajasi (2-kategoriya)';
+        levelSel.innerHTML = CERT_LEVELS.map(lv => {
+          const tName = `${base} — ${cat} (${lv})`;
+          const pts = calcAuthoritativePts(id, tName, 1);
+          return `<option value="${esc(lv)}" ${cur === lv ? 'selected' : ''}>${esc(lv)} — +${pts} ball</option>`;
+        }).join('');
+        wrap.style.display = 'grid';
+      }
+    }
+    updatePts();
+  }
+
   function syncTypeAndPreview() {
     const id = Number($('#ai').value);
     const ind = IMAP[id];
     draftForm.ind = $('#ai').value;
     if (!ind) {
       $('#at-wrap').style.display = 'none';
+      $('#cert-opts-wrap').style.display = 'none';
       $('#pts-preview-box').style.display = 'none';
       return;
     }
     $('#at-wrap').style.display = 'flex';
-    $('#at').innerHTML = ind.types.map(t => `<option value="${esc(t[0])}" data-pts="${t[1]}" ${draftForm.type === t[0] ? 'selected' : ''}>${esc(t[0])} — +${t[1]} ball</option>`).join('');
+    if (isTeacherCert(id)) {
+      const baseOpts = [
+        ['Xalqaro sertifikat', 'Xalqaro sertifikat (daraja bo‘yicha)'],
+        ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)']
+      ];
+      const curBase = draftForm.type.startsWith('Milliy') ? 'Milliy sertifikat' : 'Xalqaro sertifikat';
+      $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
+    } else if (id === 15) {
+      const baseOpts = [
+        ['Xalqaro sertifikat', 'Xalqaro sertifikat — +2 ball'],
+        ['Milliy sertifikat', 'Milliy sertifikat (fan toifasi va daraja)']
+      ];
+      const curBase = draftForm.type.startsWith('Milliy') ? 'Milliy sertifikat' : 'Xalqaro sertifikat';
+      $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
+    } else if (id === 21) {
+      const baseOpts = [
+        ['Xalqaro sertifikat (o‘quvchi uchun)', 'Xalqaro sertifikat (o‘quvchi uchun) — +3 ball'],
+        ['Milliy sertifikat (o‘quvchi uchun)', 'Milliy sertifikat (o‘quvchi uchun) — fan toifasi va daraja']
+      ];
+      const curBase = draftForm.type.startsWith('Milliy') ? 'Milliy sertifikat (o‘quvchi uchun)' : 'Xalqaro sertifikat (o‘quvchi uchun)';
+      $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
+    } else {
+      $('#at').innerHTML = ind.types.map(t => `<option value="${esc(t[0])}" data-pts="${t[1]}" ${draftForm.type === t[0] ? 'selected' : ''}>${esc(t[0])} — +${t[1]} ball</option>`).join('');
+    }
     draftForm.type = $('#at').value;
     $('#adoc').innerHTML = `${icon('file-text', 16)}<div><div><b>Kerakli hujjat:</b> ${esc(ind.doc)}</div><div style="margin-top:2px"><b>Mas’ul baholovchi:</b> ${esc(ind.respStr)}</div></div>`;
-    updatePts();
+    syncCertSubFields();
   }
 
   function updatePts() {
     const id = Number($('#ai').value);
     const ind = IMAP[id];
-    const sel = $('#at').selectedOptions[0];
+    const resolvedType = resolveCertTypeName(id);
     const box = $('#pts-preview-box');
-    if (!ind || !sel) { box.style.display = 'none'; return; }
+    if (!ind || !resolvedType) { box.style.display = 'none'; return; }
     const qty = Math.max(1, Math.min(50, Number($('#aq').value) || 1));
     draftForm.qty = qty;
-    draftForm.type = sel.value;
-    const raw = Number(sel.dataset.pts) * qty;
-    const capped = calcAuthoritativePts(id, sel.value, qty) ?? Math.min(raw, ind.max);
+    draftForm.type = resolvedType;
+    const unitPts = calcAuthoritativePts(id, resolvedType, 1);
+    const capped = calcAuthoritativePts(id, resolvedType, qty);
+    if (unitPts == null || capped == null) { box.style.display = 'none'; return; }
+    const raw = Math.round(unitPts * qty * 100) / 100;
     box.style.display = 'flex';
-    $('#pts-preview').textContent = raw > ind.max ? `+${capped} ball (limit: ${ind.max})` : `+${capped} ball`;
+    $('#pts-preview').textContent = (ind.max != null && raw > ind.max)
+      ? `+${capped} ball (limit: ${ind.max})`
+      : `+${capped} ball`;
   }
 
   $('#ai').onchange = () => { ctx.setDirtyForm(true); syncTypeAndPreview(); };
-  $('#at').onchange = () => { ctx.setDirtyForm(true); updatePts(); };
+  $('#at').onchange = () => { ctx.setDirtyForm(true); syncCertSubFields(); };
+  $('#cert-subj-cat').onchange = e => { draftForm.certSubjCat = e.target.value; ctx.setDirtyForm(true); syncCertSubFields(); };
+  $('#cert-level').onchange = e => { draftForm.certLevel = e.target.value; ctx.setDirtyForm(true); updatePts(); };
   $('#aq').oninput = () => { ctx.setDirtyForm(true); updatePts(); };
   $('#adt').onchange = e => { draftForm.date = e.target.value; ctx.setDirtyForm(true); };
   $('#ad').oninput = e => { draftForm.descr = e.target.value; ctx.setDirtyForm(Boolean(e.target.value.trim())); };
@@ -241,9 +369,9 @@ export function renderAddEntry(el, ctx) {
     const indId = Number($('#ai').value);
     const ind = IMAP[indId];
     if (!ind) return showErr('Iltimos, baholash mezonini tanlang.');
-    const selType = $('#at').selectedOptions[0];
+    const resolvedType = resolveCertTypeName(indId);
     const qty = Math.max(1, Math.min(50, Number($('#aq').value) || 1));
-    const pts = calcAuthoritativePts(indId, selType.value, qty);
+    const pts = calcAuthoritativePts(indId, resolvedType, qty);
     if (pts === null) return showErr('Mezon yoki miqdor noto‘g‘ri.');
     const descr = $('#ad').value.trim();
     if (descr.length < 3) return showErr('Batafsil tavsifni kiriting (kamida 3 belgi).');
@@ -268,7 +396,7 @@ export function renderAddEntry(el, ctx) {
       await api.submitEntry({
         uid: ctx.me.id,
         ind: indId,
-        type: selType.value,
+        type: resolvedType,
         qty,
         pts,
         descr,
@@ -280,7 +408,7 @@ export function renderAddEntry(el, ctx) {
       });
 
       if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-      draftForm = { ind: '', type: '', qty: 1, date: today, descr: '', file: null, previewUrl: null };
+      draftForm = { ind: '', type: '', certSubjCat: 'Majburiy fanlar', certLevel: 'B', qty: 1, date: today, descr: '', file: null, previewUrl: null };
       ctx.setDirtyForm(false);
       toast('Yutuq muvaffaqiyatli yuborildi va tasdiqlash navbatiga qo‘yildi.', 'success');
       await ctx.refresh();
@@ -379,7 +507,7 @@ export function renderReviews(el, ctx) {
       <div class="stack-v" style="gap:14px;margin-top:16px">
         <div style="padding:12px 14px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--border)">
           <div style="font-size:12px;color:var(--text-muted)">Mezon va yutuq turi</div>
-          <div style="font-weight:600;margin-top:2px">${sel.ind}. ${esc(ind?.name || '')} (maks: ${ind?.max || 0} ball)</div>
+          <div style="font-weight:600;margin-top:2px">${sel.ind}. ${esc(ind?.name || '')} (${ind?.max != null ? `maks: ${ind.max} ball` : 'cheklanmagan'})</div>
           <div style="font-size:13px;color:var(--primary);margin-top:3px">${esc(sel.type)} × ${sel.qty} ta</div>
           <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">Mas’ul: ${esc(ind?.respStr || '')}</div>
         </div>
@@ -626,7 +754,7 @@ export function renderCriteria(el, ctx) {
                 <span class="badge ${i.sec === 'A' ? 'badge-primary' : (i.sec === 'B' ? 'badge-success' : 'badge-warning')}">${i.sec}-${i.id}</span>
                 <h4 style="font-size:14.5px;font-weight:600;margin-top:6px">${esc(i.name)}</h4>
               </div>
-              <span class="badge badge-neutral" style="font-weight:700">Maks: ${i.max} ball</span>
+              <span class="badge badge-neutral" style="font-weight:700">${i.max != null ? `Maks: ${i.max} ball` : 'Cheklanmagan'}</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px">
               ${i.types.map(t => `

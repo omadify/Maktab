@@ -33,18 +33,36 @@ await test('26-AF schema has 15 indicators and 130 max points (A=50, B=30, C=50)
   assert.equal(SEC.B[1], 30);
   assert.equal(SEC.C[1], 50);
   assert.equal(SEC.A[1] + SEC.B[1] + SEC.C[1], 130);
-  const sumA = IND.filter(i => i.sec === 'A').reduce((s, i) => s + i.max, 0);
-  const sumB = IND.filter(i => i.sec === 'B').reduce((s, i) => s + i.max, 0);
-  const sumC = IND.filter(i => i.sec === 'C').reduce((s, i) => s + i.max, 0);
-  assert.equal(sumA, 50);
-  assert.equal(sumB, 30);
-  assert.equal(sumC, 50);
+  const certIds = new Set([3, 4, 15, 21]);
+  for (const ind of IND) {
+    if (certIds.has(ind.id)) {
+      assert.equal(ind.max, null, `Certificate indicator ${ind.id} must be uncapped`);
+    } else {
+      assert.ok(typeof ind.max === 'number' && ind.max > 0, `Non-certificate indicator ${ind.id} must have numeric max`);
+    }
+  }
+  const sumA = IND.filter(i => i.sec === 'A' && i.max != null).reduce((s, i) => s + i.max, 0);
+  const sumB = IND.filter(i => i.sec === 'B' && i.max != null).reduce((s, i) => s + i.max, 0);
+  const sumC = IND.filter(i => i.sec === 'C' && i.max != null).reduce((s, i) => s + i.max, 0);
+  assert.equal(sumA, 35);
+  assert.equal(sumB, 25);
+  assert.equal(sumC, 40);
 });
 
-await test('calcAuthoritativePts validates indicator, type, qty and caps at indicator max', () => {
+await test('calcAuthoritativePts validates indicator, type, qty, caps non-certs, and leaves certs uncapped', () => {
   assert.equal(calcAuthoritativePts(1, 'PhD / dotsent', 2), 10);
   assert.equal(calcAuthoritativePts(18, '90% va yuqori (sinf/chorak)', 3), 12);
   assert.equal(calcAuthoritativePts(18, '90% va yuqori (sinf/chorak)', 10), 20);
+  // Teacher certificates: level-based & uncapped
+  assert.equal(calcAuthoritativePts(3, 'Milliy sertifikat (C)', 1), 1);
+  assert.equal(calcAuthoritativePts(3, 'Milliy sertifikat (A+)', 3), 18);
+  assert.equal(calcAuthoritativePts(4, 'Xalqaro sertifikat (C2)', 4), 24);
+  // Student certificates: Majburiy vs Aniq fanlar & C..A+ levels, uncapped
+  assert.equal(calcAuthoritativePts(15, 'Milliy sertifikat — Majburiy fanlar (C)', 1), 0.5);
+  assert.equal(calcAuthoritativePts(15, 'Milliy sertifikat — Aniq fanlar (A+)', 5), 20);
+  assert.equal(calcAuthoritativePts(21, 'Milliy sertifikat (o‘quvchi uchun) — Majburiy fanlar (B+)', 2), 5);
+  assert.equal(calcAuthoritativePts(21, 'Milliy sertifikat (o‘quvchi uchun) — Aniq fanlar (A+)', 4), 20);
+  // Invalid inputs
   assert.equal(calcAuthoritativePts(999, 'Oliy toifa', 1), null);
   assert.equal(calcAuthoritativePts(1, 'Noto‘g‘ri tur', 1), null);
   assert.equal(calcAuthoritativePts(1, 'Oliy toifa', 0), null);
@@ -217,9 +235,16 @@ await test('SQL V4 & V6 migrations contain all 15 indicators, security tables, a
     assert.ok(sqlV10.includes(`public.${rpc}`), `Missing RPC ${rpc} in V10 SQL migration`);
   }
   assert.ok(sqlV10.includes('enable row level security'), 'RLS must be enabled on V10 tables');
+
+  const sqlV11 = fs.readFileSync('supabase/migrations/20261130_v11_certificates_and_cleanup.sql', 'utf8');
+  assert.ok(sqlV11.includes('public.calc_authoritative_pts'), 'Missing calc_authoritative_pts in V11 SQL migration');
+  assert.ok(sqlV11.includes('Majburiy fanlar (C)'), 'Missing Majburiy fanlar levels in V11 SQL migration');
+  assert.ok(sqlV11.includes('Aniq fanlar (A+)'), 'Missing Aniq fanlar levels in V11 SQL migration');
+  assert.ok(sqlV11.includes('avatar_url = null'), 'Missing teacher avatar cleanup in V11 SQL migration');
+  assert.ok(sqlV11.includes("lower(login) = 'a.ra'"), 'Missing a.ra demo appeal cleanup in V11 SQL migration');
 });
 
-await test('Golden 26-AF edge cases: zero, exact cap, above cap, ties, period boundaries', () => {
+await test('Golden 26-AF edge cases: zero, exact cap, above cap, uncapped certs, ties, period boundaries', () => {
   // Zero entries
   const zero = calcScores([]);
   assert.equal(zero.A, 0);
@@ -227,18 +252,26 @@ await test('Golden 26-AF edge cases: zero, exact cap, above cap, ties, period bo
   assert.equal(zero.C, 0);
   assert.equal(zero.T, 0);
 
-  // Exact cap across all 15 indicators = 130
-  const maxRows = IND.map(i => ({ ind: i.id, status: 'approved', pts: i.max }));
-  const full = calcScores(maxRows);
-  assert.equal(full.A, 50);
-  assert.equal(full.B, 30);
-  assert.equal(full.C, 50);
-  assert.equal(full.T, 130);
+  // Exact cap across all 11 capped indicators = 100 (A=35, B=25, C=40)
+  const cappedOnly = IND.filter(i => i.max != null).map(i => ({ ind: i.id, status: 'approved', pts: i.max }));
+  const fullCapped = calcScores(cappedOnly);
+  assert.equal(fullCapped.A, 35);
+  assert.equal(fullCapped.B, 25);
+  assert.equal(fullCapped.C, 40);
+  assert.equal(fullCapped.T, 100);
 
-  // Above cap must still clamp to 130
-  const overRows = IND.map(i => ({ ind: i.id, status: 'approved', pts: i.max + 25 }));
+  // Above cap on non-certs still clamps to 100, while certs remain uncapped
+  const overRows = [
+    ...IND.filter(i => i.max != null).map(i => ({ ind: i.id, status: 'approved', pts: i.max + 25 })),
+    { ind: 3, status: 'approved', pts: 18 },
+    { ind: 15, status: 'approved', pts: 20 },
+    { ind: 21, status: 'approved', pts: 25 }
+  ];
   const over = calcScores(overRows);
-  assert.equal(over.T, 130);
+  assert.equal(over.A, 53);
+  assert.equal(over.B, 45);
+  assert.equal(over.C, 65);
+  assert.equal(over.T, 163);
 
   // Period filter boundaries
   const now = new Date();
