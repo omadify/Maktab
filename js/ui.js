@@ -101,11 +101,17 @@ export function applyTheme(pref) {
   const valid = ['light', 'dark', 'system'].includes(pref) ? pref : 'system';
   localStorage.setItem('reyting_theme', valid);
   const resolved = resolveTheme(valid);
-  document.documentElement.setAttribute('data-theme', resolved);
-  document.documentElement.setAttribute('data-theme-pref', valid);
-  document.documentElement.style.colorScheme = resolved;
+  const rootEl = document.documentElement;
+  if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    rootEl.classList.add('theme-transitioning');
+    clearTimeout(window._themeTransTimer);
+    window._themeTransTimer = setTimeout(() => rootEl.classList.remove('theme-transitioning'), 280);
+  }
+  rootEl.setAttribute('data-theme', resolved);
+  rootEl.setAttribute('data-theme-pref', valid);
+  rootEl.style.colorScheme = resolved;
   const meta = document.getElementById('meta-theme-color');
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#090D15' : '#F5F7FB');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#080B12' : '#F5F7FA');
   return resolved;
 }
 

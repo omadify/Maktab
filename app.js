@@ -22,6 +22,7 @@ import {
   bindScrollAwareTopbar,
   bindInteractiveGlass,
   bindMobileKeyboardDock,
+  animateEntranceWave,
   runViewTransition
 } from './js/motion.js';
 import { renderPublicHome } from './js/views/public_home.js';
@@ -877,6 +878,7 @@ function renderAppShell() {
   syncSidebarActivePill($('#sidebar-nav-scroll'));
   bindInteractiveGlass(root);
   bindMobileKeyboardDock($('#mobile-bottom-nav'));
+  if (!skipPageAnim) animateEntranceWave(main);
   animateCounters(main, skipPageAnim);
   IS_BACKGROUND_REFRESH = false;
 }

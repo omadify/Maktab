@@ -160,3 +160,79 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Smooth Optical Theme Crossfade */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning .glass-nav,
+html.theme-transitioning .glass-frosted,
+html.theme-transitioning .glass-dense,
+html.theme-transitioning .bento-card,
+html.theme-transitioning .card {
+  transition:
+    background-color 260ms var(--ease-out),
+    color 220ms var(--ease-out),
+    border-color 240ms var(--ease-out),
+    box-shadow 260ms var(--ease-out) !important;
+}
+
+/* Text Mask Reveal for Cinematic Hero */
+@keyframes nexusTextMask {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+.pub-text-mask {
+  animation: nexusTextMask 520ms var(--ease-out) both;
+}
+.pub-text-mask-d1 { animation-delay: 60ms; }
+.pub-text-mask-d2 { animation-delay: 130ms; }
+.pub-text-mask-d3 { animation-delay: 200ms; }
+.pub-text-mask-d4 { animation-delay: 270ms; }
+
+/* Primary Button Specular Sweep */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+  transform: translate3d(-120%, 0, 0);
+  transition: transform 520ms var(--ease-out);
+  pointer-events: none;
+}
+.btn-primary:hover:not(:disabled)::after {
+  transform: translate3d(120%, 0, 0);
+}
+
+/* Smooth Accordion / FAQ Disclosure */
+.nexus-acc-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms var(--ease-out), opacity 220ms ease;
+  opacity: 0;
+}
+.nexus-acc-item.is-open .nexus-acc-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.nexus-acc-inner {
+  overflow: hidden;
+}
+.nexus-acc-chevron {
+  transition: transform 240ms var(--ease-spring);
+}
+.nexus-acc-item.is-open .nexus-acc-chevron {
+  transform: rotate(180deg);
+}

@@ -1,13 +1,57 @@
 // Maktab Nexus — Cinematic Institutional Public Homepage
 // Strictly public-safe: no private teacher rankings, scores, or private documents exposed.
-import { SEC } from '../config.js';
+import { IND, SEC } from '../config.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { $, esc, applyTheme, resolveTheme, formatDateUz, animateCounters } from '../ui.js';
+import { $, $$, esc, applyTheme, resolveTheme, formatDateUz, animateCounters } from '../ui.js';
 import { isDemoMode } from '../demo.js';
-import { bindPublicReveal, bindInteractiveGlass, bindScrollAwareTopbar } from '../motion.js';
+import {
+  bindPublicReveal,
+  bindPublicScrollEffects,
+  bindInteractiveGlass,
+  bindScrollAwareTopbar,
+  syncLiquidPills,
+  segmentedScoreRingSvg,
+  animateEntranceWave
+} from '../motion.js';
+
+const FAQ_ITEMS = [
+  {
+    q: '130 ballik baholash tizimi qanday hisoblanadi?',
+    a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda baholanadi: A bo‘lim (Pedagoglar salohiyati — maksimal 50 ball), B bo‘lim (O‘quvchilar yutuqlari — maksimal 30 ball) va C bo‘lim (Fan bo‘yicha faollik — maksimal 50 ball). Har bir indikator bo‘yicha ballar avtomatik limit nazorati bilan hisoblanadi.'
+  },
+  {
+    q: 'Yuborilgan yutuqlarni kim tasdiqlaydi?',
+    a: 'Har bir kiritilgan yutuq va yuklangan PDF/skan hujjat faqat tegishli yo‘nalishga biriktirilgan mas’ul ekspert yoki maktab direktori tomonidan ko‘rib chiqiladi. Tasdiqlanmagan yutuqlar rasmiy reyting balliga qo‘shilmaydi.'
+  },
+  {
+    q: 'Baholash natijasidan norozi bo‘lganda nima qilish mumkin?',
+    a: 'Pedagoglar shaxsiy kabinetdagi «Murojaatlar va apellyatsiyalar» bo‘limi orqali asoslantirilgan murojaat yuborishlari mumkin. Barcha qarorlar va izohlar audit tarixida saqlanadi.'
+  },
+  {
+    q: 'Shaxsiy ma’lumotlar va hujjatlar xavfsizligi qanday ta’minlangan?',
+    a: 'Ommaviy bosh sahifada hech qanday shaxsiy reyting ballari yoki hujjatlar ko‘rsatilmaydi. Barcha ichki ma’lumotlar rolga asoslangan kirish nazorati (RBAC) va vaqtinchalik himoyalangan havolalar orqali uzatiladi.'
+  }
+];
 
 export async function renderPublicHome(root, { onOpenLogin }) {
+  let activeSec = 'A';
+
+  const renderExplorerCards = () => {
+    const items = IND.filter(i => i.sec === activeSec);
+    const tone = activeSec === 'A' ? 'primary' : (activeSec === 'B' ? 'success' : 'warning');
+    return items.map(i => `
+      <article class="card pub-ind-card glass-interactive stagger-item">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span class="badge badge-${tone}">${i.sec}-${i.id}</span>
+          <span style="font-size:12.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums">${i.max === null ? 'Cheklanmagan' : `Maks: ${i.max} ball`}</span>
+        </div>
+        <div style="font-size:14.5px;font-weight:650;color:var(--text);line-height:1.4">${esc(i.name)}</div>
+        <div style="font-size:12px;color:var(--text-muted)">${(i.types || []).length} ta baholash darajasi · ${esc(i.doc)}</div>
+      </article>
+    `).join('');
+  };
+
   const draw = data => {
     const isDark = resolveTheme() === 'dark';
     const cfg = data?.config || {};
@@ -20,6 +64,8 @@ export async function renderPublicHome(root, { onOpenLogin }) {
 
     root.innerHTML = `
       <div class="pub-shell">
+        <div class="pub-scroll-progress" aria-hidden="true"></div>
+
         <header class="pub-nav glass-nav glass-specular" id="pub-topbar">
           <div class="pub-nav-inner">
             <div class="brand-mark">
@@ -32,7 +78,8 @@ export async function renderPublicHome(root, { onOpenLogin }) {
 
             <div class="pub-nav-actions">
               <a href="#pub-mezon" class="btn btn-ghost btn-sm hide-xs">26-AF Tizimi</a>
-              <a href="#pub-jarayon" class="btn btn-ghost btn-sm hide-xs">Baholash jarayoni</a>
+              <a href="#pub-explorer" class="btn btn-ghost btn-sm hide-xs">15 ta mezon</a>
+              <a href="#pub-jarayon" class="btn btn-ghost btn-sm hide-xs">Jarayon</a>
               <a href="#pub-elonlar" class="btn btn-ghost btn-sm hide-xs">E’lonlar</a>
               <button type="button" class="btn btn-ghost btn-icon btn-sm" id="pub-theme-btn" title="Mavzuni almashtirish" aria-label="Mavzuni almashtirish">
                 ${icon(isDark ? 'sun' : 'moon', 17)}
@@ -55,29 +102,42 @@ export async function renderPublicHome(root, { onOpenLogin }) {
           <!-- Cinematic Editorial Hero -->
           <section class="pub-hero" aria-labelledby="pub-hero-title">
             <div class="pub-hero-copy">
-              <div class="pub-cinema-badge">
+              <div class="pub-cinema-badge pub-text-mask">
                 ${icon('sparkles', 14)}
                 <span>26-AF Buyruq Standarti · ${stats.max_score || 130} ballik tizim</span>
               </div>
-              <h1 id="pub-hero-title" class="pub-hero-title">${esc(schoolName)}</h1>
-              <p class="pub-hero-tagline">${esc(tagline)}</p>
-              <p class="pub-hero-lead">${esc(intro)}</p>
+              <h1 id="pub-hero-title" class="pub-hero-title pub-text-mask pub-text-mask-d1">${esc(schoolName)}</h1>
+              <p class="pub-hero-tagline pub-text-mask pub-text-mask-d2">${esc(tagline)}</p>
+              <p class="pub-hero-lead pub-text-mask pub-text-mask-d3">${esc(intro)}</p>
 
-              <div class="pub-hero-cta">
+              <div class="pub-hero-cta pub-text-mask pub-text-mask-d4">
                 <button type="button" class="btn btn-primary" id="pub-login-hero" style="min-height:46px;padding:0 22px;border-radius:14px;font-size:14.5px">
                   ${icon('log-in', 17)} Xodimlar kabinetiga kirish
                 </button>
-                <a href="#pub-mezon" class="btn btn-glass" style="min-height:46px;padding:0 18px;border-radius:14px">
-                  Baholash tuzilmasi ${icon('chevron-down', 16)}
+                <a href="#pub-explorer" class="btn btn-glass" style="min-height:46px;padding:0 18px;border-radius:14px">
+                  15 ta mezonni ko‘rish ${icon('chevron-down', 16)}
                 </a>
               </div>
             </div>
 
-            <div class="pub-hero-bento glass-frosted glass-specular glass-interactive">
+            <div class="pub-hero-bento glass-frosted glass-specular glass-interactive" data-parallax="0.04">
               <div class="pub-bento-head">
                 <span class="badge badge-primary">Rasmiy ko‘rsatkichlar</span>
                 <span style="font-size:12px;color:var(--text-muted)">A (50) · B (30) · C (50)</span>
               </div>
+
+              <div class="pub-ring-showcase">
+                ${segmentedScoreRingSvg({ a: 50, b: 30, c: 50, total: 130, max: 130, size: 84, stroke: 8 })}
+                <div style="min-width:0">
+                  <div style="font-size:13.5px;font-weight:700;color:var(--text)">26-AF 130 ballik tuzilma</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:3px;line-height:1.45">
+                    <span style="color:var(--sec-a);font-weight:600">A: 50</span> ·
+                    <span style="color:var(--sec-b);font-weight:600">B: 30</span> ·
+                    <span style="color:var(--sec-c);font-weight:600">C: 50</span> ballik muvozanatli tizim
+                  </div>
+                </div>
+              </div>
+
               <div class="pub-stat-grid">
                 <div class="pub-stat-tile glass-interactive">
                   <div class="pub-stat-val" data-count="${stats.max_score || 130}">${stats.max_score || 130}</div>
@@ -153,6 +213,24 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             </div>
           </section>
 
+          <!-- Interactive 15-Indicator 26-AF Explorer -->
+          <section id="pub-explorer" class="pub-section pub-reveal">
+            <div class="pub-explorer-head">
+              <div class="pub-section-head">
+                <h2 class="pub-section-title">15 ta rasmiy indikator bo‘yicha mezonlar</h2>
+                <p class="pub-section-desc">Bo‘limni tanlab, har bir mezonning maksimal balli va baholash darajalarini ko‘ring.</p>
+              </div>
+              <div class="liquid-control-group" id="pub-sec-tabs" role="tablist" aria-label="26-AF bo‘limlari">
+                <button type="button" class="seg-btn ${activeSec === 'A' ? 'active' : ''}" data-pub-sec="A">A · Salohiyat (50)</button>
+                <button type="button" class="seg-btn ${activeSec === 'B' ? 'active' : ''}" data-pub-sec="B">B · O‘quvchilar (30)</button>
+                <button type="button" class="seg-btn ${activeSec === 'C' ? 'active' : ''}" data-pub-sec="C">C · Faollik (50)</button>
+              </div>
+            </div>
+            <div class="pub-ind-grid" id="pub-ind-grid">
+              ${renderExplorerCards()}
+            </div>
+          </section>
+
           <!-- Sticky Institutional Storytelling -->
           <section id="pub-jarayon" class="pub-section pub-reveal">
             <div class="pub-story-grid">
@@ -197,6 +275,29 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                   </div>
                 </div>
               </div>
+            </div>
+          </section>
+
+          <!-- Interactive FAQ / Institutional Guarantees -->
+          <section class="pub-section pub-reveal" aria-labelledby="pub-faq-title">
+            <div class="pub-section-head">
+              <h2 id="pub-faq-title" class="pub-section-title">Ko‘p beriladigan savollar va kafolatlar</h2>
+              <p class="pub-section-desc">Baholash qoidalari, tekshiruv tartibi va ma’lumotlar xavfsizligi haqida asosiy ma’lumotlar.</p>
+            </div>
+            <div class="nexus-acc-list">
+              ${FAQ_ITEMS.map((item, idx) => `
+                <div class="card nexus-acc-item ${idx === 0 ? 'is-open' : ''}">
+                  <button type="button" class="nexus-acc-trigger" aria-expanded="${idx === 0 ? 'true' : 'false'}">
+                    <span>${esc(item.q)}</span>
+                    <span class="nexus-acc-chevron">${icon('chevron-down', 17)}</span>
+                  </button>
+                  <div class="nexus-acc-body">
+                    <div class="nexus-acc-inner">
+                      <div class="nexus-acc-content">${esc(item.a)}</div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
             </div>
           </section>
 
@@ -264,14 +365,39 @@ export async function renderPublicHome(root, { onOpenLogin }) {
       $('#pub-theme-btn').innerHTML = icon(next === 'dark' ? 'sun' : 'moon', 17);
     };
 
+    $$('[data-pub-sec]').forEach(btn => {
+      btn.onclick = () => {
+        activeSec = btn.dataset.pubSec;
+        $$('[data-pub-sec]').forEach(b => b.classList.toggle('active', b === btn));
+        syncLiquidPills(root);
+        const grid = $('#pub-ind-grid');
+        if (grid) {
+          grid.innerHTML = renderExplorerCards();
+          animateEntranceWave(grid, '.pub-ind-card');
+        }
+      };
+    });
+
+    $$('.nexus-acc-trigger').forEach(btn => {
+      btn.onclick = () => {
+        const item = btn.closest('.nexus-acc-item');
+        const willOpen = !item.classList.contains('is-open');
+        item.classList.toggle('is-open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      };
+    });
+
     const goLogin = () => onOpenLogin();
     $('#pub-login-top').onclick = goLogin;
     $('#pub-login-hero').onclick = goLogin;
     if ($('#pub-login-story')) $('#pub-login-story').onclick = goLogin;
     $('#pub-login-foot').onclick = goLogin;
+
     bindScrollAwareTopbar($('#pub-topbar'));
+    bindPublicScrollEffects(root);
     bindPublicReveal(root);
     bindInteractiveGlass(root);
+    syncLiquidPills(root);
     animateCounters(root, false);
   };
 

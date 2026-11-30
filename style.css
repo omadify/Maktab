@@ -1038,19 +1038,6 @@ code {
   .pub-nav-inner { padding: 8px 12px; }
 }
 
-.pub-reveal {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
-}
-.pub-reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pub-reveal { opacity: 1; transform: none; transition: none; }
-}
-
 
 /* ==========================================================================
    MAKTAB NEXUS — PRO MAX SHELL, CONTROL CAPSULE, BENTO & CINEMA HERO
@@ -1236,18 +1223,159 @@ code {
 .pub-reveal {
   opacity: 0;
   transform: translate3d(0, 18px, 0);
-  transition: opacity 460ms var(--ease-out), transform 460ms var(--ease-out);
+  transition:
+    opacity 500ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 500ms var(--ease-out) var(--reveal-delay, 0ms);
 }
 .pub-reveal.is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0);
 }
+
+/* Public Homepage Perfection: Aurora, Staggered Hero, Pillar Medallions & Cert Strip */
+html {
+  scroll-behavior: smooth;
+}
+.pub-section {
+  scroll-margin-top: 96px;
+}
+.pub-hero {
+  position: relative;
+}
+.pub-hero-aura {
+  position: absolute;
+  inset: -48px -32px;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(480px 260px at 14% 24%, rgba(50, 103, 219, 0.14), transparent 72%),
+    radial-gradient(420px 260px at 84% 58%, rgba(16, 185, 129, 0.10), transparent 72%);
+  filter: blur(18px);
+  animation: pubAuraFloat 14s ease-in-out infinite alternate;
+}
+@keyframes pubAuraFloat {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(10px, -8px, 0) scale(1.03); }
+}
+.pub-hero-stagger {
+  animation: pubHeroEnter 540ms var(--ease-out) both;
+  animation-delay: calc(var(--stagger, 0) * 75ms);
+}
+@keyframes pubHeroEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.pub-cta-main {
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  box-shadow: 0 10px 24px -10px rgba(50, 103, 219, 0.55);
+}
+.pub-cta-sec {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+}
+.pub-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--success);
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  animation: pubLivePulse 2.2s ease-out infinite;
+}
+@keyframes pubLivePulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+.pub-bento-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-soft);
+  gap: 3px;
+}
+.pub-bento-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.pub-bento-bar .seg-a { background: var(--primary); }
+.pub-bento-bar .seg-b { background: var(--success); }
+.pub-bento-bar .seg-c { background: var(--warning); }
+
+.pub-pillar-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out), border-color 240ms var(--ease-out);
+}
+.pub-pillar-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  opacity: 0.85;
+}
+.pub-pillar-a::before { background: var(--primary); }
+.pub-pillar-b::before { background: var(--success); }
+.pub-pillar-c::before { background: var(--warning); }
+.pub-pillar-card:hover {
+  transform: translate3d(0, -3px, 0);
+}
+.pub-pillar-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+.pub-pillar-icon.primary { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+.pub-pillar-icon.success { background: var(--success-soft, rgba(16, 185, 129, 0.12)); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.25); }
+.pub-pillar-icon.warning { background: var(--warning-soft, rgba(245, 158, 11, 0.12)); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.25); }
+
+.pub-cert-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+}
+.pub-cert-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+.pub-step-card {
+  transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-out);
+}
+.pub-step-card:hover {
+  transform: translate3d(4px, 0, 0);
+}
 @media (max-width: 900px) {
   .pub-story-grid { grid-template-columns: 1fr; }
   .pub-sticky-panel { position: static; }
+  .pub-cert-strip { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .pub-reveal { opacity: 1; transform: none; transition: none; }
+  .pub-hero-aura, .pub-hero-stagger, .pub-live-dot { animation: none; }
+  .pub-pillar-card:hover, .pub-step-card:hover { transform: none; }
 }
 
 /* Refinement Pass Fixes: Split Focal, Responsive Topbar & Overflow Guard */
@@ -1288,4 +1416,110 @@ code {
 @media (max-width: 820px) {
   .topbar { padding: 0 12px; gap: 8px; }
   .nexus-capsule { padding: 0 10px; font-size: 12px; }
+}
+
+/* Public Homepage Scroll Progress, 26-AF Explorer & Institutional Guarantees */
+.pub-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--sec-a), var(--sec-b), var(--sec-c));
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: 90;
+  pointer-events: none;
+}
+
+.pub-explorer-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pub-ind-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.pub-ind-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nexus-acc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nexus-acc-item {
+  border-radius: var(--radius-lg);
+  padding: 0;
+  overflow: hidden;
+}
+
+.nexus-acc-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nexus-acc-content {
+  padding: 0 20px 18px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.pub-ring-showcase {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+/* Liquid Segmented Control Buttons (.seg-btn inside .liquid-control-group) */
+.seg-btn {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 7px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur-micro) ease, transform var(--dur-press) ease;
+}
+.seg-btn:hover { color: var(--text); }
+.seg-btn:active { transform: scale(0.97); }
+.seg-btn.active {
+  color: var(--text);
+  font-weight: 650;
 }

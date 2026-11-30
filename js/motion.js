@@ -278,3 +278,75 @@ export function segmentedScoreRingSvg({ a = 0, b = 0, c = 0, total = 0, max = 13
     </div>
   `;
 }
+
+let parallaxCleanup = null;
+
+/**
+ * Scroll-driven subtle parallax & top scroll progress hairline for the public homepage.
+ * Pure GPU transform (translate3d / scaleX) inside requestAnimationFrame.
+ */
+export function bindPublicScrollEffects(root = document) {
+  if (parallaxCleanup) {
+    parallaxCleanup();
+    parallaxCleanup = null;
+  }
+  const progressBar = root.querySelector('.pub-scroll-progress');
+  const parallaxEls = Array.from(root.querySelectorAll('[data-parallax]'));
+  if (!progressBar && !parallaxEls.length) return;
+
+  if (isReducedMotion()) {
+    if (progressBar) progressBar.style.transform = 'scaleX(0)';
+    return;
+  }
+
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const sy = window.scrollY || 0;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (progressBar) {
+      const ratio = Math.max(0, Math.min(1, sy / maxScroll));
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    for (const el of parallaxEls) {
+      const speed = Number(el.dataset.parallax || 0.08);
+      const offset = Math.max(-42, Math.min(42, sy * speed));
+      el.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+    }
+  };
+
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  update();
+  parallaxCleanup = () => window.removeEventListener('scroll', onScroll);
+}
+
+/**
+ * Coordinates Web Animations API entrance waves for newly rendered grids or lists.
+ */
+export function animateEntranceWave(container, selector = '.stagger-item, .bento-card, .podium-card') {
+  if (isReducedMotion() || !container) return;
+  const items = container.querySelectorAll(selector);
+  items.forEach((el, idx) => {
+    if (el.dataset.waveAnimated) return;
+    el.dataset.waveAnimated = '1';
+    if (typeof el.animate === 'function') {
+      el.animate(
+        [
+          { opacity: 0, transform: 'translate3d(0, 12px, 0) scale(0.99)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+        ],
+        {
+          duration: 300,
+          delay: Math.min(idx * 38, 260),
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'backwards'
+        }
+      );
+    }
+  });
+}
