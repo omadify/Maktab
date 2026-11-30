@@ -15,13 +15,16 @@ export const SEC = {
 
 export const CERT_LEVELS = ['C', 'C+', 'B', 'B+', 'A', 'A+'];
 export const INTL_CERT_LEVELS = ['B2', 'C1', 'C2'];
-export const STUDENT_MILLIY_SUBJECT_CATS = ['Majburiy fanlar', 'Aniq fanlar'];
+export const CEFR_CERT_LEVELS = ['B1', 'B2', 'C1'];
 export const CERT_INDICATOR_IDS = new Set([3, 4, 15, 21]);
 
 const TEACHER_CERT_TYPES = [
   ['Xalqaro sertifikat (B2)', 4],
   ['Xalqaro sertifikat (C1)', 5],
   ['Xalqaro sertifikat (C2)', 6],
+  ['Ingliz tili (CEFR) — B1', 2],
+  ['Ingliz tili (CEFR) — B2', 4],
+  ['Ingliz tili (CEFR) — C1', 5],
   ['Milliy sertifikat (C)', 1],
   ['Milliy sertifikat (C+)', 2],
   ['Milliy sertifikat (B)', 3],
@@ -32,34 +35,28 @@ const TEACHER_CERT_TYPES = [
 
 const STUDENT_CERT_TYPES_B = [
   ['Xalqaro sertifikat', 2],
-  ['Milliy sertifikat — Majburiy fanlar (C)', 0.5],
-  ['Milliy sertifikat — Majburiy fanlar (C+)', 1],
-  ['Milliy sertifikat — Majburiy fanlar (B)', 1.5],
-  ['Milliy sertifikat — Majburiy fanlar (B+)', 2],
-  ['Milliy sertifikat — Majburiy fanlar (A)', 2.5],
-  ['Milliy sertifikat — Majburiy fanlar (A+)', 3],
-  ['Milliy sertifikat — Aniq fanlar (C)', 1],
-  ['Milliy sertifikat — Aniq fanlar (C+)', 1.5],
-  ['Milliy sertifikat — Aniq fanlar (B)', 2],
-  ['Milliy sertifikat — Aniq fanlar (B+)', 2.5],
-  ['Milliy sertifikat — Aniq fanlar (A)', 3],
-  ['Milliy sertifikat — Aniq fanlar (A+)', 4]
+  ['Ingliz tili (CEFR) — B1', 1],
+  ['Ingliz tili (CEFR) — B2', 2],
+  ['Ingliz tili (CEFR) — C1', 3],
+  ['Milliy sertifikat (C)', 0.5],
+  ['Milliy sertifikat (C+)', 1],
+  ['Milliy sertifikat (B)', 1.5],
+  ['Milliy sertifikat (B+)', 2],
+  ['Milliy sertifikat (A)', 2.5],
+  ['Milliy sertifikat (A+)', 3]
 ];
 
 const STUDENT_CERT_TYPES_C = [
   ['Xalqaro sertifikat (o‘quvchi uchun)', 3],
-  ['Milliy sertifikat (o‘quvchi uchun) — Majburiy fanlar (C)', 1],
-  ['Milliy sertifikat (o‘quvchi uchun) — Majburiy fanlar (C+)', 1.5],
-  ['Milliy sertifikat (o‘quvchi uchun) — Majburiy fanlar (B)', 2],
-  ['Milliy sertifikat (o‘quvchi uchun) — Majburiy fanlar (B+)', 2.5],
-  ['Milliy sertifikat (o‘quvchi uchun) — Majburiy fanlar (A)', 3],
-  ['Milliy sertifikat (o‘quvchi uchun) — Majburiy fanlar (A+)', 4],
-  ['Milliy sertifikat (o‘quvchi uchun) — Aniq fanlar (C)', 1.5],
-  ['Milliy sertifikat (o‘quvchi uchun) — Aniq fanlar (C+)', 2],
-  ['Milliy sertifikat (o‘quvchi uchun) — Aniq fanlar (B)', 3],
-  ['Milliy sertifikat (o‘quvchi uchun) — Aniq fanlar (B+)', 3.5],
-  ['Milliy sertifikat (o‘quvchi uchun) — Aniq fanlar (A)', 4],
-  ['Milliy sertifikat (o‘quvchi uchun) — Aniq fanlar (A+)', 5]
+  ['Ingliz tili (CEFR, o‘quvchi uchun) — B1', 1.5],
+  ['Ingliz tili (CEFR, o‘quvchi uchun) — B2', 2.5],
+  ['Ingliz tili (CEFR, o‘quvchi uchun) — C1', 4],
+  ['Milliy sertifikat (o‘quvchi uchun) — C', 1],
+  ['Milliy sertifikat (o‘quvchi uchun) — C+', 1.5],
+  ['Milliy sertifikat (o‘quvchi uchun) — B', 2],
+  ['Milliy sertifikat (o‘quvchi uchun) — B+', 2.5],
+  ['Milliy sertifikat (o‘quvchi uchun) — A', 3],
+  ['Milliy sertifikat (o‘quvchi uchun) — A+', 4]
 ];
 
 const LEGACY_CERT_PTS = {

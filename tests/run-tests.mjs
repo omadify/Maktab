@@ -53,15 +53,22 @@ await test('calcAuthoritativePts validates indicator, type, qty, caps non-certs,
   assert.equal(calcAuthoritativePts(1, 'PhD / dotsent', 2), 10);
   assert.equal(calcAuthoritativePts(18, '90% va yuqori (sinf/chorak)', 3), 12);
   assert.equal(calcAuthoritativePts(18, '90% va yuqori (sinf/chorak)', 10), 20);
-  // Teacher certificates: level-based & uncapped
+  // Teacher certificates: level-based & uncapped (including CEFR B1-C1)
   assert.equal(calcAuthoritativePts(3, 'Milliy sertifikat (C)', 1), 1);
   assert.equal(calcAuthoritativePts(3, 'Milliy sertifikat (A+)', 3), 18);
   assert.equal(calcAuthoritativePts(4, 'Xalqaro sertifikat (C2)', 4), 24);
-  // Student certificates: Majburiy vs Aniq fanlar & C..A+ levels, uncapped
-  assert.equal(calcAuthoritativePts(15, 'Milliy sertifikat — Majburiy fanlar (C)', 1), 0.5);
-  assert.equal(calcAuthoritativePts(15, 'Milliy sertifikat — Aniq fanlar (A+)', 5), 20);
-  assert.equal(calcAuthoritativePts(21, 'Milliy sertifikat (o‘quvchi uchun) — Majburiy fanlar (B+)', 2), 5);
-  assert.equal(calcAuthoritativePts(21, 'Milliy sertifikat (o‘quvchi uchun) — Aniq fanlar (A+)', 4), 20);
+  assert.equal(calcAuthoritativePts(3, 'Ingliz tili (CEFR) — B1', 2), 4);
+  assert.equal(calcAuthoritativePts(3, 'Ingliz tili (CEFR) — C1', 2), 10);
+  assert.equal(calcAuthoritativePts(3, 'Ingliz tili (CEFR) — C2', 1), null);
+  // Student certificates: unified Milliy (C..A+) & CEFR (B1..C1), uncapped
+  assert.equal(calcAuthoritativePts(15, 'Milliy sertifikat (C)', 1), 0.5);
+  assert.equal(calcAuthoritativePts(15, 'Milliy sertifikat (A+)', 5), 15);
+  assert.equal(calcAuthoritativePts(15, 'Ingliz tili (CEFR) — B1', 2), 2);
+  assert.equal(calcAuthoritativePts(15, 'Ingliz tili (CEFR) — C1', 2), 6);
+  assert.equal(calcAuthoritativePts(15, 'Ingliz tili (CEFR) — C2', 1), null);
+  assert.equal(calcAuthoritativePts(21, 'Milliy sertifikat (o‘quvchi uchun) — B+', 2), 5);
+  assert.equal(calcAuthoritativePts(21, 'Ingliz tili (CEFR, o‘quvchi uchun) — C1', 4), 16);
+  assert.equal(calcAuthoritativePts(21, 'Ingliz tili (CEFR, o‘quvchi uchun) — C2', 1), null);
   // Invalid inputs
   assert.equal(calcAuthoritativePts(999, 'Oliy toifa', 1), null);
   assert.equal(calcAuthoritativePts(1, 'Noto‘g‘ri tur', 1), null);
@@ -238,8 +245,10 @@ await test('SQL V4 & V6 migrations contain all 15 indicators, security tables, a
 
   const sqlV11 = fs.readFileSync('supabase/migrations/20261130_v11_certificates_and_cleanup.sql', 'utf8');
   assert.ok(sqlV11.includes('public.calc_authoritative_pts'), 'Missing calc_authoritative_pts in V11 SQL migration');
-  assert.ok(sqlV11.includes('Majburiy fanlar (C)'), 'Missing Majburiy fanlar levels in V11 SQL migration');
-  assert.ok(sqlV11.includes('Aniq fanlar (A+)'), 'Missing Aniq fanlar levels in V11 SQL migration');
+  assert.ok(sqlV11.includes('Ingliz tili (CEFR) — B1'), 'Missing CEFR B1 in V11 SQL migration');
+  assert.ok(sqlV11.includes('Ingliz tili (CEFR) — C1'), 'Missing CEFR C1 in V11 SQL migration');
+  assert.ok(!sqlV11.includes('Ingliz tili (CEFR) — C2'), 'CEFR must not exceed C1 in V11 SQL migration');
+  assert.ok(sqlV11.includes('Milliy sertifikat (A+)'), 'Missing unified Milliy sertifikat A+ in V11 SQL migration');
   assert.ok(sqlV11.includes('avatar_url = null'), 'Missing teacher avatar cleanup in V11 SQL migration');
   assert.ok(sqlV11.includes("lower(login) = 'a.ra'"), 'Missing a.ra demo appeal cleanup in V11 SQL migration');
 });

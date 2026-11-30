@@ -1,7 +1,7 @@
 // Achievement Submission, Split-Panel Review Center (Desktop + Mobile Sheet) & Criteria Explorer V6
 import {
   IND, IMAP, SEC,
-  CERT_LEVELS, INTL_CERT_LEVELS, STUDENT_MILLIY_SUBJECT_CATS, CERT_INDICATOR_IDS,
+  CERT_LEVELS, INTL_CERT_LEVELS, CEFR_CERT_LEVELS, CERT_INDICATOR_IDS,
   calcAuthoritativePts
 } from '../config.js';
 import { api, validateProofFile } from '../api.js';
@@ -11,13 +11,13 @@ import { syncLiquidPills } from '../motion.js';
 
 let revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
 let critState = { sec: 'all', search: '' };
-let draftForm = { ind: '', type: '', certSubjCat: 'Majburiy fanlar', certLevel: 'B', qty: 1, date: '', descr: '', file: null, previewUrl: null };
+let draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: '', descr: '', file: null, previewUrl: null };
 
 export function resetEntriesViewState() {
   if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
   revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
   critState = { sec: 'all', search: '' };
-  draftForm = { ind: '', type: '', certSubjCat: 'Majburiy fanlar', certLevel: 'B', qty: 1, date: '', descr: '', file: null, previewUrl: null };
+  draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: '', descr: '', file: null, previewUrl: null };
 }
 
 /* ==========================================================================
@@ -65,17 +65,9 @@ export function renderAddEntry(el, ctx) {
                 <label for="at">2. Yutuq turi va darajasi</label>
                 <select id="at" class="input" required></select>
               </div>
-              <div id="cert-opts-wrap" style="display:none" class="grid-2 cert-opts-panel field-reveal">
-                <div class="field" id="cert-subj-field" style="display:none">
-                  <label for="cert-subj-cat">Fan toifasi (1-kategoriya)</label>
-                  <select id="cert-subj-cat" class="input">
-                    ${STUDENT_MILLIY_SUBJECT_CATS.map(c => `<option value="${esc(c)}" ${draftForm.certSubjCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="field" id="cert-level-field" style="display:none">
-                  <label for="cert-level" id="cert-level-lbl">Sertifikat darajasi</label>
-                  <select id="cert-level" class="input"></select>
-                </div>
+              <div id="cert-opts-wrap" style="display:none" class="field cert-opts-panel field-reveal">
+                <label for="cert-level" id="cert-level-lbl">Sertifikat darajasi</label>
+                <select id="cert-level" class="input"></select>
               </div>
               <div id="adoc" class="form-alert info"></div>
             </div>
@@ -140,7 +132,7 @@ export function renderAddEntry(el, ctx) {
   $('#add-crit-link').onclick = () => ctx.navigate('criteria');
   $('#cancel-add-btn').onclick = () => {
     if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-    draftForm = { ind: '', type: '', certSubjCat: 'Majburiy fanlar', certLevel: 'B', qty: 1, date: today, descr: '', file: null, previewUrl: null };
+    draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: today, descr: '', file: null, previewUrl: null };
     ctx.setDirtyForm(false);
     ctx.navigate('my_results');
   };
@@ -217,17 +209,10 @@ export function renderAddEntry(el, ctx) {
   function resolveCertTypeName(id) {
     const base = $('#at').value;
     if (!CERT_INDICATOR_IDS.has(id)) return base;
-    if (isTeacherCert(id)) {
-      const lvl = $('#cert-level').value || 'B';
-      return `${base} (${lvl})`;
-    }
-    if (isStudentCert(id)) {
-      if (base.startsWith('Xalqaro')) return base;
-      const cat = $('#cert-subj-cat').value || 'Majburiy fanlar';
-      const lvl = $('#cert-level').value || 'B';
-      return `${base} — ${cat} (${lvl})`;
-    }
-    return base;
+    if (isStudentCert(id) && base.startsWith('Xalqaro')) return base;
+    const lvl = $('#cert-level').value || 'B';
+    if (base.startsWith('Ingliz tili (CEFR')) return `${base} — ${lvl}`;
+    return `${base} (${lvl})`;
   }
 
   function syncCertSubFields() {
@@ -235,56 +220,30 @@ export function renderAddEntry(el, ctx) {
     const ind = IMAP[id];
     const base = $('#at').value;
     const wrap = $('#cert-opts-wrap');
-    const subjField = $('#cert-subj-field');
-    const levelField = $('#cert-level-field');
     const levelSel = $('#cert-level');
     const levelLbl = $('#cert-level-lbl');
 
-    if (!ind || !CERT_INDICATOR_IDS.has(id)) {
+    if (!ind || !CERT_INDICATOR_IDS.has(id) || (isStudentCert(id) && base.startsWith('Xalqaro'))) {
       wrap.style.display = 'none';
-      subjField.style.display = 'none';
-      levelField.style.display = 'none';
       updatePts();
       return;
     }
 
-    if (isTeacherCert(id)) {
-      const isIntl = base.startsWith('Xalqaro');
-      const levels = isIntl ? INTL_CERT_LEVELS : CERT_LEVELS;
-      const fallback = isIntl ? 'C1' : 'B';
-      const cur = levels.includes(draftForm.certLevel) ? draftForm.certLevel : fallback;
-      draftForm.certLevel = cur;
-      subjField.style.display = 'none';
-      levelField.style.display = 'flex';
-      levelLbl.textContent = isIntl ? 'Sertifikat darajasi (Xalqaro)' : 'Sertifikat darajasi (Milliy)';
-      levelSel.innerHTML = levels.map(lv => {
-        const tName = `${base} (${lv})`;
-        const pts = calcAuthoritativePts(id, tName, 1);
-        return `<option value="${esc(lv)}" ${cur === lv ? 'selected' : ''}>${esc(lv)} — +${pts} ball</option>`;
-      }).join('');
-      wrap.style.display = 'grid';
-    } else if (isStudentCert(id)) {
-      const isMilliy = base.startsWith('Milliy');
-      if (!isMilliy) {
-        wrap.style.display = 'none';
-        subjField.style.display = 'none';
-        levelField.style.display = 'none';
-      } else {
-        const cat = $('#cert-subj-cat').value || draftForm.certSubjCat || 'Majburiy fanlar';
-        draftForm.certSubjCat = cat;
-        const cur = CERT_LEVELS.includes(draftForm.certLevel) ? draftForm.certLevel : 'B';
-        draftForm.certLevel = cur;
-        subjField.style.display = 'flex';
-        levelField.style.display = 'flex';
-        levelLbl.textContent = 'Sertifikat darajasi (2-kategoriya)';
-        levelSel.innerHTML = CERT_LEVELS.map(lv => {
-          const tName = `${base} — ${cat} (${lv})`;
-          const pts = calcAuthoritativePts(id, tName, 1);
-          return `<option value="${esc(lv)}" ${cur === lv ? 'selected' : ''}>${esc(lv)} — +${pts} ball</option>`;
-        }).join('');
-        wrap.style.display = 'grid';
-      }
-    }
+    const isCefr = base.startsWith('Ingliz tili (CEFR');
+    const isIntl = base.startsWith('Xalqaro');
+    const levels = isCefr ? CEFR_CERT_LEVELS : (isIntl ? INTL_CERT_LEVELS : CERT_LEVELS);
+    const fallback = isCefr ? 'B2' : (isIntl ? 'C1' : 'B');
+    const cur = levels.includes(draftForm.certLevel) ? draftForm.certLevel : fallback;
+    draftForm.certLevel = cur;
+    levelLbl.textContent = isCefr
+      ? 'Ingliz tili (CEFR) darajasi (B1–C1)'
+      : (isIntl ? 'Sertifikat darajasi (Xalqaro)' : 'Sertifikat darajasi (Milliy)');
+    levelSel.innerHTML = levels.map(lv => {
+      const tName = isCefr ? `${base} — ${lv}` : `${base} (${lv})`;
+      const pts = calcAuthoritativePts(id, tName, 1);
+      return `<option value="${esc(lv)}" ${cur === lv ? 'selected' : ''}>${esc(lv)} — +${pts} ball</option>`;
+    }).join('');
+    wrap.style.display = 'flex';
     updatePts();
   }
 
@@ -302,23 +261,32 @@ export function renderAddEntry(el, ctx) {
     if (isTeacherCert(id)) {
       const baseOpts = [
         ['Xalqaro sertifikat', 'Xalqaro sertifikat (daraja bo‘yicha)'],
+        ['Ingliz tili (CEFR)', 'Ingliz tili (CEFR: B1–C1)'],
         ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)']
       ];
-      const curBase = draftForm.type.startsWith('Milliy') ? 'Milliy sertifikat' : 'Xalqaro sertifikat';
+      const curBase = draftForm.type.startsWith('Milliy')
+        ? 'Milliy sertifikat'
+        : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR)' : 'Xalqaro sertifikat');
       $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
     } else if (id === 15) {
       const baseOpts = [
         ['Xalqaro sertifikat', 'Xalqaro sertifikat — +2 ball'],
-        ['Milliy sertifikat', 'Milliy sertifikat (fan toifasi va daraja)']
+        ['Ingliz tili (CEFR)', 'Ingliz tili (CEFR: B1–C1)'],
+        ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)']
       ];
-      const curBase = draftForm.type.startsWith('Milliy') ? 'Milliy sertifikat' : 'Xalqaro sertifikat';
+      const curBase = draftForm.type.startsWith('Milliy')
+        ? 'Milliy sertifikat'
+        : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR)' : 'Xalqaro sertifikat');
       $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
     } else if (id === 21) {
       const baseOpts = [
         ['Xalqaro sertifikat (o‘quvchi uchun)', 'Xalqaro sertifikat (o‘quvchi uchun) — +3 ball'],
-        ['Milliy sertifikat (o‘quvchi uchun)', 'Milliy sertifikat (o‘quvchi uchun) — fan toifasi va daraja']
+        ['Ingliz tili (CEFR, o‘quvchi uchun)', 'Ingliz tili (CEFR, o‘quvchi uchun: B1–C1)'],
+        ['Milliy sertifikat (o‘quvchi uchun)', 'Milliy sertifikat (o‘quvchi uchun: C — A+)']
       ];
-      const curBase = draftForm.type.startsWith('Milliy') ? 'Milliy sertifikat (o‘quvchi uchun)' : 'Xalqaro sertifikat (o‘quvchi uchun)';
+      const curBase = draftForm.type.startsWith('Milliy')
+        ? 'Milliy sertifikat (o‘quvchi uchun)'
+        : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR, o‘quvchi uchun)' : 'Xalqaro sertifikat (o‘quvchi uchun)');
       $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
     } else {
       $('#at').innerHTML = ind.types.map(t => `<option value="${esc(t[0])}" data-pts="${t[1]}" ${draftForm.type === t[0] ? 'selected' : ''}>${esc(t[0])} — +${t[1]} ball</option>`).join('');
@@ -355,7 +323,6 @@ export function renderAddEntry(el, ctx) {
 
   $('#ai').onchange = () => { ctx.setDirtyForm(true); syncTypeAndPreview(); };
   $('#at').onchange = () => { ctx.setDirtyForm(true); syncCertSubFields(); };
-  $('#cert-subj-cat').onchange = e => { draftForm.certSubjCat = e.target.value; ctx.setDirtyForm(true); syncCertSubFields(); };
   $('#cert-level').onchange = e => { draftForm.certLevel = e.target.value; ctx.setDirtyForm(true); updatePts(); };
   $('#aq').oninput = () => { ctx.setDirtyForm(true); updatePts(); };
   $('#adt').onchange = e => { draftForm.date = e.target.value; ctx.setDirtyForm(true); };
@@ -414,7 +381,7 @@ export function renderAddEntry(el, ctx) {
       });
 
       if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-      draftForm = { ind: '', type: '', certSubjCat: 'Majburiy fanlar', certLevel: 'B', qty: 1, date: today, descr: '', file: null, previewUrl: null };
+      draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: today, descr: '', file: null, previewUrl: null };
       ctx.setDirtyForm(false);
       toast('Yutuq muvaffaqiyatli yuborildi va tasdiqlash navbatiga qo‘yildi.', 'success');
       await ctx.refresh();
