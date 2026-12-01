@@ -10,15 +10,20 @@ import { icon } from '../icons.js';
 import { $, $$, esc, toast, badgeStatus, emptyStateHtml, formatDateUz, avatarHtml, openDetailDrawer, closeModal, getTodayTashkent } from '../ui.js';
 import { syncLiquidPills } from '../motion.js';
 
+function defaultAcademicYear() {
+  const [y, m] = getTodayTashkent().split('-').map(Number);
+  return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+
 let revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
 let critState = { sec: 'all', search: '' };
-let draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], date: '', descr: '', file: null, fileHash: null, previewUrl: null };
+let draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], academicYear: '', quarter: '1-chorak', date: '', descr: '', file: null, fileHash: null, previewUrl: null };
 
 export function resetEntriesViewState() {
   if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
   revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
   critState = { sec: 'all', search: '' };
-  draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], date: '', descr: '', file: null, fileHash: null, previewUrl: null };
+  draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], academicYear: '', quarter: '1-chorak', date: '', descr: '', file: null, fileHash: null, previewUrl: null };
 }
 
 function getAllSchoolClasses(users) {
@@ -46,6 +51,10 @@ export function renderAddEntry(el, ctx) {
   }
   const today = getTodayTashkent();
   if (!draftForm.date) draftForm.date = today;
+  if (!draftForm.academicYear) draftForm.academicYear = defaultAcademicYear();
+  const curAcYear = defaultAcademicYear();
+  const baseStartYear = parseInt(curAcYear, 10) || 2026;
+  const acYearOpts = [baseStartYear - 1, baseStartYear, baseStartYear + 1].map(y => `${y}-${y + 1}`);
 
   el.innerHTML = `
     <div class="stack-v">
@@ -86,6 +95,21 @@ export function renderAddEntry(el, ctx) {
                 <select id="cert-level" class="input"></select>
               </div>
               <div id="adoc" class="form-alert info"></div>
+            </div>
+
+            <div id="ind18-term-wrap" class="grid-2 field-reveal" style="display:none">
+              <div class="field">
+                <label for="ind18-year">O‘quv yili</label>
+                <select id="ind18-year" class="input">
+                  ${acYearOpts.map(y => `<option value="${esc(y)}" ${draftForm.academicYear === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field">
+                <label for="ind18-quarter">Chorak</label>
+                <select id="ind18-quarter" class="input">
+                  ${['1-chorak', '2-chorak', '3-chorak', '4-chorak'].map(q => `<option value="${esc(q)}" ${draftForm.quarter === q ? 'selected' : ''}>${esc(q)}</option>`).join('')}
+                </select>
+              </div>
             </div>
 
             <div class="grid-2">
@@ -156,7 +180,7 @@ export function renderAddEntry(el, ctx) {
   $('#add-crit-link').onclick = () => ctx.navigate('criteria');
   $('#cancel-add-btn').onclick = () => {
     if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-    draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], date: today, descr: '', file: null, fileHash: null, previewUrl: null };
+    draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], academicYear: defaultAcademicYear(), quarter: '1-chorak', date: today, descr: '', file: null, fileHash: null, previewUrl: null };
     ctx.setDirtyForm(false);
     ctx.navigate('my_results');
   };
@@ -359,9 +383,11 @@ export function renderAddEntry(el, ctx) {
   function syncInd18ClassUI(id) {
     const qtyField = $('#qty-field');
     const clsWrap = $('#ind18-class-wrap');
+    const termWrap = $('#ind18-term-wrap');
     if (id === 18) {
       qtyField.style.display = 'none';
       clsWrap.style.display = 'flex';
+      termWrap.style.display = 'grid';
       if (draftForm.selectedClasses.length > 0) {
         $('#aq').value = draftForm.selectedClasses.length;
       }
@@ -369,6 +395,7 @@ export function renderAddEntry(el, ctx) {
     } else {
       qtyField.style.display = 'flex';
       clsWrap.style.display = 'none';
+      termWrap.style.display = 'none';
     }
   }
 
@@ -414,6 +441,8 @@ export function renderAddEntry(el, ctx) {
     renderInd18Classes();
     updatePts();
   };
+  $('#ind18-year').onchange = e => { draftForm.academicYear = e.target.value; ctx.setDirtyForm(true); };
+  $('#ind18-quarter').onchange = e => { draftForm.quarter = e.target.value; ctx.setDirtyForm(true); };
   $('#adt').onchange = e => { draftForm.date = e.target.value; ctx.setDirtyForm(true); };
   $('#ad').oninput = e => { draftForm.descr = e.target.value; ctx.setDirtyForm(Boolean(e.target.value.trim())); };
 
@@ -431,8 +460,13 @@ export function renderAddEntry(el, ctx) {
     const indId = Number($('#ai').value);
     const ind = IMAP[indId];
     if (!ind) return showErr('Iltimos, baholash mezonini tanlang.');
-    if (indId === 18 && draftForm.selectedClasses.length === 0) {
-      return showErr('Iltimos, kamida bitta sinfni tanlang.');
+    if (indId === 18) {
+      if (!draftForm.academicYear || !draftForm.quarter) {
+        return showErr('O‘quv yili va chorakni tanlang.');
+      }
+      if (draftForm.selectedClasses.length === 0) {
+        return showErr('Iltimos, kamida bitta sinfni tanlang.');
+      }
     }
     const resolvedType = resolveCertTypeName(indId);
     const qty = indId === 18
@@ -443,7 +477,9 @@ export function renderAddEntry(el, ctx) {
     let descr = $('#ad').value.trim();
     if (descr.length < 3) return showErr('Batafsil tavsifni kiriting (kamida 3 belgi).');
     if (indId === 18 && draftForm.selectedClasses.length > 0 && !descr.includes('Sinflar:')) {
-      descr = `[Sinflar: ${draftForm.selectedClasses.join(', ')}] ${descr}`;
+      const yr = $('#ind18-year')?.value || draftForm.academicYear;
+      const qr = $('#ind18-quarter')?.value || draftForm.quarter;
+      descr = `[${yr} · ${qr} | Sinflar: ${draftForm.selectedClasses.join(', ')}] ${descr}`;
     }
 
     submitting = true;
@@ -487,7 +523,7 @@ export function renderAddEntry(el, ctx) {
       });
 
       if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-      draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], date: today, descr: '', file: null, fileHash: null, previewUrl: null };
+      draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], academicYear: defaultAcademicYear(), quarter: '1-chorak', date: today, descr: '', file: null, fileHash: null, previewUrl: null };
       ctx.setDirtyForm(false);
       toast('Yutuq muvaffaqiyatli yuborildi va tasdiqlash navbatiga qo‘yildi.', 'success');
       await ctx.refresh();
