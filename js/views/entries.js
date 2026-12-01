@@ -2,7 +2,7 @@
 import {
   IND, IMAP, SEC,
   CERT_LEVELS, INTL_CERT_LEVELS, CEFR_CERT_LEVELS, CERT_INDICATOR_IDS,
-  isHomeroomTeacher, isIndicatorAllowedForUser,
+  isHomeroomTeacher, isIndicatorAllowedForUser, extractHomeroomClass,
   calcAuthoritativePts
 } from '../config.js';
 import { api, validateProofFile, computeFileHash, compressProofImage } from '../api.js';
@@ -12,13 +12,28 @@ import { syncLiquidPills } from '../motion.js';
 
 let revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
 let critState = { sec: 'all', search: '' };
-let draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: '', descr: '', file: null, fileHash: null, previewUrl: null };
+let draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], date: '', descr: '', file: null, fileHash: null, previewUrl: null };
 
 export function resetEntriesViewState() {
   if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
   revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
   critState = { sec: 'all', search: '' };
-  draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: '', descr: '', file: null, fileHash: null, previewUrl: null };
+  draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], date: '', descr: '', file: null, fileHash: null, previewUrl: null };
+}
+
+function getAllSchoolClasses(users) {
+  const set = new Set();
+  for (const u of (users || [])) {
+    const cls = extractHomeroomClass(u.subject);
+    if (cls) set.add(cls);
+  }
+  const list = Array.from(set);
+  list.sort((a, b) => {
+    const na = parseInt(a, 10) || 0;
+    const nb = parseInt(b, 10) || 0;
+    return na !== nb ? na - nb : a.localeCompare(b);
+  });
+  return list.length ? list : ['5-A', '6-A', '7-A', '8-A', '9-A', '10-A', '11-A'];
 }
 
 /* ==========================================================================
@@ -74,9 +89,17 @@ export function renderAddEntry(el, ctx) {
             </div>
 
             <div class="grid-2">
-              <div class="field">
+              <div class="field" id="qty-field">
                 <label for="aq">3. Soni (o‘quvchi yoki sinflar soni)</label>
                 <input id="aq" class="input" type="number" min="1" max="50" value="${esc(draftForm.qty)}" required>
+              </div>
+              <div class="field" id="ind18-class-wrap" style="display:none">
+                <label>3. Qaysi sinf(lar) bo‘yicha</label>
+                <div id="ind18-class-chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+                <div style="display:flex;gap:6px;margin-top:6px">
+                  <input id="ind18-custom-cls" class="input" type="text" placeholder="Masalan: 10-B" style="flex:1;min-height:34px;font-size:12.5px">
+                  <button type="button" class="btn btn-secondary btn-sm" id="ind18-add-cls">+ Qo‘shish</button>
+                </div>
               </div>
               <div class="field">
                 <label for="adt">4. Yutuq sanasi</label>
@@ -133,7 +156,7 @@ export function renderAddEntry(el, ctx) {
   $('#add-crit-link').onclick = () => ctx.navigate('criteria');
   $('#cancel-add-btn').onclick = () => {
     if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-    draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: today, descr: '', file: null, fileHash: null, previewUrl: null };
+    draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], date: today, descr: '', file: null, fileHash: null, previewUrl: null };
     ctx.setDirtyForm(false);
     ctx.navigate('my_results');
   };
@@ -301,7 +324,48 @@ export function renderAddEntry(el, ctx) {
     }
     draftForm.type = $('#at').value;
     $('#adoc').innerHTML = `${icon('file-text', 16)}<div><div><b>Kerakli hujjat:</b> ${esc(ind.doc)}</div><div style="margin-top:2px"><b>Mas’ul baholovchi:</b> ${esc(ind.respStr)}</div></div>`;
+    syncInd18ClassUI(id);
     syncCertSubFields();
+  }
+
+  function renderInd18Classes() {
+    const chipsBox = $('#ind18-class-chips');
+    if (!chipsBox) return;
+    const allClasses = Array.from(new Set([...getAllSchoolClasses(ctx.users), ...draftForm.selectedClasses]));
+    chipsBox.innerHTML = allClasses.map(cls => {
+      const active = draftForm.selectedClasses.includes(cls);
+      return `<button type="button" class="btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}" data-cls="${esc(cls)}" style="min-height:30px;padding:0 10px;font-size:12px">${esc(cls)}</button>`;
+    }).join('');
+    chipsBox.querySelectorAll('[data-cls]').forEach(b => {
+      b.onclick = () => {
+        const c = b.dataset.cls;
+        if (draftForm.selectedClasses.includes(c)) {
+          draftForm.selectedClasses = draftForm.selectedClasses.filter(x => x !== c);
+        } else {
+          draftForm.selectedClasses = [...draftForm.selectedClasses, c];
+        }
+        $('#aq').value = Math.max(1, draftForm.selectedClasses.length);
+        ctx.setDirtyForm(true);
+        renderInd18Classes();
+        updatePts();
+      };
+    });
+  }
+
+  function syncInd18ClassUI(id) {
+    const qtyField = $('#qty-field');
+    const clsWrap = $('#ind18-class-wrap');
+    if (id === 18) {
+      qtyField.style.display = 'none';
+      clsWrap.style.display = 'flex';
+      if (draftForm.selectedClasses.length > 0) {
+        $('#aq').value = draftForm.selectedClasses.length;
+      }
+      renderInd18Classes();
+    } else {
+      qtyField.style.display = 'flex';
+      clsWrap.style.display = 'none';
+    }
   }
 
   function updatePts() {
@@ -333,6 +397,19 @@ export function renderAddEntry(el, ctx) {
   $('#at').onchange = () => { ctx.setDirtyForm(true); syncCertSubFields(); };
   $('#cert-level').onchange = e => { draftForm.certLevel = e.target.value; ctx.setDirtyForm(true); updatePts(); };
   $('#aq').oninput = () => { ctx.setDirtyForm(true); updatePts(); };
+  $('#ind18-add-cls').onclick = () => {
+    const inp = $('#ind18-custom-cls');
+    const val = (inp?.value || '').trim().toUpperCase();
+    if (!val) return;
+    if (!draftForm.selectedClasses.includes(val)) {
+      draftForm.selectedClasses = [...draftForm.selectedClasses, val];
+    }
+    inp.value = '';
+    $('#aq').value = Math.max(1, draftForm.selectedClasses.length);
+    ctx.setDirtyForm(true);
+    renderInd18Classes();
+    updatePts();
+  };
   $('#adt').onchange = e => { draftForm.date = e.target.value; ctx.setDirtyForm(true); };
   $('#ad').oninput = e => { draftForm.descr = e.target.value; ctx.setDirtyForm(Boolean(e.target.value.trim())); };
 
@@ -350,12 +427,20 @@ export function renderAddEntry(el, ctx) {
     const indId = Number($('#ai').value);
     const ind = IMAP[indId];
     if (!ind) return showErr('Iltimos, baholash mezonini tanlang.');
+    if (indId === 18 && draftForm.selectedClasses.length === 0) {
+      return showErr('Iltimos, kamida bitta sinfni tanlang.');
+    }
     const resolvedType = resolveCertTypeName(indId);
-    const qty = Math.max(1, Math.min(50, Number($('#aq').value) || 1));
+    const qty = indId === 18
+      ? Math.max(1, Math.min(50, draftForm.selectedClasses.length))
+      : Math.max(1, Math.min(50, Number($('#aq').value) || 1));
     const pts = calcAuthoritativePts(indId, resolvedType, qty);
     if (pts === null) return showErr('Mezon yoki miqdor noto‘g‘ri.');
-    const descr = $('#ad').value.trim();
+    let descr = $('#ad').value.trim();
     if (descr.length < 3) return showErr('Batafsil tavsifni kiriting (kamida 3 belgi).');
+    if (indId === 18 && draftForm.selectedClasses.length > 0 && !descr.includes('Sinflar:')) {
+      descr = `[Sinflar: ${draftForm.selectedClasses.join(', ')}] ${descr}`;
+    }
 
     submitting = true;
     const btn = $('#sub-btn');
@@ -398,7 +483,7 @@ export function renderAddEntry(el, ctx) {
       });
 
       if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-      draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: today, descr: '', file: null, fileHash: null, previewUrl: null };
+      draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], date: today, descr: '', file: null, fileHash: null, previewUrl: null };
       ctx.setDirtyForm(false);
       toast('Yutuq muvaffaqiyatli yuborildi va tasdiqlash navbatiga qo‘yildi.', 'success');
       await ctx.refresh();
