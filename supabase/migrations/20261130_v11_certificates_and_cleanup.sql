@@ -162,9 +162,12 @@ set avatar_url = null
 where role = 'teacher'
   and avatar_url is not null;
 
+delete from public.notifications
+where ref_type = 'appeal'
+  and ref_id in (
+    select id::text from public.appeals
+    where uid in (select id from public.users where lower(login) = 'a.ra')
+  );
+
 delete from public.appeals
 where uid in (select id from public.users where lower(login) = 'a.ra');
-
-delete from public.notifications
-where link_view = 'appeals'
-  and (body ilike '%a.ra%' or title ilike '%a.ra%');
