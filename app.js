@@ -413,7 +413,7 @@ function getContext() {
         const hashTarget = params?.uid ? `#${CUR_ROUTE}/${params.uid}` : `#${CUR_ROUTE}`;
         if (window.location.hash !== hashTarget) history.pushState(null, '', hashTarget);
         runViewTransition(() => render());
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo(0, 0);
       });
     },
     openProfile: uid => {
@@ -425,7 +425,7 @@ function getContext() {
         const hashTarget = `#profile/${uid}`;
         if (window.location.hash !== hashTarget) history.pushState(null, '', hashTarget);
         runViewTransition(() => render());
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo(0, 0);
       });
     },
     openPortfolioPrint: uid => {
@@ -437,7 +437,7 @@ function getContext() {
         const hashTarget = `#portfolio_print/${uid}`;
         if (window.location.hash !== hashTarget) history.pushState(null, '', hashTarget);
         runViewTransition(() => render());
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo(0, 0);
       });
     },
     refresh: async () => {
@@ -892,7 +892,7 @@ function render() {
         onOpenLogin: () => {
           PUBLIC_VIEW = 'login';
           render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo(0, 0);
         }
       });
       return;
@@ -901,7 +901,7 @@ function render() {
       onBackHome: () => {
         PUBLIC_VIEW = 'home';
         render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo(0, 0);
       },
       onLoginSuccess: async user => {
         const sess = loadSession();

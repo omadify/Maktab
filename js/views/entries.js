@@ -4,20 +4,20 @@ import {
   CERT_LEVELS, INTL_CERT_LEVELS, CEFR_CERT_LEVELS, CERT_INDICATOR_IDS,
   calcAuthoritativePts
 } from '../config.js';
-import { api, validateProofFile } from '../api.js';
+import { api, validateProofFile, computeFileHash, compressProofImage } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, toast, badgeStatus, emptyStateHtml, formatDateUz, avatarHtml, openDetailDrawer, closeModal, getTodayTashkent } from '../ui.js';
 import { syncLiquidPills } from '../motion.js';
 
 let revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
 let critState = { sec: 'all', search: '' };
-let draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: '', descr: '', file: null, previewUrl: null };
+let draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: '', descr: '', file: null, fileHash: null, previewUrl: null };
 
 export function resetEntriesViewState() {
   if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
   revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
   critState = { sec: 'all', search: '' };
-  draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: '', descr: '', file: null, previewUrl: null };
+  draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: '', descr: '', file: null, fileHash: null, previewUrl: null };
 }
 
 /* ==========================================================================
@@ -132,7 +132,7 @@ export function renderAddEntry(el, ctx) {
   $('#add-crit-link').onclick = () => ctx.navigate('criteria');
   $('#cancel-add-btn').onclick = () => {
     if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-    draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: today, descr: '', file: null, previewUrl: null };
+    draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: today, descr: '', file: null, fileHash: null, previewUrl: null };
     ctx.setDirtyForm(false);
     ctx.navigate('my_results');
   };
@@ -170,6 +170,7 @@ export function renderAddEntry(el, ctx) {
     $('#af-remove').onclick = () => {
       if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
       draftForm.file = null;
+      draftForm.fileHash = null;
       draftForm.previewUrl = null;
       fileInp.value = '';
       renderFilePreview();
@@ -180,8 +181,14 @@ export function renderAddEntry(el, ctx) {
     if (!f) return;
     try {
       await validateProofFile(f);
+      const fileHash = await computeFileHash(f);
+      const dup = await api.checkDuplicateProof(fileHash);
+      if (dup?.duplicate) {
+        throw new Error('Bu tasdiqlovchi hujjat avval yuklangan (dublikat fayl).');
+      }
       if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
       draftForm.file = f;
+      draftForm.fileHash = fileHash;
       draftForm.previewUrl = f.type.startsWith('image/') ? URL.createObjectURL(f) : null;
       renderFilePreview();
       ctx.setDirtyForm(true);
@@ -357,9 +364,17 @@ export function renderAddEntry(el, ctx) {
     try {
       let fname = null;
       let fpath = null;
+      let fileHash = draftForm.fileHash || null;
       if (draftForm.file) {
+        if (!fileHash) fileHash = await computeFileHash(draftForm.file);
+        const dup = await api.checkDuplicateProof(fileHash);
+        if (dup?.duplicate) {
+          throw new Error('Bu tasdiqlovchi hujjat avval yuklangan (dublikat fayl).');
+        }
+        btn.innerHTML = `${icon('upload-cloud', 15)} Hujjat tayyorlanmoqda…`;
+        const fileToUpload = await compressProofImage(draftForm.file);
         btn.innerHTML = `${icon('upload-cloud', 15)} Hujjat yuklanmoqda…`;
-        const up = await api.uploadProofFile(draftForm.file);
+        const up = await api.uploadProofFile(fileToUpload);
         fname = up.fname;
         fpath = up.fpath;
         uploadedObject = up.objectName;
@@ -376,12 +391,13 @@ export function renderAddEntry(el, ctx) {
         date: $('#adt').value,
         fname,
         fpath,
+        file_hash: fileHash,
         status: 'pending',
         note: ''
       });
 
       if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
-      draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: today, descr: '', file: null, previewUrl: null };
+      draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, date: today, descr: '', file: null, fileHash: null, previewUrl: null };
       ctx.setDirtyForm(false);
       toast('Yutuq muvaffaqiyatli yuborildi va tasdiqlash navbatiga qo‘yildi.', 'success');
       await ctx.refresh();

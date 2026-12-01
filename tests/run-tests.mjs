@@ -15,7 +15,7 @@ import {
   tempPw,
   extractSubjectLabel
 } from '../js/config.js';
-import { validateProofFile, validateImageFile } from '../js/api.js';
+import { validateProofFile, validateImageFile, computeFileHash, compressProofImage } from '../js/api.js';
 import { csvCell } from '../js/ui.js';
 import { createDemoStore } from '../js/demo.js';
 
@@ -169,6 +169,23 @@ await test('validateProofFile & validateImageFile verify real magic bytes', asyn
   await assert.rejects(() => validateImageFile(makeMockFile('av.png', new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]))));
 });
 
+await test('computeFileHash computes deterministic SHA-256 and compressProofImage passes through PDFs', async () => {
+  const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+  const mockPdf = {
+    name: 'cert.pdf',
+    type: 'application/pdf',
+    size: bytes.length,
+    arrayBuffer: async () => bytes.buffer
+  };
+  const h1 = await computeFileHash(mockPdf);
+  const h2 = await computeFileHash(mockPdf);
+  assert.equal(h1.length, 64);
+  assert.match(h1, /^[0-9a-f]{64}$/);
+  assert.equal(h1, h2);
+  const out = await compressProofImage(mockPdf);
+  assert.equal(out, mockPdf);
+});
+
 // 3. Import & Login Uniqueness
 await test('makeLogin handles Uzbek transliteration and deduplication', () => {
   const set = new Set(['o.karimov']);
@@ -251,6 +268,12 @@ await test('SQL V4 & V6 migrations contain all 15 indicators, security tables, a
   assert.ok(sqlV11.includes('Milliy sertifikat (A+)'), 'Missing unified Milliy sertifikat A+ in V11 SQL migration');
   assert.ok(sqlV11.includes('avatar_url = null'), 'Missing teacher avatar cleanup in V11 SQL migration');
   assert.ok(sqlV11.includes("lower(login) = 'a.ra'"), 'Missing a.ra demo appeal cleanup in V11 SQL migration');
+
+  const sqlV12 = fs.readFileSync('supabase/migrations/20261201_v12_proof_hash_compression.sql', 'utf8');
+  assert.ok(sqlV12.includes('file_hash text'), 'Missing file_hash column in V12 SQL migration');
+  assert.ok(sqlV12.includes('uq_entries_file_hash'), 'Missing uq_entries_file_hash index in V12 SQL migration');
+  assert.ok(sqlV12.includes('public.check_duplicate_proof'), 'Missing check_duplicate_proof RPC in V12 SQL migration');
+  assert.ok(sqlV12.includes('p_file_hash text default null'), 'Missing p_file_hash in V12 submit_entry RPC');
 });
 
 await test('Golden 26-AF edge cases: zero, exact cap, above cap, uncapped certs, ties, period boundaries', () => {

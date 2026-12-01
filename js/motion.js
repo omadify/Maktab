@@ -14,11 +14,6 @@ export function isReducedMotion() {
  * Smoothly wraps DOM route transitions with the View Transitions API when supported and motion is allowed.
  */
 export function runViewTransition(updateFn) {
-  if (!isReducedMotion() && typeof document.startViewTransition === 'function') {
-    try {
-      return document.startViewTransition(() => updateFn());
-    } catch {}
-  }
   updateFn();
   return null;
 }
@@ -337,13 +332,13 @@ export function animateEntranceWave(container, selector = '.stagger-item, .bento
     if (typeof el.animate === 'function') {
       el.animate(
         [
-          { opacity: 0, transform: 'translate3d(0, 12px, 0) scale(0.99)' },
-          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+          { opacity: 0.82 },
+          { opacity: 1 }
         ],
         {
-          duration: 300,
-          delay: Math.min(idx * 38, 260),
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          duration: 180,
+          delay: Math.min(idx * 18, 100),
+          easing: 'ease-out',
           fill: 'backwards'
         }
       );

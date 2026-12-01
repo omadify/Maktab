@@ -144,9 +144,17 @@ export function createDemoStore() {
       currentUser = found;
       return { ok: true, user: found, token: `demo-token-${found.role}`, expiresAt: new Date(Date.now() + 12 * 3600000).toISOString() };
     },
+    checkDuplicateProof(fileHash) {
+      if (!fileHash) return { duplicate: false };
+      const match = entries.find(e => e.file_hash === fileHash && e.status !== 'rejected');
+      return match ? { duplicate: true, entry_id: match.id } : { duplicate: false };
+    },
     submitEntry(entry) {
       const pts = calcAuthoritativePts(entry.ind, entry.type, entry.qty);
       if (pts === null) throw new Error('Noto‘g‘ri indikator yoki miqdor');
+      if (entry.file_hash && entries.some(e => e.file_hash === entry.file_hash && e.status !== 'rejected')) {
+        throw new Error('Bu tasdiqlovchi hujjat avval yuklangan (dublikat fayl).');
+      }
       const id = Math.max(1000, ...entries.map(e => e.id)) + 1;
       entries.unshift({
         id,
@@ -159,6 +167,7 @@ export function createDemoStore() {
         date: entry.date,
         fname: entry.fname || null,
         fpath: entry.fpath || null,
+        file_hash: entry.file_hash || null,
         status: 'pending',
         rev: null,
         note: '',

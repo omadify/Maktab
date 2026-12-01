@@ -186,6 +186,45 @@ export async function validateImageFile(file) {
   }
 }
 
+// Compute SHA-256 hex digest of an original File/Blob BEFORE compression
+export async function computeFileHash(file) {
+  if (!file) return null;
+  const buffer = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+// Client-side image compression via createImageBitmap() + canvas.toBlob()
+export async function compressProofImage(file, { maxDim = 1920, quality = 0.82 } = {}) {
+  if (!file || !file.type || !file.type.startsWith('image/')) return file;
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file;
+  let bitmap = null;
+  try {
+    bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    const targetMime = file.type === 'image/png' && file.size < 350 * 1024 ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, targetMime, quality));
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, '');
+    const ext = targetMime === 'image/png' ? 'png' : 'jpg';
+    return new File([blob], `${baseName}.${ext}`, { type: targetMime, lastModified: Date.now() });
+  } catch {
+    return file;
+  } finally {
+    if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+  }
+}
+
 export const api = {
   async login(login, pw) {
     if (isDemoMode()) {
@@ -298,6 +337,22 @@ export const api = {
     return { me: null, users: users || [], entries: entries || [] };
   },
 
+  async checkDuplicateProof(fileHash) {
+    if (!fileHash) return { duplicate: false };
+    if (isDemoMode()) return getDemo().checkDuplicateProof(fileHash);
+    const token = getSessionToken();
+    if (!token || !v4MigrationAvailable) return { duplicate: false };
+    try {
+      const res = await req('rpc/check_duplicate_proof', {
+        method: 'POST',
+        body: JSON.stringify({ p_token: token, p_hash: fileHash })
+      });
+      return res || { duplicate: false };
+    } catch {
+      return { duplicate: false };
+    }
+  },
+
   async submitEntry(entry) {
     if (isDemoMode()) return getDemo().submitEntry(entry);
     const token = getSessionToken();
@@ -312,7 +367,8 @@ export const api = {
           p_descr: entry.descr,
           p_date: entry.date,
           p_fname: entry.fname || null,
-          p_fpath: entry.fpath || null
+          p_fpath: entry.fpath || null,
+          p_file_hash: entry.file_hash || null
         })
       });
     }
