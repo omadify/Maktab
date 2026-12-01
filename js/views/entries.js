@@ -237,13 +237,17 @@ export function renderAddEntry(el, ctx) {
     return id === 15 || id === 21;
   }
 
-  function resolveCertTypeName(id) {
-    const base = $('#at').value;
+  function formatCertTypeName(id, base, lvl) {
     if (!CERT_INDICATOR_IDS.has(id)) return base;
     if (isStudentCert(id) && base.startsWith('Xalqaro')) return base;
-    const lvl = $('#cert-level').value || 'B';
-    if (base.startsWith('Ingliz tili (CEFR')) return `${base} — ${lvl}`;
+    if (base.startsWith('Ingliz tili (CEFR') || id === 21) return `${base} — ${lvl}`;
     return `${base} (${lvl})`;
+  }
+
+  function resolveCertTypeName(id) {
+    const base = $('#at').value;
+    const lvl = $('#cert-level').value || 'B';
+    return formatCertTypeName(id, base, lvl);
   }
 
   function syncCertSubFields() {
@@ -270,9 +274,9 @@ export function renderAddEntry(el, ctx) {
       ? 'Ingliz tili (CEFR) darajasi (B1–C1)'
       : (isIntl ? 'Sertifikat darajasi (Xalqaro)' : 'Sertifikat darajasi (Milliy)');
     levelSel.innerHTML = levels.map(lv => {
-      const tName = isCefr ? `${base} — ${lv}` : `${base} (${lv})`;
+      const tName = formatCertTypeName(id, base, lv);
       const pts = calcAuthoritativePts(id, tName, 1);
-      return `<option value="${esc(lv)}" ${cur === lv ? 'selected' : ''}>${esc(lv)} — +${pts} ball</option>`;
+      return `<option value="${esc(lv)}" ${cur === lv ? 'selected' : ''}>${esc(lv)} — +${pts ?? 0} ball</option>`;
     }).join('');
     wrap.style.display = 'flex';
     updatePts();
