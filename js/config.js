@@ -193,6 +193,21 @@ export function getRanking(users, entries, period = 'all') {
   return res;
 }
 
+export const HOMEROOM_ONLY_INDICATORS = new Set([18]);
+
+export function isHomeroomTeacher(user) {
+  if (!user || user.role !== 'teacher') return false;
+  const s = String(user.subject || '').trim();
+  if (!s) return false;
+  return /\b\d{1,2}\s*[-–]?\s*[A-Za-zА-Яа-яЎўҚқҒғҲҳ]\b/.test(s) || /\bsinf\b/i.test(s);
+}
+
+export function isIndicatorAllowedForUser(indId, user) {
+  if (!user || user.role !== 'teacher') return true;
+  if (HOMEROOM_ONLY_INDICATORS.has(Number(indId)) && !isHomeroomTeacher(user)) return false;
+  return true;
+}
+
 export function extractSubjectLabel(subjectField) {
   const raw = String(subjectField || '').trim();
   if (!raw) return 'Belgilanmagan';

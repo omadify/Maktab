@@ -2,6 +2,7 @@
 import {
   IND, IMAP, SEC,
   CERT_LEVELS, INTL_CERT_LEVELS, CEFR_CERT_LEVELS, CERT_INDICATOR_IDS,
+  isHomeroomTeacher, isIndicatorAllowedForUser,
   calcAuthoritativePts
 } from '../config.js';
 import { api, validateProofFile, computeFileHash, compressProofImage } from '../api.js';
@@ -52,7 +53,7 @@ export function renderAddEntry(el, ctx) {
                 <option value="">— Mezonni tanlang —</option>
                 ${['A', 'B', 'C'].map(secKey => `
                   <optgroup label="${secKey}-bo‘lim: ${esc(SEC[secKey][0])} (maks ${SEC[secKey][1]} ball)">
-                    ${IND.filter(i => i.sec === secKey).map(i => `
+                    ${IND.filter(i => i.sec === secKey && isIndicatorAllowedForUser(i.id, ctx.me)).map(i => `
                       <option value="${i.id}" ${String(draftForm.ind) === String(i.id) ? 'selected' : ''}>${i.id}. ${esc(i.name)} (${i.max != null ? `maks: ${i.max} ball` : 'cheklanmagan'})</option>
                     `).join('')}
                   </optgroup>
@@ -74,7 +75,7 @@ export function renderAddEntry(el, ctx) {
 
             <div class="grid-2">
               <div class="field">
-                <label for="aq">3. Soni (o‘quvchi yoki sinflar soni)</label>
+                <label for="aq">${isHomeroomTeacher(ctx.me) ? '3. Soni (o‘quvchi yoki sinflar soni)' : '3. Soni (o‘quvchilar soni)'}</label>
                 <input id="aq" class="input" type="number" min="1" max="50" value="${esc(draftForm.qty)}" required>
               </div>
               <div class="field">

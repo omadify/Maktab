@@ -1,5 +1,5 @@
 // Role-Specific Executive Dashboards, My Results & Deep Analytics V6
-import { IND, IMAP, ROLE, SEC, calcScores, filterEntriesByPeriod, getRanking, getDeadlines, extractSubjectLabel } from '../config.js';
+import { IND, IMAP, ROLE, SEC, calcScores, filterEntriesByPeriod, getRanking, getDeadlines, extractSubjectLabel, isIndicatorAllowedForUser } from '../config.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, toast, confirmDialog, avatarHtml, badgeStatus, emptyStateHtml, formatDateUz, formatDateTimeTashkent, getTodayTashkent } from '../ui.js';
@@ -578,7 +578,7 @@ function renderTeacherDashboard(el, ctx) {
   const remC = Math.max(0, Math.round((50 - k.C) * 10) / 10);
 
   const opportunities = IND
-    .filter(i => i.max != null)
+    .filter(i => i.max != null && isIndicatorAllowedForUser(i.id, me))
     .map(i => {
       const st = k.by[i.id] || { ok: 0, wait: 0 };
       const remaining = Math.max(0, Math.round((i.max - st.ok - st.wait) * 10) / 10);

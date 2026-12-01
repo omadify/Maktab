@@ -1,4 +1,4 @@
-// Maktab Nexus — Cinematic Institutional Public Homepage
+// Norin IM — Cinematic Institutional Public Homepage
 // Strictly public-safe: no private teacher rankings, scores, or private documents exposed.
 import { IND, SEC } from '../config.js';
 import { api } from '../api.js';
@@ -72,7 +72,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
               <div class="brand-logo">${icon('graduation-cap', 19)}</div>
               <div class="brand-text">
                 <div class="brand-name">${esc(schoolName)}</div>
-                <div class="brand-sub">Maktab Nexus · Rasmiy reyting tizimi</div>
+                <div class="brand-sub">Norin IM · Rasmiy reyting tizimi</div>
               </div>
             </div>
 
@@ -238,7 +238,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 <span class="badge badge-primary" style="margin-bottom:12px">Shaffof ish jarayoni</span>
                 <h2 class="pub-section-title" style="margin-bottom:10px">Har bir ball hujjat bilan asoslanadi</h2>
                 <p style="font-size:14px;color:var(--text-2);line-height:1.65;margin:0 0 18px">
-                  Maktab Nexus tizimida qo‘lda o‘zgartirish yoki noaniq baholashga yo‘l qo‘yilmaydi. Barcha mezonlar avtomatik chegara nazorati va mas’ul ekspert tasdig‘idan o‘tadi.
+                  Norin IM tizimida qo‘lda o‘zgartirish yoki noaniq baholashga yo‘l qo‘yilmaydi. Barcha mezonlar avtomatik chegara nazorati va mas’ul ekspert tasdig‘idan o‘tadi.
                 </p>
                 <button type="button" class="btn btn-primary btn-sm btn-pill" id="pub-login-story">
                   ${icon('log-in', 14)} Kabinetga o‘tish
@@ -349,7 +349,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
         <footer class="pub-footer">
           <div class="pub-footer-inner">
             <div style="font-size:13px;color:var(--text-muted)">
-              © ${new Date().getFullYear()} ${esc(schoolName)} · Maktab Nexus 26-AF
+              © ${new Date().getFullYear()} ${esc(schoolName)} · Norin IM 26-AF
             </div>
             <div style="display:flex;align-items:center;gap:12px">
               <button type="button" class="btn btn-ghost btn-sm" id="pub-login-foot">Xodimlar kirishi</button>

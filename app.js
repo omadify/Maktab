@@ -537,7 +537,7 @@ function renderAppShell() {
           <div class="brand-mark">
             <div class="brand-logo">${icon('graduation-cap', 18)}</div>
             <div class="brand-text">
-              <div class="brand-name">Maktab Nexus</div>
+              <div class="brand-name">Norin IM</div>
               <div class="brand-sub">Norin tuman maktabi</div>
             </div>
           </div>

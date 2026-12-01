@@ -1,5 +1,5 @@
 // Teachers Directory & Telegram-Grade Profile System (Cover, Avatar Crop/Preview, 7 Tabs, Media & Docs, Edit Sheet)
-import { IND, IMAP, ROLE, SEC, calcScores, getRanking, extractSubjectLabel } from '../config.js';
+import { IND, IMAP, ROLE, SEC, calcScores, getRanking, extractSubjectLabel, isIndicatorAllowedForUser } from '../config.js';
 import { api, validateImageFile } from '../api.js';
 import { icon } from '../icons.js';
 import {
@@ -720,7 +720,7 @@ function renderProfileOverview(body, k, approvedEntries, canViewPrivate) {
           <table class="data-table">
             <thead><tr><th>Bo‘lim</th><th>Indikator</th><th>Tasdiqlangan</th><th>Limit</th><th style="min-width:140px">Bajarilishi</th></tr></thead>
             <tbody>
-              ${IND.map(i => {
+              ${IND.filter(i => isIndicatorAllowedForUser(i.id, user) || (k.by[i.id]?.ok || 0) > 0).map(i => {
                 const sc = k.by[i.id] || { ok: 0, wait: 0 };
                 const pct = i.max != null ? Math.round((sc.ok / i.max) * 100) : (sc.ok > 0 ? 100 : 0);
                 return `

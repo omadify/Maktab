@@ -13,7 +13,9 @@ import {
   getRanking,
   makeLogin,
   tempPw,
-  extractSubjectLabel
+  extractSubjectLabel,
+  isHomeroomTeacher,
+  isIndicatorAllowedForUser
 } from '../js/config.js';
 import { validateProofFile, validateImageFile, computeFileHash, compressProofImage } from '../js/api.js';
 import { csvCell } from '../js/ui.js';
@@ -274,6 +276,22 @@ await test('SQL V4 & V6 migrations contain all 15 indicators, security tables, a
   assert.ok(sqlV12.includes('uq_entries_file_hash'), 'Missing uq_entries_file_hash index in V12 SQL migration');
   assert.ok(sqlV12.includes('public.check_duplicate_proof'), 'Missing check_duplicate_proof RPC in V12 SQL migration');
   assert.ok(sqlV12.includes('p_file_hash text default null'), 'Missing p_file_hash in V12 submit_entry RPC');
+
+  const sqlV13 = fs.readFileSync('supabase/migrations/20261201_v13_norin_im_logic.sql', 'utf8');
+  assert.ok(sqlV13.includes('public.auth_change_password'), 'Missing auth_change_password in V13 SQL migration');
+  assert.ok(sqlV13.includes('coalesce(v_user.must_change, 0) = 1'), 'Missing must_change bypass in V13 SQL migration');
+});
+
+await test('isHomeroomTeacher & isIndicatorAllowedForUser restrict class-performance (18) to homeroom teachers only', () => {
+  const homeroom = { role: 'teacher', subject: '10-A | Matematika' };
+  const nonHomeroom = { role: 'teacher', subject: 'Matematika' };
+  assert.equal(isHomeroomTeacher(homeroom), true);
+  assert.equal(isHomeroomTeacher(nonHomeroom), false);
+  assert.equal(isIndicatorAllowedForUser(18, homeroom), true);
+  assert.equal(isIndicatorAllowedForUser(18, nonHomeroom), false);
+  assert.equal(isIndicatorAllowedForUser(14, nonHomeroom), true); // Olympiads allowed
+  assert.equal(isIndicatorAllowedForUser(15, nonHomeroom), true); // Student certificates allowed
+  assert.equal(isIndicatorAllowedForUser(21, nonHomeroom), true); // Preparing certificate students allowed
 });
 
 await test('Golden 26-AF edge cases: zero, exact cap, above cap, uncapped certs, ties, period boundaries', () => {

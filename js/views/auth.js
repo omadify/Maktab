@@ -225,10 +225,12 @@ export function renderPasswordChange(root, { user, forced, onDone, onCancel }) {
         ` : ''}
 
         <form id="pw-form" class="stack-v" style="gap:14px" novalidate>
-          <div class="field">
-            <label for="po">Joriy parol</label>
-            <input id="po" class="input" type="password" autocomplete="current-password" required>
-          </div>
+          ${!forced ? `
+            <div class="field">
+              <label for="po">Joriy parol</label>
+              <input id="po" class="input" type="password" autocomplete="current-password" required>
+            </div>
+          ` : ''}
 
           <div class="field">
             <label for="pn">Yangi parol (kamida 8 belgi)</label>
@@ -283,10 +285,10 @@ export function renderPasswordChange(root, { user, forced, onDone, onCancel }) {
   $('#pw-form').onsubmit = async e => {
     e.preventDefault();
     showErr('');
-    const oldPw = $('#po').value;
+    const oldPw = forced ? '' : ($('#po')?.value || '');
     const np = $('#pn').value;
     const cp = $('#pc-inp').value;
-    if (!oldPw) return showErr('Joriy parolni kiriting.');
+    if (!forced && !oldPw) return showErr('Joriy parolni kiriting.');
     if (np.length < 8) return showErr('Yangi parol kamida 8 ta belgidan iborat bo‘lishi kerak.');
     if (np !== cp) return showErr('Yangi parollar bir-biriga mos kelmadi.');
 
