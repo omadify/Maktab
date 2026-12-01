@@ -125,7 +125,7 @@ export function renderAddEntry(el, ctx) {
                   <button type="button" class="btn btn-secondary btn-sm" id="ind18-add-cls">+ Qo‘shish</button>
                 </div>
               </div>
-              <div class="field">
+              <div class="field" id="date-field">
                 <label for="adt">4. Yutuq sanasi</label>
                 <input id="adt" class="input" type="date" value="${esc(draftForm.date)}" required>
               </div>
@@ -384,8 +384,10 @@ export function renderAddEntry(el, ctx) {
     const qtyField = $('#qty-field');
     const clsWrap = $('#ind18-class-wrap');
     const termWrap = $('#ind18-term-wrap');
+    const dateField = $('#date-field');
     if (id === 18) {
       qtyField.style.display = 'none';
+      dateField.style.display = 'none';
       clsWrap.style.display = 'flex';
       termWrap.style.display = 'grid';
       if (draftForm.selectedClasses.length > 0) {
@@ -394,6 +396,7 @@ export function renderAddEntry(el, ctx) {
       renderInd18Classes();
     } else {
       qtyField.style.display = 'flex';
+      dateField.style.display = 'flex';
       clsWrap.style.display = 'none';
       termWrap.style.display = 'none';
     }
@@ -514,7 +517,7 @@ export function renderAddEntry(el, ctx) {
         qty,
         pts,
         descr,
-        date: $('#adt').value,
+        date: indId === 18 ? today : $('#adt').value,
         fname,
         fpath,
         file_hash: fileHash,
