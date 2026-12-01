@@ -1,5 +1,5 @@
 // User Management Pro, Report Center & 2-Column V6 Settings (Appearance, Notifications, Security, Active Sessions)
-import { IND, ROLE, IMAP, SEC, getRanking, extractSubjectLabel, makeLogin } from '../config.js';
+import { IND, ROLE, IMAP, SEC, getRanking, extractSubjectLabel, extractHomeroomClass, makeLogin } from '../config.js';
 import { api, isV4SecurityActive } from '../api.js';
 import { icon } from '../icons.js';
 import {
@@ -353,13 +353,18 @@ function renderUsersListTab(body, ctx, presenceMap, nowMs, isDirector) {
       btn.onclick = () => {
         const u = users.find(x => x.id === Number(btn.dataset.uEdit));
         if (!u) return;
+        const curCls = extractHomeroomClass(u.subject);
+        const curFan = u.subject ? extractSubjectLabel(u.subject) : '';
         openDetailDrawer({
           title: 'Foydalanuvchini tahrirlash',
           subtitle: `@${u.login}`,
           bodyHtml: `
             <div class="stack-v" style="gap:14px">
               <div class="field"><label for="eu-name">F.I.Sh.</label><input id="eu-name" class="input" value="${esc(u.name)}" required></div>
-              <div class="field"><label for="eu-subj">Sinf / Fan / Lavozim</label><input id="eu-subj" class="input" value="${esc(u.subject || '')}"></div>
+              <div class="grid-2">
+                <div class="field"><label for="eu-class">Sinfi (sinf rahbari bo‘lsa)</label><input id="eu-class" class="input" value="${esc(curCls)}" placeholder="Masalan: 10-A"></div>
+                <div class="field"><label for="eu-fan">Fani / Lavozimi</label><input id="eu-fan" class="input" value="${esc(curFan === 'Belgilanmagan' ? '' : curFan)}" placeholder="Masalan: Matematika"></div>
+              </div>
               <div class="field">
                 <label for="eu-role">Rol</label>
                 <select id="eu-role" class="input" ${u.id === me.id ? 'disabled' : ''}>
@@ -378,10 +383,13 @@ function renderUsersListTab(body, ctx, presenceMap, nowMs, isDirector) {
             panel.querySelector('#eu-save').onclick = async () => {
               const name = panel.querySelector('#eu-name').value.trim();
               if (!name) return toast('F.I.Sh. kiritilishi shart.', 'warning');
+              const cls = panel.querySelector('#eu-class').value.trim();
+              const fan = panel.querySelector('#eu-fan').value.trim();
+              const combinedSubject = [cls, fan].filter(Boolean).join(' | ');
               try {
                 await api.updateUser(u.id, {
                   name,
-                  subject: panel.querySelector('#eu-subj').value.trim(),
+                  subject: combinedSubject,
                   role: panel.querySelector('#eu-role').value,
                   ranked: panel.querySelector('#eu-ranked').checked ? 1 : 0
                 });

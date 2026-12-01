@@ -206,7 +206,7 @@ export function renderAddEntry(el, ctx) {
           : `<div class="kpi-icon primary">${icon('file-text', 17)}</div>`}
         <div style="min-width:0">
           <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f.name)}</div>
-          <div style="font-size:11.5px;color:var(--text-muted)">${sizeLabel}</div>
+          <div style="font-size:11.5px;color:var(--text-muted)">${sizeLabel}${f.type?.startsWith('image/') ? ' · Yuklashda avtomatik siqiladi' : (f.size > 5 * 1024 * 1024 ? ' · Katta PDF siqilmaydi (JPG/PNG tavsiya etiladi)' : '')}</div>
         </div>
       </div>
       <div style="display:flex;gap:6px">
