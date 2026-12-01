@@ -75,7 +75,7 @@ export function renderAddEntry(el, ctx) {
 
             <div class="grid-2">
               <div class="field">
-                <label for="aq">${isHomeroomTeacher(ctx.me) ? '3. Soni (o‘quvchi yoki sinflar soni)' : '3. Soni (o‘quvchilar soni)'}</label>
+                <label for="aq">3. Soni (o‘quvchi yoki sinflar soni)</label>
                 <input id="aq" class="input" type="number" min="1" max="50" value="${esc(draftForm.qty)}" required>
               </div>
               <div class="field">

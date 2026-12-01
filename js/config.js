@@ -193,13 +193,24 @@ export function getRanking(users, entries, period = 'all') {
   return res;
 }
 
-export const HOMEROOM_ONLY_INDICATORS = new Set([18]);
+export const HOMEROOM_ONLY_INDICATORS = new Set([15]);
+
+export function extractHomeroomClass(subjectField) {
+  const raw = String(subjectField || '').trim();
+  if (!raw) return '';
+  if (raw.includes('|')) {
+    const first = raw.split('|')[0].trim();
+    if (/\b\d{1,2}\s*[-–]?\s*[A-Za-zА-Яа-яЎўҚқҒғҲҳ]\b/.test(first) || /\bsinf\b/i.test(first)) {
+      return first;
+    }
+  }
+  const m = raw.match(/\b(\d{1,2}\s*[-–]?\s*[A-Za-zА-Яа-яЎўҚқҒғҲҳ](?:\s*sinf)?)\b/i);
+  return m ? m[1].trim() : '';
+}
 
 export function isHomeroomTeacher(user) {
   if (!user || user.role !== 'teacher') return false;
-  const s = String(user.subject || '').trim();
-  if (!s) return false;
-  return /\b\d{1,2}\s*[-–]?\s*[A-Za-zА-Яа-яЎўҚқҒғҲҳ]\b/.test(s) || /\bsinf\b/i.test(s);
+  return Boolean(extractHomeroomClass(user.subject));
 }
 
 export function isIndicatorAllowedForUser(indId, user) {

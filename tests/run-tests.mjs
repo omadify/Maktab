@@ -14,6 +14,7 @@ import {
   makeLogin,
   tempPw,
   extractSubjectLabel,
+  extractHomeroomClass,
   isHomeroomTeacher,
   isIndicatorAllowedForUser
 } from '../js/config.js';
@@ -282,16 +283,18 @@ await test('SQL V4 & V6 migrations contain all 15 indicators, security tables, a
   assert.ok(sqlV13.includes('coalesce(v_user.must_change, 0) = 1'), 'Missing must_change bypass in V13 SQL migration');
 });
 
-await test('isHomeroomTeacher & isIndicatorAllowedForUser restrict class-performance (18) to homeroom teachers only', () => {
+await test('isHomeroomTeacher, extractHomeroomClass & isIndicatorAllowedForUser keep 21 & 18 open and restrict 15 to homeroom teachers', () => {
   const homeroom = { role: 'teacher', subject: '10-A | Matematika' };
   const nonHomeroom = { role: 'teacher', subject: 'Matematika' };
   assert.equal(isHomeroomTeacher(homeroom), true);
+  assert.equal(extractHomeroomClass(homeroom.subject), '10-A');
   assert.equal(isHomeroomTeacher(nonHomeroom), false);
-  assert.equal(isIndicatorAllowedForUser(18, homeroom), true);
-  assert.equal(isIndicatorAllowedForUser(18, nonHomeroom), false);
-  assert.equal(isIndicatorAllowedForUser(14, nonHomeroom), true); // Olympiads allowed
-  assert.equal(isIndicatorAllowedForUser(15, nonHomeroom), true); // Student certificates allowed
-  assert.equal(isIndicatorAllowedForUser(21, nonHomeroom), true); // Preparing certificate students allowed
+  assert.equal(extractHomeroomClass(nonHomeroom.subject), '');
+  assert.equal(isIndicatorAllowedForUser(15, homeroom), true);
+  assert.equal(isIndicatorAllowedForUser(15, nonHomeroom), false); // Class students' certificates homeroom-only
+  assert.equal(isIndicatorAllowedForUser(18, nonHomeroom), true);  // Subject performance allowed
+  assert.equal(isIndicatorAllowedForUser(14, nonHomeroom), true);  // Olympiads allowed
+  assert.equal(isIndicatorAllowedForUser(21, nonHomeroom), true);  // Preparing certificate students allowed
 });
 
 await test('Golden 26-AF edge cases: zero, exact cap, above cap, uncapped certs, ties, period boundaries', () => {

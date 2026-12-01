@@ -1,5 +1,5 @@
 // Teachers Directory & Telegram-Grade Profile System (Cover, Avatar Crop/Preview, 7 Tabs, Media & Docs, Edit Sheet)
-import { IND, IMAP, ROLE, SEC, calcScores, getRanking, extractSubjectLabel, isIndicatorAllowedForUser } from '../config.js';
+import { IND, IMAP, ROLE, SEC, calcScores, getRanking, extractSubjectLabel, extractHomeroomClass, isIndicatorAllowedForUser } from '../config.js';
 import { api, validateImageFile } from '../api.js';
 import { icon } from '../icons.js';
 import {
@@ -261,9 +261,10 @@ export function renderProfile(el, ctx) {
                 <h1 style="font-size:22px;font-weight:700;letter-spacing:-0.025em">${esc(user.name)}</h1>
                 <span class="badge badge-neutral">${esc(ROLE[user.role] || user.role)}</span>
                 <span class="badge ${user.active ? 'badge-success' : 'badge-neutral'}">${user.active ? 'Faol' : 'Nofaol'}</span>
+                ${isTeacherAccount && extractHomeroomClass(user.subject) ? `<span class="badge badge-primary" style="background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-border)">Sinf rahbari: ${esc(extractHomeroomClass(user.subject))}</span>` : ''}
                 ${rank ? `<span class="badge badge-primary">#${rank.rank}-o‘rin (${ranking.length} tadan)</span>` : ''}
               </div>
-              <div style="font-size:13.5px;color:var(--text-2);margin-top:4px;font-weight:500">${esc(user.subject || 'Mutaxassislik belgilanmagan')}</div>
+              <div style="font-size:13.5px;color:var(--text-2);margin-top:4px;font-weight:500">${esc(isTeacherAccount ? extractSubjectLabel(user.subject) : (user.subject || 'Mutaxassislik belgilanmagan'))}</div>
               ${user.bio ? `<p style="margin:6px 0 0;font-size:13px;color:var(--text-muted);max-width:620px;line-height:1.5">${esc(user.bio)}</p>` : ''}
 
               <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--text-muted)">
