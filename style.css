@@ -1523,3 +1523,33 @@ html {
   color: var(--text);
   font-weight: 650;
 }
+
+/* Native Mobile & Android APK Ergonomics */
+html, body {
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, .nav-item, .seg-btn, .tab-btn, .mobile-nav-item, .dropzone {
+  touch-action: manipulation;
+}
+@media (max-width: 767px) {
+  .topbar {
+    padding-top: env(safe-area-inset-top, 0px);
+    min-height: calc(58px + env(safe-area-inset-top, 0px));
+  }
+  .pub-nav {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+  }
+  .mobile-bottom-nav {
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .main-content {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+  input.input, select.input, textarea.input {
+    font-size: 16px;
+  }
+  .btn, .nav-item, .mobile-nav-item {
+    min-height: 44px;
+  }
+}
