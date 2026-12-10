@@ -31,10 +31,32 @@ export function cancelPendingRequests() {
   activeControllers.clear();
 }
 
+function readStorageItem(key) {
+  try {
+    const lv = localStorage.getItem(key);
+    if (lv) return lv;
+  } catch {}
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorageItem(key, val) {
+  try { localStorage.setItem(key, val); } catch {}
+  try { sessionStorage.setItem(key, val); } catch {}
+}
+
+function removeStorageItem(key) {
+  try { localStorage.removeItem(key); } catch {}
+  try { sessionStorage.removeItem(key); } catch {}
+}
+
 export function saveSession(user, token = undefined, expiresAt = undefined) {
   if (!user) {
-    sessionStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(LEGACY_KEY);
+    removeStorageItem(SESSION_KEY);
+    removeStorageItem(LEGACY_KEY);
     return;
   }
   const safeUser = {
@@ -56,11 +78,11 @@ export function saveSession(user, token = undefined, expiresAt = undefined) {
     preferences: user.preferences || {},
     last_login_at: user.last_login_at || null
   };
-  sessionStorage.setItem(LEGACY_KEY, JSON.stringify(safeUser));
+  writeStorageItem(LEGACY_KEY, JSON.stringify(safeUser));
 
   let existing = null;
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = readStorageItem(SESSION_KEY);
     if (raw) existing = JSON.parse(raw);
   } catch {}
 
@@ -68,17 +90,17 @@ export function saveSession(user, token = undefined, expiresAt = undefined) {
   const finalExp = expiresAt !== undefined ? expiresAt : (existing?.expiresAt || null);
 
   if (finalToken) {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+    writeStorageItem(SESSION_KEY, JSON.stringify({
       user: safeUser,
       token: finalToken,
-      expiresAt: finalExp || new Date(Date.now() + 12 * 3600 * 1000).toISOString()
+      expiresAt: finalExp || new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString()
     }));
   }
 }
 
 export function loadSession() {
   try {
-    const v4Raw = sessionStorage.getItem(SESSION_KEY);
+    const v4Raw = readStorageItem(SESSION_KEY);
     if (v4Raw) {
       const parsed = JSON.parse(v4Raw);
       if (parsed?.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) {
@@ -86,13 +108,11 @@ export function loadSession() {
         return null;
       }
       if (parsed?.user && parsed?.token) {
+        // Ensure existing sessionStorage-only sessions are promoted to localStorage too
+        writeStorageItem(SESSION_KEY, v4Raw);
         v4MigrationAvailable = true;
         return { user: parsed.user, token: parsed.token, expiresAt: parsed.expiresAt };
       }
-    }
-    const legRaw = sessionStorage.getItem(LEGACY_KEY);
-    if (legRaw) {
-      return { user: JSON.parse(legRaw), token: null, expiresAt: null };
     }
     return null;
   } catch {
@@ -102,7 +122,7 @@ export function loadSession() {
 
 export function getSessionToken() {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = readStorageItem(SESSION_KEY);
     return raw ? JSON.parse(raw)?.token || null : null;
   } catch {
     return null;

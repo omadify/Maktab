@@ -28,7 +28,7 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
           </div>
           <div>
             <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:var(--text)">Pedagoglar Reyting Platformasi</div>
-            <div style="font-size:13px;color:var(--text-muted)">26-AF buyruq standarti · 15 indikator · 130 ballik tizim</div>
+            <div style="font-size:13px;color:var(--text-muted)">26-AF buyruq standarti · 15 indikator · Cheklanmagan reyting tizimi</div>
           </div>
         </div>
 
@@ -44,8 +44,8 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
           <div class="auth-glass-tile glass-interactive">
             <div class="kpi-icon primary">${icon('award', 17)}</div>
             <div>
-              <div style="font-size:13.5px;font-weight:600;color:var(--text)">26-AF 130 ballik mezon</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">A (50), B (30) va C (50) bo‘limlar kesimida avtomatik limit nazorati.</div>
+              <div style="font-size:13.5px;font-weight:600;color:var(--text)">26-AF shaffof baholash mezoni</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">A, B, C va D1 bo‘limlar kesimida avtomatik ball hisoblash tizimi.</div>
             </div>
           </div>
 

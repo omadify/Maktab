@@ -1007,6 +1007,25 @@ window.addEventListener('beforeunload', e => {
 
 window.addEventListener('online', () => { IS_OFFLINE = false; toast('Internet aloqasi tiklandi.', 'success'); if (ME) render(); });
 window.addEventListener('offline', () => { IS_OFFLINE = true; toast('Internet aloqasi uzildi.', 'warning'); if (ME) render(); });
+window.addEventListener('storage', e => {
+  if (e.key !== 'maktab_session_v4') return;
+  const sess = loadSession();
+  if (!sess?.user) {
+    if (ME) {
+      stopHeartbeat();
+      ME = null;
+      SESSION_EXPIRES_AT = null;
+      PUBLIC_VIEW = 'home';
+      render();
+    }
+  } else if (!ME || ME.id !== sess.user.id) {
+    ME = sess.user;
+    SESSION_EXPIRES_AT = sess.expiresAt;
+    CUR_ROUTE = 'dashboard';
+    render();
+    syncData(false).then(() => render());
+  }
+});
 initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } });
 
 (async function init() {
