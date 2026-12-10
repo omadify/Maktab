@@ -658,7 +658,7 @@ function renderTeacherDashboard(el, ctx) {
               <div><h3 class="card-title">Rivojlanish imkoniyatlari</h3><p class="card-subtitle">Ball to‘plash mumkin bo‘lgan mezonlar</p></div>
             </div>
             ${opportunities.length === 0
-              ? `<p style="margin:0;font-size:13px;color:var(--success)">Barcha mezonlar bo‘yicha maksimal ball to‘plangan!</p>`
+              ? `<p style="margin:0;font-size:13px;color:var(--success)">Barcha mezonlar bo‘yicha natijalar kiritilgan!</p>`
               : `<div style="display:flex;flex-direction:column;gap:8px">
                   ${opportunities.map(o => `
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:12.5px">
@@ -937,22 +937,22 @@ export function renderAnalytics(el, ctx) {
 
       <div class="grid-3">
         <div class="card card-compact">
-          <div style="font-size:12px;color:var(--text-muted)">A bo‘lim o‘rtachasi (maks 50)</div>
+          <div style="font-size:12px;color:var(--text-muted)">A bo‘lim o‘rtachasi</div>
           <div style="font-size:25px;font-weight:700;margin:5px 0">${avgA} ball</div>
-          <div class="progress-single"><i style="width:${(avgA / 50) * 100}%;background:var(--sec-a)"></i></div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">${SEC.A[0]} (${Math.round((avgA / 50) * 100)}%)</div>
+          <div class="progress-single"><i style="width:${(avgA / ((avgA + avgB + avgC) || 1)) * 100}%;background:var(--sec-a)"></i></div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">${SEC.A[0]}</div>
         </div>
         <div class="card card-compact">
-          <div style="font-size:12px;color:var(--text-muted)">B bo‘lim o‘rtachasi (maks 30)</div>
+          <div style="font-size:12px;color:var(--text-muted)">B bo‘lim o‘rtachasi</div>
           <div style="font-size:25px;font-weight:700;margin:5px 0">${avgB} ball</div>
-          <div class="progress-single"><i style="width:${(avgB / 30) * 100}%;background:var(--sec-b)"></i></div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">${SEC.B[0]} (${Math.round((avgB / 30) * 100)}%)</div>
+          <div class="progress-single"><i style="width:${(avgB / ((avgA + avgB + avgC) || 1)) * 100}%;background:var(--sec-b)"></i></div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">${SEC.B[0]}</div>
         </div>
         <div class="card card-compact">
-          <div style="font-size:12px;color:var(--text-muted)">C bo‘lim o‘rtachasi (maks 50)</div>
+          <div style="font-size:12px;color:var(--text-muted)">C bo‘lim o‘rtachasi</div>
           <div style="font-size:25px;font-weight:700;margin:5px 0">${avgC} ball</div>
-          <div class="progress-single"><i style="width:${(avgC / 50) * 100}%;background:var(--sec-c)"></i></div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">${SEC.C[0]} (${Math.round((avgC / 50) * 100)}%)</div>
+          <div class="progress-single"><i style="width:${(avgC / ((avgA + avgB + avgC) || 1)) * 100}%;background:var(--sec-c)"></i></div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">${SEC.C[0]}</div>
         </div>
       </div>
 

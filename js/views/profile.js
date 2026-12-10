@@ -145,9 +145,9 @@ export function renderTeachersDirectory(el, ctx) {
                   </div>
                 </div>
                 <div class="progress-stack">
-                  <i class="seg-a" style="width:${(r.A / 130) * 100}%"></i>
-                  <i class="seg-b" style="width:${(r.B / 130) * 100}%"></i>
-                  <i class="seg-c" style="width:${(r.C / 130) * 100}%"></i>
+                  <i class="seg-a" style="width:${(r.A / (r.T || 1)) * 100}%"></i>
+                  <i class="seg-b" style="width:${(r.B / (r.T || 1)) * 100}%"></i>
+                  <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
                 </div>
                 <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted)">
                   <span>A:${r.A} · B:${r.B} · C:${r.C}</span>
@@ -280,16 +280,16 @@ export function renderProfile(el, ctx) {
               <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
                 <span style="font-size:12px;color:var(--text-muted);font-weight:500">Rasmiy ball</span>
                 <span style="font-size:28px;font-weight:800;color:var(--primary);line-height:1.05;font-variant-numeric:tabular-nums">
-                  ${k.T} <small style="font-size:12.5px;font-weight:500;color:var(--text-muted)">/ 130</small>
+                  ${k.T} <small style="font-size:12.5px;font-weight:500;color:var(--text-muted)">ball</small>
                 </span>
               </div>
               <div class="progress-stack" style="margin-top:9px">
-                <i class="seg-a" style="width:${(k.A / 130) * 100}%"></i>
-                <i class="seg-b" style="width:${(k.B / 130) * 100}%"></i>
-                <i class="seg-c" style="width:${(k.C / 130) * 100}%"></i>
+                <i class="seg-a" style="width:${(k.A / (k.T || 1)) * 100}%"></i>
+                <i class="seg-b" style="width:${(k.B / (k.T || 1)) * 100}%"></i>
+                <i class="seg-c" style="width:${(k.C / (k.T || 1)) * 100}%"></i>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:6px">
-                <span>A: <b>${k.A}</b>/50</span><span>B: <b>${k.B}</b>/30</span><span>C: <b>${k.C}</b>/50</span>
+                <span>A: <b>${k.A}</b></span><span>B: <b>${k.B}</b></span><span>C: <b>${k.C}</b></span>
               </div>
             </div>
           ` : `
@@ -698,18 +698,18 @@ function renderProfileOverview(body, k, approvedEntries, canViewPrivate) {
       <div class="grid-3">
         <div class="card card-compact">
           <div style="font-size:12px;color:var(--text-muted)">A bo‘lim — ${SEC.A[0]}</div>
-          <div style="font-size:26px;font-weight:700;margin:5px 0">${k.A} <small style="font-size:13px;color:var(--text-muted)">/ 50</small></div>
-          <div class="progress-single"><i style="width:${(k.A / 50) * 100}%;background:var(--sec-a)"></i></div>
+          <div style="font-size:26px;font-weight:700;margin:5px 0">${k.A} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
+          <div class="progress-single"><i style="width:${(k.A / (k.T || 1)) * 100}%;background:var(--sec-a)"></i></div>
         </div>
         <div class="card card-compact">
           <div style="font-size:12px;color:var(--text-muted)">B bo‘lim — ${SEC.B[0]}</div>
-          <div style="font-size:26px;font-weight:700;margin:5px 0">${k.B} <small style="font-size:13px;color:var(--text-muted)">/ 30</small></div>
-          <div class="progress-single"><i style="width:${(k.B / 30) * 100}%;background:var(--sec-b)"></i></div>
+          <div style="font-size:26px;font-weight:700;margin:5px 0">${k.B} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
+          <div class="progress-single"><i style="width:${(k.B / (k.T || 1)) * 100}%;background:var(--sec-b)"></i></div>
         </div>
         <div class="card card-compact">
           <div style="font-size:12px;color:var(--text-muted)">C bo‘lim — ${SEC.C[0]}</div>
-          <div style="font-size:26px;font-weight:700;margin:5px 0">${k.C} <small style="font-size:13px;color:var(--text-muted)">/ 50</small></div>
-          <div class="progress-single"><i style="width:${(k.C / 50) * 100}%;background:var(--sec-c)"></i></div>
+          <div style="font-size:26px;font-weight:700;margin:5px 0">${k.C} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
+          <div class="progress-single"><i style="width:${(k.C / (k.T || 1)) * 100}%;background:var(--sec-c)"></i></div>
         </div>
       </div>
 

@@ -79,7 +79,7 @@ export function renderAddEntry(el, ctx) {
                 ${['A', 'B', 'C'].map(secKey => `
                   <optgroup label="${secKey}-bo‘lim: ${esc(SEC[secKey][0])} (maks ${SEC[secKey][1]} ball)">
                     ${IND.filter(i => i.sec === secKey && isIndicatorAllowedForUser(i.id, ctx.me)).map(i => `
-                      <option value="${i.id}" ${String(draftForm.ind) === String(i.id) ? 'selected' : ''}>${i.id}. ${esc(i.name)} (${i.max != null ? `maks: ${i.max} ball` : 'cheklanmagan'})</option>
+                      <option value="${i.id}" ${String(draftForm.ind) === String(i.id) ? 'selected' : ''}>${i.id}. ${esc(i.name)} (${(i.types || []).length} ta daraja)</option>
                     `).join('')}
                   </optgroup>
                 `).join('')}
@@ -652,7 +652,7 @@ export function renderReviews(el, ctx) {
       <div class="stack-v" style="gap:14px;margin-top:16px">
         <div style="padding:12px 14px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--border)">
           <div style="font-size:12px;color:var(--text-muted)">Mezon va yutuq turi</div>
-          <div style="font-weight:600;margin-top:2px">${sel.ind}. ${esc(ind?.name || '')} (${ind?.max != null ? `maks: ${ind.max} ball` : 'cheklanmagan'})</div>
+          <div style="font-weight:600;margin-top:2px">${sel.ind}. ${esc(ind?.name || '')}</div>
           <div style="font-size:13px;color:var(--primary);margin-top:3px">${esc(sel.type)} × ${sel.qty} ta</div>
           <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">Mas’ul: ${esc(ind?.respStr || '')}</div>
         </div>
@@ -851,7 +851,7 @@ export function renderCriteria(el, ctx) {
         <div class="page-header">
           <div>
             <h1 class="page-title">Baholash mezonlari (26-AF buyruq)</h1>
-            <p class="page-desc">3 ta bo‘lim, ${IND.length} ta indikator va ijro intizomi bo‘yicha cheklovsiz baholash tizimi.</p>
+            <p class="page-desc">3 ta bo‘lim, ${IND.length} ta indikator va D1 bo‘limi bo‘yicha cheklovsiz baholash tizimi.</p>
           </div>
           <div class="page-actions" style="display:flex;gap:8px;flex-wrap:wrap">
             ${ctx.me.role === 'teacher'
@@ -862,7 +862,7 @@ export function renderCriteria(el, ctx) {
               : ''}
             ${isDirector && critState.editing
               ? `
-                <button type="button" class="btn btn-secondary" id="crit-preset-btn" title="1-bet (A2–C18) va 2-bet (C19–C20 + Ijro intizomi) jadvalini qo‘llash">${icon('layers', 15)} Yangi jadval (A2–C20)</button>
+                <button type="button" class="btn btn-secondary" id="crit-preset-btn" title="1-bet (A2–C18) va 2-bet (C19–C20 + D1) jadvalini qo‘llash">${icon('layers', 15)} Yangi jadval (A2–C20)</button>
                 <button type="button" class="btn btn-ghost" id="crit-reset-btn">26-AF standarti</button>
                 <button type="button" class="btn btn-ghost" id="crit-cancel-btn">Bekor qilish</button>
                 <button type="button" class="btn btn-primary" id="crit-save-btn" ${critState.saving ? 'disabled' : ''}>${icon('check', 15)} ${critState.saving ? 'Saqlanmoqda…' : 'Saqlash'}</button>
@@ -875,7 +875,7 @@ export function renderCriteria(el, ctx) {
           <div class="card card-compact" style="border-color:var(--primary);background:var(--primary-soft)">
             <div>
               <div style="font-weight:700;font-size:14px;color:var(--primary)">Direktor boshqaruv rejimi faol</div>
-              <div style="font-size:12.5px;color:var(--text-2);margin-top:2px">Barcha sertifikatlar, tanlovlar, ko‘rsatkichlar va ijro intizomi ballarini o‘zgartirishingiz, yangi tur qo‘shishingiz yoki o‘chirishingiz mumkin.</div>
+              <div style="font-size:12.5px;color:var(--text-2);margin-top:2px">Barcha sertifikatlar, tanlovlar, ko‘rsatkichlar va D1 bo‘limi ballarini o‘zgartirishingiz, yangi tur qo‘shishingiz yoki o‘chirishingiz mumkin.</div>
             </div>
           </div>
         ` : ''}
@@ -893,7 +893,7 @@ export function renderCriteria(el, ctx) {
               <button type="button" class="tab-btn ${critState.sec === 'A' ? 'active' : ''}" data-csec="A">A bo‘lim</button>
               <button type="button" class="tab-btn ${critState.sec === 'B' ? 'active' : ''}" data-csec="B">B bo‘lim</button>
               <button type="button" class="tab-btn ${critState.sec === 'C' ? 'active' : ''}" data-csec="C">C bo‘lim</button>
-              <button type="button" class="tab-btn ${critState.sec === 'D' ? 'active' : ''}" data-csec="D">Ijro intizomi</button>
+              <button type="button" class="tab-btn ${critState.sec === 'D' ? 'active' : ''}" data-csec="D">D1</button>
             </div>
             <div class="input-icon-wrap" style="min-width:220px;max-width:320px;flex:1">
               <span class="input-leading">${icon('search', 15)}</span>
@@ -925,8 +925,8 @@ export function renderCriteria(el, ctx) {
       <div class="card card-compact" style="margin-top:16px;box-shadow:none;border-color:var(--border-strong, var(--border))">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap">
           <div>
-            <span class="badge badge-warning">Ijro intizomi (+ / -)</span>
-            <h4 style="font-size:15px;font-weight:700;margin-top:6px">Bo‘limlar bo‘yicha ijro intizomi va sinf rahbarlik faoliyati</h4>
+            <span class="badge badge-warning">D1 (+ / -)</span>
+            <h4 style="font-size:15px;font-weight:700;margin-top:6px">D1 — Bo‘limlar va sinf rahbarlik faoliyati</h4>
           </div>
           ${critState.editing
             ? `<button type="button" class="btn btn-secondary btn-sm" id="add-disc-btn">${icon('plus', 14)} Bo‘lim qo‘shish</button>`
@@ -939,7 +939,7 @@ export function renderCriteria(el, ctx) {
               return `
                 <div style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border)">
                   <input type="text" class="input" data-disc-name="${idx}" value="${esc(d.name)}" placeholder="Bo‘lim nomi" style="flex:1;min-width:120px;padding:6px 8px;font-size:13px">
-                  <input type="number" step="1" min="0" class="input" data-disc-max="${idx}" value="${Number(d.max)}" style="width:72px;padding:6px 8px;font-size:13px;text-align:right" title="Maksimal ± ball">
+                  <input type="number" step="1" min="0" class="input" data-disc-max="${idx}" value="${Number(d.max)}" style="width:72px;padding:6px 8px;font-size:13px;text-align:right" title="± ball">
                   <span style="font-size:12px;font-weight:700;color:var(--text-muted)">±</span>
                   <button type="button" class="btn btn-ghost btn-sm" data-disc-del="${idx}" title="O‘chirish" style="color:var(--danger);padding:4px 6px">${icon('trash-2', 14)}</button>
                 </div>
@@ -1129,7 +1129,7 @@ export function renderCriteria(el, ctx) {
           max: 10,
           mode: '±',
           active: true,
-          note: 'Ijro intizomi (+ / -)'
+          note: 'D1 (+ / -)'
         });
         renderCritZone();
       };
@@ -1163,7 +1163,7 @@ export function renderCriteria(el, ctx) {
       presetBtn.onclick = () => {
         draft = buildHandwrittenPresetConfig();
         renderAll();
-        toast('Yangi jadval (A2–C20 + Ijro intizomi) yuklandi. Saqlash tugmasini bosing.', 'info');
+        toast('Yangi jadval (A2–C20 + D1) yuklandi. Saqlash tugmasini bosing.', 'info');
       };
     }
 

@@ -320,7 +320,7 @@ export function openGlobalSearch(ctx) {
                     <div style="font-size:12px;color:var(--text-muted)">Mas’ul: ${esc(i.respStr)}</div>
                   </div>
                 </div>
-                <span style="font-size:12px;font-weight:600;color:var(--text-muted)">${i.max != null ? `Maks: ${i.max}` : 'Cheklanmagan'}</span>
+                <span style="font-size:12px;font-weight:600;color:var(--text-muted)">${(i.types || []).length} ta daraja</span>
               `,
               onSelect: () => { closeModal(true); navigate('criteria', { highlightInd: i.id }); }
             }))

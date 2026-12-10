@@ -98,11 +98,11 @@ export const IND = _I.map(a => ({
 export const IMAP = Object.fromEntries(IND.map(i => [i.id, i]));
 
 export const DISCIPLINE_RULES = [
-  { id: 'kadrlar', name: 'Kadrlar bo‘limi', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
-  { id: 'xibao', name: 'XIBAO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
-  { id: 'mmibdo', name: 'MMIBDO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
-  { id: 'oibdo', name: 'O‘IBDO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
-  { id: 'kutubxona', name: 'Kutubxona', max: 10, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+  { id: 'kadrlar', name: 'Kadrlar bo‘limi', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+  { id: 'xibao', name: 'XIBAO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+  { id: 'mmibdo', name: 'MMIBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+  { id: 'oibdo', name: 'O‘IBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+  { id: 'kutubxona', name: 'Kutubxona', max: 10, mode: '±', active: true, note: 'D1 (+ / -)' },
   { id: 'sinf_rahbar', name: 'Sinf rahbarlik faoliyati', max: 10, mode: '±', active: true, note: 'Sinf rahbarlik faoliyati bo‘yicha qo‘shimcha/jarima' }
 ];
 
@@ -177,7 +177,7 @@ export function applyScoringConfig(cfg) {
         max: Math.max(0, Number(d.max ?? 0) || 0),
         mode: d.mode || '±',
         active: d.active !== false,
-        note: String(d.note || 'Ijro intizomi (+ / -)')
+        note: String(d.note || 'D1 (+ / -)')
       }));
     if (cleanDisc.length > 0) {
       DISCIPLINE_RULES.splice(0, DISCIPLINE_RULES.length, ...cleanDisc);
@@ -239,11 +239,11 @@ export function buildHandwrittenPresetConfig() {
     C: ['Fan bo‘yicha faollik va rag‘bat', 50]
   };
   base.discipline = [
-    { id: 'kadrlar', name: 'Kadrlar bo‘limi', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
-    { id: 'xibao', name: 'XIBAO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
-    { id: 'mmibdo', name: 'MMIBDO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
-    { id: 'oibdo', name: 'O‘IBDO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
-    { id: 'kutubxona', name: 'Kutubxona', max: 10, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+    { id: 'kadrlar', name: 'Kadrlar bo‘limi', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+    { id: 'xibao', name: 'XIBAO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+    { id: 'mmibdo', name: 'MMIBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+    { id: 'oibdo', name: 'O‘IBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+    { id: 'kutubxona', name: 'Kutubxona', max: 10, mode: '±', active: true, note: 'D1 (+ / -)' },
     { id: 'sinf_rahbar', name: 'Sinf rahbarlik faoliyati', max: 10, mode: '±', active: true, note: 'Sinf rahbarlik faoliyati bo‘yicha qo‘shimcha/jarima' }
   ];
   return base;
@@ -331,7 +331,7 @@ function createDefaultSiteConfig() {
     faq: [
       {
         q: 'Baholash tizimi qanday hisoblanadi?',
-        a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda (A — Pedagoglar salohiyati, B — O‘quvchilar yutuqlari, C — Fan bo‘yicha faollik) hamda ijro intizomi mezonlari asosida avtomatik hisoblanadi.'
+        a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda (A — Pedagoglar salohiyati, B — O‘quvchilar yutuqlari, C — Fan bo‘yicha faollik) hamda D1 mezonlari asosida cheklovsiz hisoblanadi.'
       },
       {
         q: 'Yuborilgan yutuqlarni kim tasdiqlaydi?',

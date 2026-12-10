@@ -18,7 +18,7 @@ import {
 const FAQ_ITEMS = [
   {
     q: '130 ballik baholash tizimi qanday hisoblanadi?',
-    a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda baholanadi: A bo‘lim (Pedagoglar salohiyati — maksimal 50 ball), B bo‘lim (O‘quvchilar yutuqlari — maksimal 30 ball) va C bo‘lim (Fan bo‘yicha faollik — maksimal 50 ball). Har bir indikator bo‘yicha ballar avtomatik limit nazorati bilan hisoblanadi.'
+    a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda baholanadi: A bo‘lim (Pedagoglar salohiyati), B bo‘lim (O‘quvchilar yutuqlari) va C bo‘lim (Fan bo‘yicha faollik). Barcha mezonlar cheklovsiz ball tizimi bilan hisoblanadi.'
   },
   {
     q: 'Yuborilgan yutuqlarni kim tasdiqlaydi?',
@@ -236,7 +236,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             <div class="pub-explorer-head">
               <div class="pub-section-head">
                 <h2 class="pub-section-title">${IND.length} ta rasmiy indikator bo‘yicha mezonlar</h2>
-                <p class="pub-section-desc">Bo‘limni tanlab, har bir mezonning maksimal balli va baholash darajalarini ko‘ring.</p>
+                <p class="pub-section-desc">Bo‘limni tanlab, har bir mezonning baholash darajalarini ko‘ring.</p>
               </div>
               <div class="liquid-control-group" id="pub-sec-tabs" role="tablist" aria-label="26-AF bo‘limlari">
                 <button type="button" class="seg-btn ${activeSec === 'A' ? 'active' : ''}" data-pub-sec="A">A · Salohiyat</button>
