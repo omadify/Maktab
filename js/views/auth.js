@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, esc, toast, applyTheme, resolveTheme } from '../ui.js';
 import { isDemoMode } from '../demo.js';
+import { scriptSwitcherHtml } from '../script_i18n.js';
 
 export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
   const isDark = resolveTheme() === 'dark';
@@ -10,6 +11,7 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
   root.innerHTML = `
     <div class="auth-theme-float" style="display:flex;align-items:center;gap:8px">
       ${onBackHome ? `<button type="button" class="btn btn-glass btn-sm btn-pill" id="auth-home-btn">${icon('chevron-left', 15)} Bosh sahifa</button>` : ''}
+      ${scriptSwitcherHtml()}
       <button type="button" class="btn btn-glass btn-icon btn-pill" id="auth-theme-btn" title="Mavzuni almashtirish" aria-label="Mavzuni almashtirish">
         ${icon(isDark ? 'sun' : 'moon', 17)}
       </button>

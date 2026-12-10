@@ -4,6 +4,7 @@ import { IND, SEC, SITE_CONFIG, getTotalMaxPoints } from '../config.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, applyTheme, resolveTheme, formatDateUz, animateCounters } from '../ui.js';
+import { scriptSwitcherHtml } from '../script_i18n.js';
 import { isDemoMode } from '../demo.js';
 import {
   bindPublicReveal,
@@ -100,6 +101,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
               ${secVis.showExplorer !== false ? '<a href="#pub-explorer" class="btn btn-ghost btn-sm hide-xs">Mezonlar</a>' : ''}
               ${secVis.showProcess !== false ? '<a href="#pub-jarayon" class="btn btn-ghost btn-sm hide-xs">Jarayon</a>' : ''}
               ${secVis.showAnnouncements !== false ? '<a href="#pub-elonlar" class="btn btn-ghost btn-sm hide-xs">E’lonlar</a>' : ''}
+              ${scriptSwitcherHtml()}
               <button type="button" class="btn btn-ghost btn-icon btn-sm" id="pub-theme-btn" title="Mavzuni almashtirish" aria-label="Mavzuni almashtirish">
                 ${icon(isDark ? 'sun' : 'moon', 17)}
               </button>

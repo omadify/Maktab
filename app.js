@@ -3,6 +3,7 @@ import { ROLE, IMAP, DISCIPLINE_RULES, SITE_CONFIG, applyScoringConfig, applySit
 import { api, saveSession, loadSession, isV4SecurityActive } from './js/api.js';
 import { isDemoMode } from './js/demo.js';
 import { icon } from './js/icons.js';
+import { initScriptEngine, scriptSwitcherHtml } from './js/script_i18n.js';
 import {
   $,
   $$,
@@ -762,6 +763,8 @@ function renderAppShell() {
               </div>
             </div>
 
+            ${scriptSwitcherHtml()}
+
             <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle-btn" title="Mavzu" aria-label="Mavzuni almashtirish">
               ${icon(isDark ? 'sun' : 'moon', 17)}
             </button>
@@ -1120,6 +1123,7 @@ window.addEventListener('storage', e => {
   } catch {}
 });
 initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } });
+initScriptEngine();
 
 (async function init() {
   try {
