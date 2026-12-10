@@ -1148,4 +1148,21 @@ initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } })
     await syncData(false);
   }
   render();
+
+  // Check for newer Android APK release once per session when running inside Capacitor APK
+  if (window.Capacitor?.isNativePlatform?.() && !sessionStorage.getItem('norin_apk_upd_checked')) {
+    sessionStorage.setItem('norin_apk_upd_checked', '1');
+    fetch('https://api.github.com/repos/omadify/Maktab/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(rel => {
+        const apk = (rel?.assets || []).find(a => /\.apk$/i.test(a.name));
+        const tag = rel?.tag_name || '';
+        const seenTag = localStorage.getItem('norin_apk_seen_tag');
+        if (apk?.browser_download_url && tag && seenTag && seenTag !== tag) {
+          toast(`Yangi Android ilova versiyasi (${tag}) mavjud!`, 'info', 8000);
+        }
+        if (tag) localStorage.setItem('norin_apk_seen_tag', tag);
+      })
+      .catch(() => {});
+  }
 })();

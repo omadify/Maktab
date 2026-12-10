@@ -1,6 +1,6 @@
 {
   "name": "norin-im-reyting",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "description": "Norin IM — 26-AF buyruq asosidagi pedagoglar reyting va samaradorlik platformasi",
   "private": true,
   "main": "electron/main.cjs",
