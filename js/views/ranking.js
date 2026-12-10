@@ -25,9 +25,10 @@ export function exportRankingCSV(rows, periodLabel = 'Barcha davr') {
     r.A,
     r.B,
     r.C,
+    r.D ?? 0,
     r.T
   ].map(csvCell).join(';'));
-  const header = '\ufeffUmumiy o‘rin;F.I.Sh.;Fan;Salohiyat (A);Yutuqlar (B);Rag‘bat (C);Jami ball\n';
+  const header = '\ufeffUmumiy o‘rin;F.I.Sh.;Fan;Salohiyat (A);Yutuqlar (B);Rag‘bat (C);Ijro intizomi (D1);Jami ball\n';
   const blob = new Blob([header + csvRows.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -47,9 +48,9 @@ const PERIOD_LABELS = {
 };
 
 export function renderRanking(el, ctx) {
-  const { me, users, entries } = ctx;
+  const { me, users, entries, disciplineScores = [] } = ctx;
   const userMap = new Map(users.map(u => [u.id, u]));
-  const globalRanking = getRanking(users, entries, 'all');
+  const globalRanking = getRanking(users, entries, 'all', disciplineScores);
   const globalRankMap = new Map(globalRanking.map(r => [r.id, r.rank]));
 
   if (globalRanking.length === 0) {
@@ -86,7 +87,7 @@ export function renderRanking(el, ctx) {
       <div class="page-header">
         <div>
           <h1 class="page-title">Reyting jadvali</h1>
-          <p class="page-desc">Jami ${globalRanking.length} nafar pedagog · A, B va C bo‘limlar bo‘yicha umumiy ball</p>
+          <p class="page-desc">Jami ${globalRanking.length} nafar pedagog · A, B, C va D1 bo‘limlar bo‘yicha umumiy ball</p>
         </div>
         <div class="page-actions">
           <button type="button" class="btn btn-secondary" id="rk-export-btn">${icon('download', 15)} Excel (CSV) yuklab olish</button>
@@ -164,7 +165,7 @@ export function renderRanking(el, ctx) {
 
   function renderTableZone() {
     const zone = $('#rk-table-zone');
-    const periodRanking = getRanking(users, entries, rankState.period).map(r => ({
+    const periodRanking = getRanking(users, entries, rankState.period, disciplineScores).map(r => ({
       ...r,
       globalRank: globalRankMap.get(r.id) || r.rank
     }));
@@ -230,9 +231,10 @@ export function renderRanking(el, ctx) {
               <th>Fan / Sinf</th>
               <th><button type="button" class="sort-btn" data-sort="T">Ball ${sortIcon('T')}</button></th>
               <th style="min-width:130px">Taqsimot</th>
-              <th><button type="button" class="sort-btn" data-sort="A">A (50) ${sortIcon('A')}</button></th>
-              <th><button type="button" class="sort-btn" data-sort="B">B (30) ${sortIcon('B')}</button></th>
-              <th><button type="button" class="sort-btn" data-sort="C">C (50) ${sortIcon('C')}</button></th>
+              <th><button type="button" class="sort-btn" data-sort="A">A ${sortIcon('A')}</button></th>
+              <th><button type="button" class="sort-btn" data-sort="B">B ${sortIcon('B')}</button></th>
+              <th><button type="button" class="sort-btn" data-sort="C">C ${sortIcon('C')}</button></th>
+              <th><button type="button" class="sort-btn" data-sort="D">D1 ${sortIcon('D')}</button></th>
               <th><button type="button" class="sort-btn" data-sort="approvedCount">Yutuq ${sortIcon('approvedCount')}</button></th>
               <th style="text-align:right">Profil</th>
             </tr>
@@ -261,6 +263,7 @@ export function renderRanking(el, ctx) {
                   <td>${r.A}</td>
                   <td>${r.B}</td>
                   <td>${r.C}</td>
+                  <td><span class="badge ${(r.D || 0) > 0 ? 'badge-success' : ((r.D || 0) < 0 ? 'badge-error' : 'badge-neutral')}">${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</span></td>
                   <td><span class="badge badge-neutral">${r.approvedCount}</span></td>
                   <td style="text-align:right">
                     <div style="display:inline-flex;gap:6px">
@@ -300,7 +303,7 @@ export function renderRanking(el, ctx) {
                 <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:10px">
-                <span>A: <b>${r.A}</b>/50</span><span>B: <b>${r.B}</b>/30</span><span>C: <b>${r.C}</b>/50</span><span>Yutuq: <b>${r.approvedCount}</b></span>
+                <span>A: <b>${r.A}</b></span><span>B: <b>${r.B}</b></span><span>C: <b>${r.C}</b></span><span>D1: <b>${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</b></span><span>Yutuq: <b>${r.approvedCount}</b></span>
               </div>
               <div style="display:flex;gap:8px">
                 <button type="button" class="btn btn-secondary" style="flex:1" data-open-prof="${r.id}">Profilni ko‘rish</button>

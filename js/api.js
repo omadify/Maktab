@@ -323,7 +323,7 @@ export const api = {
       const d = getDemo();
       v4MigrationAvailable = true;
       v6MigrationAvailable = true;
-      return { me: d.getCurrentUser(), users: [...d.users], entries: [...d.entries] };
+      return { me: d.getCurrentUser(), users: [...d.users], entries: [...d.entries], disciplineScores: [...(d.disciplineScores || [])] };
     }
     const token = getSessionToken();
     if (token) {
@@ -339,7 +339,8 @@ export const api = {
         return {
           me: data.me,
           users: (data.users || []).filter(u => u.role !== 'owner' && u.login !== 'owner'),
-          entries: data.entries || []
+          entries: data.entries || [],
+          disciplineScores: data.discipline_scores || []
         };
       } catch (err) {
         if (!isRpcMissing(err)) throw err;
@@ -352,7 +353,54 @@ export const api = {
       req('users?select=id,login,name,subject,role,ranked,active,must_change,created&order=id.asc'),
       req('entries?select=*&order=id.desc')
     ]);
-    return { me: null, users: (users || []).filter(u => u.role !== 'owner' && u.login !== 'owner'), entries: entries || [] };
+    return { me: null, users: (users || []).filter(u => u.role !== 'owner' && u.login !== 'owner'), entries: entries || [], disciplineScores: [] };
+  },
+
+  async addDisciplineScore({ uid, dept_id, dept_name, pts, reason }) {
+    if (isDemoMode()) {
+      const d = getDemo();
+      d.disciplineScores = d.disciplineScores || [];
+      const row = {
+        id: Date.now(),
+        uid: Number(uid),
+        dept_id,
+        dept_name,
+        pts: Number(pts),
+        reason,
+        created_by: d.getCurrentUser()?.id || null,
+        created_by_name: d.getCurrentUser()?.name || 'Ma’muriyat',
+        created_at: new Date().toISOString()
+      };
+      d.disciplineScores.unshift(row);
+      return { ok: true, row };
+    }
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/add_discipline_score', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_token: token,
+        p_uid: Number(uid),
+        p_dept_id: String(dept_id || ''),
+        p_dept_name: String(dept_name || ''),
+        p_pts: Number(pts),
+        p_reason: String(reason || '')
+      })
+    });
+  },
+
+  async deleteDisciplineScore(id) {
+    if (isDemoMode()) {
+      const d = getDemo();
+      d.disciplineScores = (d.disciplineScores || []).filter(x => x.id !== id);
+      return { ok: true };
+    }
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/delete_discipline_score', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_id: Number(id) })
+    });
   },
 
   async checkDuplicateProof(fileHash) {

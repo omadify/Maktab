@@ -39,10 +39,12 @@ import { renderMyActivity } from './js/views/activity.js';
 import { renderAppeals, resetAppealsViewState } from './js/views/appeals.js';
 import { renderDevPlan, resetDevPlanViewState } from './js/views/dev_plan.js';
 import { renderAnnouncements, resetAnnouncementsViewState } from './js/views/announcements.js';
+import { renderDiscipline } from './js/views/discipline.js';
 
 const STATE = {
   users: [],
   entries: [],
+  disciplineScores: [],
   monitoring: { available: false, activities: [], logins: [], presence: [] },
   myActivity: { available: null, rows: [] },
   appeals: { available: null, rows: [] },
@@ -82,6 +84,7 @@ const ROUTE_TITLES = {
   profile: 'Pedagog profili',
   portfolio_print: 'A4 Portfolio',
   reviews: 'Tasdiqlash markazi',
+  d1: 'D1 — Ijro intizomi',
   criteria: 'Baholash mezonlari',
   analytics: 'Statistika',
   reports: 'Hisobotlar',
@@ -130,6 +133,7 @@ function getNavSections() {
       title: 'Baholash va murojaatlar',
       items: [
         { id: 'reviews', label: 'Tasdiqlash markazi', icon: 'check-circle', badge: pendingReviewCount },
+        { id: 'd1', label: 'D1 (Ijro intizomi)', icon: 'shield' },
         { id: 'appeals', label: 'Murojaatlar', icon: 'message-square', badge: openAppealsCount },
         { id: 'announcements', label: 'E’lonlar', icon: 'megaphone' },
         { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' }
@@ -170,6 +174,7 @@ function getNavSections() {
       items: [
         { id: 'dashboard', label: 'Boshqaruv paneli', icon: 'layout-dashboard' },
         { id: 'reviews', label: 'Tasdiqlash navbati', icon: 'check-circle', badge: pendingReviewCount },
+        { id: 'd1', label: 'D1 (Ijro intizomi)', icon: 'shield' },
         { id: 'appeals', label: 'Murojaatlar', icon: 'message-square', badge: openAppealsCount },
         { id: 'ranking', label: 'Reyting jadvali', icon: 'trophy' }
       ]
@@ -202,6 +207,7 @@ function getNavSections() {
         { id: 'announcements', label: 'E’lonlar', icon: 'megaphone' },
         { id: 'appeals', label: 'Murojaatlar', icon: 'message-square', badge: openAppealsCount },
         { id: 'dev_plan', label: 'Rivojlanish rejasi', icon: 'target' },
+        { id: 'd1', label: 'D1 (Ijro intizomi)', icon: 'shield' },
         { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' }
       ]
     });
@@ -269,16 +275,16 @@ function getMobileDockItems() {
 function getAllowedRoutes(role) {
   let routes;
   if (role === 'owner') {
-    return ['owner_studio', 'dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+    return ['owner_studio', 'dashboard', 'reviews', 'd1', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
   }
   if (role === 'director') {
-    routes = ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+    routes = ['dashboard', 'reviews', 'd1', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
   } else if (role === 'it_admin') {
     routes = ['dashboard', 'admin', 'teachers', 'ranking', 'criteria', 'reports', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'profile', 'portfolio_print', 'settings'];
   } else if (role === 'reviewer') {
-    routes = ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'my_activity', 'appeals', 'announcements', 'profile', 'portfolio_print', 'settings'];
+    routes = ['dashboard', 'reviews', 'd1', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'my_activity', 'appeals', 'announcements', 'profile', 'portfolio_print', 'settings'];
   } else {
-    routes = ['dashboard', 'my_results', 'add_entry', 'ranking', 'criteria', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+    routes = ['dashboard', 'my_results', 'add_entry', 'd1', 'ranking', 'criteria', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
   }
   const mods = SITE_CONFIG.modules || {};
   return routes.filter(r => mods[r] !== false);
@@ -290,7 +296,8 @@ function computeStateFingerprint() {
   const nSum = (STATE.serverNotifications || []).map(n => `${n.id}:${n.is_read}`).join('|');
   const aSum = (STATE.appeals?.rows || []).map(a => `${a.id}:${a.status}:${a.updated_at || ''}`).join('|');
   const anSum = (STATE.announcements?.rows || []).map(a => `${a.id}:${a.updated_at || ''}`).join('|');
-  return `${eSum}#${uSum}#${nSum}#${aSum}#${anSum}#${JSON.stringify(SITE_CONFIG?.brand || {})}`;
+  const dSum = (STATE.disciplineScores || []).map(d => `${d.id}:${d.pts}`).join('|');
+  return `${eSum}#${uSum}#${nSum}#${aSum}#${anSum}#${dSum}#${JSON.stringify(SITE_CONFIG?.brand || {})}`;
 }
 
 function isUserEditingOrModalOpen() {
@@ -384,6 +391,7 @@ async function handleLogout() {
   LAST_RENDERED_ROUTE = null;
   STATE.users = [];
   STATE.entries = [];
+  STATE.disciplineScores = [];
   STATE.monitoring = { available: false, activities: [], logins: [], presence: [] };
   STATE.myActivity = { available: null, rows: [] };
   STATE.appeals = { available: null, rows: [] };
@@ -408,6 +416,7 @@ async function syncData(showToastOnError = false) {
     if (siteCfg) applySiteConfig(siteCfg);
     STATE.users = ws.users || [];
     STATE.entries = ws.entries || [];
+    STATE.disciplineScores = ws.disciplineScores || [];
     STATE.lastSync = new Date();
 
     const serverMe = ws.me || STATE.users.find(x => x.id === ME.id);
@@ -472,6 +481,7 @@ function getContext() {
     me: ME,
     users: STATE.users,
     entries: STATE.entries,
+    disciplineScores: STATE.disciplineScores,
     monitoring: STATE.monitoring,
     myActivity: STATE.myActivity,
     appeals: STATE.appeals,
@@ -953,6 +963,7 @@ function renderAppShell() {
   else if (CUR_ROUTE === 'profile') renderProfile(main, ctx);
   else if (CUR_ROUTE === 'portfolio_print') renderPortfolioPrint(main, ctx);
   else if (CUR_ROUTE === 'reviews') renderReviews(main, ctx);
+  else if (CUR_ROUTE === 'd1') renderDiscipline(main, ctx);
   else if (CUR_ROUTE === 'criteria') renderCriteria(main, ctx);
   else if (CUR_ROUTE === 'analytics') renderAnalytics(main, ctx);
   else if (CUR_ROUTE === 'reports') renderReports(main, ctx);

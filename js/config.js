@@ -441,7 +441,7 @@ export function calcAuthoritativePts(indId, typeName, qty) {
   return Math.round(raw * 100) / 100;
 }
 
-export function calcScores(rows) {
+export function calcScores(rows, discRows = []) {
   const ok = {};
   const wait = {};
   for (const r of rows) {
@@ -461,7 +461,8 @@ export function calcScores(rows) {
   const A = Math.round(S.A * 100) / 100;
   const B = Math.round(S.B * 100) / 100;
   const C = Math.round(S.C * 100) / 100;
-  return { by, A, B, C, T: Math.round((A + B + C) * 100) / 100 };
+  const D = Math.round((discRows || []).reduce((s, d) => s + Number(d.pts || 0), 0) * 100) / 100;
+  return { by, A, B, C, D, T: Math.round((A + B + C + D) * 100) / 100 };
 }
 
 export function filterEntriesByPeriod(entries, period = 'all') {
@@ -488,16 +489,25 @@ export function filterEntriesByPeriod(entries, period = 'all') {
   });
 }
 
-export function getRanking(users, entries, period = 'all') {
+export function getRanking(users, entries, period = 'all', disciplineScores = []) {
   const rankedUsers = (users || []).filter(u => u.active && u.ranked && u.role === 'teacher');
   const filteredEntries = filterEntriesByPeriod(entries || [], period);
+  const filteredDisc = filterEntriesByPeriod(
+    (disciplineScores || []).map(d => ({ ...d, date: d.date || String(d.created_at || '').slice(0, 10) })),
+    period
+  );
   const byUid = {};
   for (const e of filteredEntries) {
     (byUid[e.uid] = byUid[e.uid] || []).push(e);
   }
+  const discByUid = {};
+  for (const d of filteredDisc) {
+    (discByUid[d.uid] = discByUid[d.uid] || []).push(d);
+  }
   const res = rankedUsers.map(u => {
     const userRows = byUid[u.id] || [];
-    const k = calcScores(userRows);
+    const userDisc = discByUid[u.id] || [];
+    const k = calcScores(userRows, userDisc);
     const approvedCount = userRows.filter(e => e.status === 'approved').length;
     const pendingCount = userRows.filter(e => e.status === 'pending').length;
     return {
@@ -507,6 +517,7 @@ export function getRanking(users, entries, period = 'all') {
       A: k.A,
       B: k.B,
       C: k.C,
+      D: k.D,
       T: k.T,
       approvedCount,
       pendingCount
