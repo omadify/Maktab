@@ -67,6 +67,9 @@ let DIRTY_FORM = false;
 let LAST_RENDERED_ROUTE = null;
 let IS_BACKGROUND_REFRESH = false;
 let HEARTBEAT_TIMER = null;
+let AUTO_SYNC_TIMER = null;
+let AUTO_SYNC_BUSY = false;
+let LAST_SYNC_FP = '';
 let EXPIRY_WARNED = false;
 
 const ROUTE_TITLES = {
@@ -281,9 +284,49 @@ function getAllowedRoutes(role) {
   return routes.filter(r => mods[r] !== false);
 }
 
+function computeStateFingerprint() {
+  const eSum = (STATE.entries || []).map(e => `${e.id}:${e.status}:${e.pts}:${e.note || ''}`).join('|');
+  const uSum = (STATE.users || []).map(u => `${u.id}:${u.active}:${u.role}:${u.name}`).join('|');
+  const nSum = (STATE.serverNotifications || []).map(n => `${n.id}:${n.is_read}`).join('|');
+  const aSum = (STATE.appeals?.rows || []).map(a => `${a.id}:${a.status}:${a.updated_at || ''}`).join('|');
+  const anSum = (STATE.announcements?.rows || []).map(a => `${a.id}:${a.updated_at || ''}`).join('|');
+  return `${eSum}#${uSum}#${nSum}#${aSum}#${anSum}#${JSON.stringify(SITE_CONFIG?.brand || {})}`;
+}
+
+function isUserEditingOrModalOpen() {
+  if (DIRTY_FORM && CUR_ROUTE === 'add_entry') return true;
+  if (CUR_ROUTE === 'owner_studio' || CUR_ROUTE === 'add_entry') return true;
+  if (document.querySelector('.modal-backdrop, .drawer-backdrop.open, .sheet-backdrop, .modal-card')) return true;
+  const ae = document.activeElement;
+  if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return true;
+  return false;
+}
+
+async function runBackgroundAutoSync(minAgeMs = 15000) {
+  if (!ME || IS_OFFLINE || AUTO_SYNC_BUSY || STATE.loading) return;
+  if (document.visibilityState !== 'visible') return;
+  if (STATE.lastSync && (Date.now() - STATE.lastSync.getTime()) < minAgeMs) return;
+  if (isUserEditingOrModalOpen()) return;
+  AUTO_SYNC_BUSY = true;
+  const prevFp = LAST_SYNC_FP || computeStateFingerprint();
+  try {
+    await syncData(false);
+    const nextFp = computeStateFingerprint();
+    LAST_SYNC_FP = nextFp;
+    if (nextFp !== prevFp && !isUserEditingOrModalOpen()) {
+      IS_BACKGROUND_REFRESH = true;
+      render();
+    }
+  } finally {
+    AUTO_SYNC_BUSY = false;
+  }
+}
+
 function startHeartbeat() {
   stopHeartbeat();
-  if (!ME || ME.role === 'owner' || !isV4SecurityActive()) return;
+  if (!ME) return;
+  AUTO_SYNC_TIMER = setInterval(() => { runBackgroundAutoSync(18000); }, 20000);
+  if (ME.role === 'owner' || !isV4SecurityActive()) return;
   const beat = () => {
     if (!ME || document.visibilityState !== 'visible') return;
     const now = Date.now();
@@ -310,6 +353,10 @@ function stopHeartbeat() {
   if (HEARTBEAT_TIMER) {
     clearInterval(HEARTBEAT_TIMER);
     HEARTBEAT_TIMER = null;
+  }
+  if (AUTO_SYNC_TIMER) {
+    clearInterval(AUTO_SYNC_TIMER);
+    AUTO_SYNC_TIMER = null;
   }
 }
 
@@ -1005,8 +1052,16 @@ window.addEventListener('beforeunload', e => {
   }
 });
 
-window.addEventListener('online', () => { IS_OFFLINE = false; toast('Internet aloqasi tiklandi.', 'success'); if (ME) render(); });
+window.addEventListener('online', () => { IS_OFFLINE = false; toast('Internet aloqasi tiklandi.', 'success'); if (ME) { runBackgroundAutoSync(0); render(); } });
 window.addEventListener('offline', () => { IS_OFFLINE = true; toast('Internet aloqasi uzildi.', 'warning'); if (ME) render(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && ME) {
+    runBackgroundAutoSync(8000);
+  }
+});
+window.addEventListener('focus', () => {
+  if (ME) runBackgroundAutoSync(10000);
+});
 window.addEventListener('storage', e => {
   if (e.key !== 'maktab_session_v4') return;
   const sess = loadSession();
