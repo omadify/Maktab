@@ -16,7 +16,12 @@ import {
   extractSubjectLabel,
   extractHomeroomClass,
   isHomeroomTeacher,
-  isIndicatorAllowedForUser
+  isIndicatorAllowedForUser,
+  DISCIPLINE_RULES,
+  applyScoringConfig,
+  resetScoringConfig,
+  buildHandwrittenPresetConfig,
+  getTotalMaxPoints
 } from '../js/config.js';
 import { validateProofFile, validateImageFile, computeFileHash, compressProofImage } from '../js/api.js';
 import { csvCell } from '../js/ui.js';
@@ -391,6 +396,45 @@ await test('dist/ publish bundle excludes .py, .sql, .env, .md files', () => {
   assert.ok(distFiles.some(f => f.endsWith('index.html')));
   assert.ok(distFiles.some(f => f.endsWith('robots.txt')));
   assert.ok(distFiles.some(f => f.endsWith('sitemap.xml')));
+});
+
+await test('Director dynamic scoring config: custom certificate, handwritten preset & reset', () => {
+  try {
+    // 1. Custom certificate type & edited points
+    applyScoringConfig({
+      indicators: [
+        { id: 3, max: null, types: [['Oddiy sertifikat', 7], ['Xalqaro sertifikat (B2)', 9]] }
+      ]
+    });
+    assert.equal(calcAuthoritativePts(3, 'Oddiy sertifikat', 2), 14);
+    assert.equal(calcAuthoritativePts(3, 'Xalqaro sertifikat (B2)', 1), 9);
+
+    // 2. Handwritten 2-page preset (A2-C20 + Ijro intizomi)
+    const preset = buildHandwrittenPresetConfig();
+    applyScoringConfig(preset);
+    assert.equal(calcAuthoritativePts(2, 'Birinchi toifa', 1), 3);
+    assert.equal(calcAuthoritativePts(2, 'Ikkinchi toifa', 1), 1);
+    assert.equal(calcAuthoritativePts(6, 'Xalqaro g‘olib', 1), 20);
+    assert.equal(calcAuthoritativePts(6, 'Respublika g‘olibi', 1), 15);
+    assert.equal(calcAuthoritativePts(6, 'Viloyat g‘olibi', 1), 10);
+    assert.equal(calcAuthoritativePts(6, 'Pedagog sifatida ishtirok', 1), 3);
+    assert.equal(calcAuthoritativePts(7, 'Metodik qo‘llanma', 1), 3);
+    assert.equal(calcAuthoritativePts(14, 'Xalqaro g‘olib (sovrinli o‘rin)', 1), 25);
+    assert.equal(calcAuthoritativePts(16, 'Tanlov g‘olibi', 1), 20);
+    assert.equal(calcAuthoritativePts(16, 'Loyiha ishtiroki', 1), 5);
+    assert.equal(calcAuthoritativePts(17, 'Fan g‘olibi', 1), 15);
+    assert.equal(calcAuthoritativePts(18, '90% va yuqori (sinf/chorak)', 1), 10);
+    assert.equal(calcAuthoritativePts(19, 'Xalqaro tanlovda o‘quvchi ishtiroki', 1), 15);
+    assert.equal(calcAuthoritativePts(20, 'Sovrinli o‘rin (o‘quvchi)', 1), 10);
+    assert.equal(DISCIPLINE_RULES.find(d => d.id === 'kadrlar')?.max, 20);
+    assert.equal(DISCIPLINE_RULES.find(d => d.id === 'kutubxona')?.max, 10);
+    assert.ok(DISCIPLINE_RULES.some(d => d.id === 'sinf_rahbar'));
+    assert.equal(getTotalMaxPoints(), 170);
+  } finally {
+    resetScoringConfig();
+  }
+  assert.equal(getTotalMaxPoints(), 130);
+  assert.equal(calcAuthoritativePts(3, 'Xalqaro sertifikat (B2)', 1), 4);
 });
 
 console.log(`\nALL ${passed} TESTS PASSED SUCCESSFULLY.`);

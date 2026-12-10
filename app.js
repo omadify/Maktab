@@ -1,5 +1,5 @@
 // Application Orchestrator V10: Aether Institutional, Public Homepage, E'lonlar, Liquid Shell & RBAC Router
-import { ROLE, IMAP } from './js/config.js';
+import { ROLE, IMAP, applyScoringConfig } from './js/config.js';
 import { api, saveSession, loadSession, isV4SecurityActive } from './js/api.js';
 import { isDemoMode } from './js/demo.js';
 import { icon } from './js/icons.js';
@@ -318,7 +318,11 @@ async function syncData(showToastOnError = false) {
   STATE.loading = true;
   STATE.syncError = null;
   try {
-    const ws = await api.fetchWorkspaceData();
+    const [ws, scoringCfg] = await Promise.all([
+      api.fetchWorkspaceData(),
+      api.fetchScoringConfig().catch(() => null)
+    ]);
+    if (scoringCfg) applyScoringConfig(scoringCfg);
     STATE.users = ws.users || [];
     STATE.entries = ws.entries || [];
     STATE.lastSync = new Date();

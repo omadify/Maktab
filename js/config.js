@@ -92,10 +92,169 @@ export const IND = _I.map(a => ({
   resp: a[4],
   respStr: a[4].join(', '),
   doc: a[5],
-  types: a[6]
+  types: a[6].map(t => [t[0], t[1]])
 }));
 
 export const IMAP = Object.fromEntries(IND.map(i => [i.id, i]));
+
+export const DISCIPLINE_RULES = [
+  { id: 'kadrlar', name: 'Kadrlar bo‘limi', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+  { id: 'xibao', name: 'XIBAO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+  { id: 'mmibdo', name: 'MMIBDO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+  { id: 'oibdo', name: 'O‘IBDO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+  { id: 'kutubxona', name: 'Kutubxona', max: 10, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+  { id: 'sinf_rahbar', name: 'Sinf rahbarlik faoliyati', max: 10, mode: '±', active: true, note: 'Sinf rahbarlik faoliyati bo‘yicha qo‘shimcha/jarima' }
+];
+
+function cloneScoringPayload(sec, indList, disciplineList) {
+  return {
+    sec: {
+      A: [String(sec.A?.[0] || 'Pedagoglar salohiyati'), Number(sec.A?.[1] ?? 50)],
+      B: [String(sec.B?.[0] || 'O‘quvchilar yutuqlari'), Number(sec.B?.[1] ?? 30)],
+      C: [String(sec.C?.[0] || 'Fan bo‘yicha faollik va rag‘bat'), Number(sec.C?.[1] ?? 50)]
+    },
+    indicators: (indList || []).map(i => ({
+      id: Number(i.id),
+      max: i.max == null || i.max === '' ? null : Number(i.max),
+      types: (i.types || []).map(t => [String(t[0]), Number(t[1])])
+    })),
+    discipline: (disciplineList || []).map(d => ({
+      id: String(d.id || d.name).toLowerCase().replace(/[^a-z0-9_]+/g, '_'),
+      name: String(d.name || ''),
+      max: Number(d.max ?? 0),
+      mode: d.mode || '±',
+      active: d.active !== false,
+      note: String(d.note || '')
+    }))
+  };
+}
+
+export const DEFAULT_SCORING_CONFIG = cloneScoringPayload(SEC, IND, DISCIPLINE_RULES);
+
+export function exportScoringConfig() {
+  return cloneScoringPayload(SEC, IND, DISCIPLINE_RULES);
+}
+
+export function getTotalMaxPoints() {
+  return Math.round((Number(SEC.A?.[1] || 0) + Number(SEC.B?.[1] || 0) + Number(SEC.C?.[1] || 0)) * 100) / 100;
+}
+
+export function applyScoringConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') return exportScoringConfig();
+  if (cfg.sec && typeof cfg.sec === 'object') {
+    for (const k of ['A', 'B', 'C']) {
+      if (Array.isArray(cfg.sec[k]) && cfg.sec[k].length >= 2) {
+        const val = Number(cfg.sec[k][1]);
+        SEC[k] = [String(cfg.sec[k][0] || SEC[k][0]), Number.isFinite(val) && val >= 0 ? val : SEC[k][1]];
+      }
+    }
+  }
+  if (Array.isArray(cfg.indicators)) {
+    for (const patch of cfg.indicators) {
+      const ind = IMAP[Number(patch?.id)];
+      if (!ind) continue;
+      if ('max' in patch) {
+        if (patch.max === null || patch.max === '' || patch.max === undefined) {
+          ind.max = null;
+        } else {
+          const m = Number(patch.max);
+          if (Number.isFinite(m) && m >= 0) ind.max = m;
+        }
+      }
+      if (Array.isArray(patch.types) && patch.types.length > 0) {
+        const cleanTypes = [];
+        for (const t of patch.types) {
+          if (!Array.isArray(t) || t.length < 2) continue;
+          const name = String(t[0] || '').trim();
+          const pts = Number(t[1]);
+          if (name && Number.isFinite(pts) && pts >= 0) {
+            cleanTypes.push([name, Math.round(pts * 100) / 100]);
+          }
+        }
+        if (cleanTypes.length > 0) ind.types = cleanTypes;
+      }
+    }
+  }
+  if (Array.isArray(cfg.discipline)) {
+    const cleanDisc = cfg.discipline
+      .filter(d => d && String(d.name || '').trim())
+      .map((d, idx) => ({
+        id: String(d.id || `disc_${idx + 1}`),
+        name: String(d.name).trim(),
+        max: Math.max(0, Number(d.max ?? 0) || 0),
+        mode: d.mode || '±',
+        active: d.active !== false,
+        note: String(d.note || 'Ijro intizomi (+ / -)')
+      }));
+    if (cleanDisc.length > 0) {
+      DISCIPLINE_RULES.splice(0, DISCIPLINE_RULES.length, ...cleanDisc);
+    }
+  }
+  return exportScoringConfig();
+}
+
+export function resetScoringConfig() {
+  return applyScoringConfig(DEFAULT_SCORING_CONFIG);
+}
+
+export function buildHandwrittenPresetConfig() {
+  const base = cloneScoringPayload(DEFAULT_SCORING_CONFIG.sec, DEFAULT_SCORING_CONFIG.indicators.map(i => ({ ...i })), DEFAULT_SCORING_CONFIG.discipline);
+  const byId = Object.fromEntries(base.indicators.map(i => [i.id, i]));
+
+  // 1-bet: A2, A6, A7, B14, B16, B17, C18
+  if (byId[2]) {
+    byId[2].max = 5;
+    byId[2].types = [['Oliy toifa', 5], ['Birinchi toifa', 3], ['Ikkinchi toifa', 1]];
+  }
+  if (byId[6]) {
+    byId[6].max = 20;
+    byId[6].types = [['Xalqaro g‘olib', 20], ['Respublika g‘olibi', 15], ['Viloyat g‘olibi', 10], ['Pedagog sifatida ishtirok', 3]];
+  }
+  if (byId[7]) {
+    byId[7].max = 12;
+    byId[7].types = byId[7].types.map(t => [t[0], 3]);
+  }
+  if (byId[14]) {
+    byId[14].max = 25;
+    byId[14].types = [['Xalqaro g‘olib (sovrinli o‘rin)', 25], ['Respublika g‘olibi (sovrinli o‘rin)', 20], ['Viloyat g‘olibi (sovrinli o‘rin)', 15], ['Ishtirokchi', 3]];
+  }
+  if (byId[16]) {
+    byId[16].max = 20;
+    byId[16].types = [['Tanlov g‘olibi', 20], ['Loyiha ishtiroki', 5]];
+  }
+  if (byId[17]) {
+    byId[17].max = 15;
+    byId[17].types = [['Fan g‘olibi', 15], ['Sovrindor', 10], ['Ishtirokchi', 2]];
+  }
+  if (byId[18]) {
+    byId[18].max = 20;
+    byId[18].types = [['90% va yuqori (sinf/chorak)', 10], ['80–89% (sinf/chorak)', 8], ['70–79% (sinf/chorak)', 5]];
+  }
+  // 2-bet: C19, C20
+  if (byId[19]) {
+    byId[19].max = 15;
+    byId[19].types = [['Xalqaro tanlovda o‘quvchi ishtiroki', 15], ['Respublika tanlovida o‘quvchi ishtiroki', 10], ['Pedagogning o‘zi ishtiroki', 5]];
+  }
+  if (byId[20]) {
+    byId[20].max = 10;
+    byId[20].types = [['O‘quvchini tayyorlab qatnashtirish', 5], ['Pedagogning o‘zi ishtiroki', 5], ['Tashkilotchi / murabbiy', 5], ['Sovrinli o‘rin (o‘quvchi)', 10]];
+  }
+
+  base.sec = {
+    A: ['Pedagoglar salohiyati', 60],
+    B: ['O‘quvchilar yutuqlari', 60],
+    C: ['Fan bo‘yicha faollik va rag‘bat', 50]
+  };
+  base.discipline = [
+    { id: 'kadrlar', name: 'Kadrlar bo‘limi', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+    { id: 'xibao', name: 'XIBAO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+    { id: 'mmibdo', name: 'MMIBDO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+    { id: 'oibdo', name: 'O‘IBDO‘', max: 20, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+    { id: 'kutubxona', name: 'Kutubxona', max: 10, mode: '±', active: true, note: 'Ijro intizomi (+ / -)' },
+    { id: 'sinf_rahbar', name: 'Sinf rahbarlik faoliyati', max: 10, mode: '±', active: true, note: 'Sinf rahbarlik faoliyati bo‘yicha qo‘shimcha/jarima' }
+  ];
+  return base;
+}
 
 export const ROLE = {
   teacher: 'Pedagog',

@@ -1,9 +1,10 @@
 // Achievement Submission, Split-Panel Review Center (Desktop + Mobile Sheet) & Criteria Explorer V6
 import {
-  IND, IMAP, SEC,
+  IND, IMAP, SEC, DISCIPLINE_RULES,
   CERT_LEVELS, INTL_CERT_LEVELS, CEFR_CERT_LEVELS, CERT_INDICATOR_IDS,
   isHomeroomTeacher, isIndicatorAllowedForUser, extractHomeroomClass,
-  calcAuthoritativePts
+  calcAuthoritativePts, exportScoringConfig, applyScoringConfig,
+  resetScoringConfig, buildHandwrittenPresetConfig, getTotalMaxPoints
 } from '../config.js';
 import { api, validateProofFile, computeFileHash, compressProofImage } from '../api.js';
 import { icon } from '../icons.js';
@@ -16,13 +17,13 @@ function defaultAcademicYear() {
 }
 
 let revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
-let critState = { sec: 'all', search: '' };
+let critState = { sec: 'all', search: '', editing: false, saving: false };
 let draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], academicYear: '', quarter: '1-chorak', date: '', descr: '', file: null, fileHash: null, previewUrl: null };
 
 export function resetEntriesViewState() {
   if (draftForm.previewUrl) URL.revokeObjectURL(draftForm.previewUrl);
   revState = { status: 'pending', search: '', ind: 'all', selectedId: null };
-  critState = { sec: 'all', search: '' };
+  critState = { sec: 'all', search: '', editing: false, saving: false };
   draftForm = { ind: '', type: '', certLevel: 'B', qty: 1, selectedClasses: [], academicYear: '', quarter: '1-chorak', date: '', descr: '', file: null, fileHash: null, previewUrl: null };
 }
 
@@ -261,8 +262,17 @@ export function renderAddEntry(el, ctx) {
     return id === 15 || id === 21;
   }
 
+  function isStandardCertBase(base) {
+    return base.startsWith('Xalqaro') || base.startsWith('Ingliz tili (CEFR') || base.startsWith('Milliy');
+  }
+
+  function getCustomCertTypes(ind) {
+    if (!ind) return [];
+    return ind.types.filter(t => !isStandardCertBase(t[0]));
+  }
+
   function formatCertTypeName(id, base, lvl) {
-    if (!CERT_INDICATOR_IDS.has(id)) return base;
+    if (!CERT_INDICATOR_IDS.has(id) || !isStandardCertBase(base)) return base;
     if (isStudentCert(id) && base.startsWith('Xalqaro')) return base;
     if (base.startsWith('Ingliz tili (CEFR') || id === 21) return `${base} — ${lvl}`;
     return `${base} (${lvl})`;
@@ -282,7 +292,7 @@ export function renderAddEntry(el, ctx) {
     const levelSel = $('#cert-level');
     const levelLbl = $('#cert-level-lbl');
 
-    if (!ind || !CERT_INDICATOR_IDS.has(id) || (isStudentCert(id) && base.startsWith('Xalqaro'))) {
+    if (!ind || !CERT_INDICATOR_IDS.has(id) || !isStandardCertBase(base) || (isStudentCert(id) && base.startsWith('Xalqaro'))) {
       wrap.style.display = 'none';
       updatePts();
       return;
@@ -318,34 +328,51 @@ export function renderAddEntry(el, ctx) {
     }
     $('#at-wrap').style.display = 'flex';
     if (isTeacherCert(id)) {
+      const customOpts = getCustomCertTypes(ind).map(t => [t[0], `${t[0]} — +${t[1]} ball`]);
       const baseOpts = [
         ['Xalqaro sertifikat', 'Xalqaro sertifikat (daraja bo‘yicha)'],
         ['Ingliz tili (CEFR)', 'Ingliz tili (CEFR: B1–C1)'],
-        ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)']
+        ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)'],
+        ...customOpts
       ];
-      const curBase = draftForm.type.startsWith('Milliy')
-        ? 'Milliy sertifikat'
-        : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR)' : 'Xalqaro sertifikat');
+      const isCustom = customOpts.some(o => o[0] === draftForm.type);
+      const curBase = isCustom
+        ? draftForm.type
+        : (draftForm.type.startsWith('Milliy')
+          ? 'Milliy sertifikat'
+          : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR)' : 'Xalqaro sertifikat'));
       $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
     } else if (id === 15) {
+      const xPts = calcAuthoritativePts(15, 'Xalqaro sertifikat', 1) ?? 2;
+      const customOpts = getCustomCertTypes(ind).map(t => [t[0], `${t[0]} — +${t[1]} ball`]);
       const baseOpts = [
-        ['Xalqaro sertifikat', 'Xalqaro sertifikat — +2 ball'],
+        ['Xalqaro sertifikat', `Xalqaro sertifikat — +${xPts} ball`],
         ['Ingliz tili (CEFR)', 'Ingliz tili (CEFR: B1–C1)'],
-        ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)']
+        ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)'],
+        ...customOpts
       ];
-      const curBase = draftForm.type.startsWith('Milliy')
-        ? 'Milliy sertifikat'
-        : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR)' : 'Xalqaro sertifikat');
+      const isCustom = customOpts.some(o => o[0] === draftForm.type);
+      const curBase = isCustom
+        ? draftForm.type
+        : (draftForm.type.startsWith('Milliy')
+          ? 'Milliy sertifikat'
+          : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR)' : 'Xalqaro sertifikat'));
       $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
     } else if (id === 21) {
+      const xPts = calcAuthoritativePts(21, 'Xalqaro sertifikat (o‘quvchi uchun)', 1) ?? 3;
+      const customOpts = getCustomCertTypes(ind).map(t => [t[0], `${t[0]} — +${t[1]} ball`]);
       const baseOpts = [
-        ['Xalqaro sertifikat (o‘quvchi uchun)', 'Xalqaro sertifikat (o‘quvchi uchun) — +3 ball'],
+        ['Xalqaro sertifikat (o‘quvchi uchun)', `Xalqaro sertifikat (o‘quvchi uchun) — +${xPts} ball`],
         ['Ingliz tili (CEFR, o‘quvchi uchun)', 'Ingliz tili (CEFR, o‘quvchi uchun: B1–C1)'],
-        ['Milliy sertifikat (o‘quvchi uchun)', 'Milliy sertifikat (o‘quvchi uchun: C — A+)']
+        ['Milliy sertifikat (o‘quvchi uchun)', 'Milliy sertifikat (o‘quvchi uchun: C — A+)'],
+        ...customOpts
       ];
-      const curBase = draftForm.type.startsWith('Milliy')
-        ? 'Milliy sertifikat (o‘quvchi uchun)'
-        : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR, o‘quvchi uchun)' : 'Xalqaro sertifikat (o‘quvchi uchun)');
+      const isCustom = customOpts.some(o => o[0] === draftForm.type);
+      const curBase = isCustom
+        ? draftForm.type
+        : (draftForm.type.startsWith('Milliy')
+          ? 'Milliy sertifikat (o‘quvchi uchun)'
+          : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR, o‘quvchi uchun)' : 'Xalqaro sertifikat (o‘quvchi uchun)'));
       $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
     } else {
       $('#at').innerHTML = ind.types.map(t => `<option value="${esc(t[0])}" data-pts="${t[1]}" ${draftForm.type === t[0] ? 'selected' : ''}>${esc(t[0])} — +${t[1]} ball</option>`).join('');
@@ -809,55 +836,159 @@ export function renderReviews(el, ctx) {
    ========================================================================== */
 export function renderCriteria(el, ctx) {
   const highlightId = ctx.params?.highlightInd || null;
+  const isDirector = ctx.me.role === 'director';
+  if (!isDirector) critState.editing = false;
 
-  el.innerHTML = `
-    <div class="stack-v">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Baholash mezonlari (26-AF buyruq)</h1>
-          <p class="page-desc">3 ta bo‘lim, 15 ta indikator va jami 130 ballik rasmiy baholash tizimi.</p>
-        </div>
-        ${ctx.me.role === 'teacher'
-          ? `<div class="page-actions"><button type="button" class="btn btn-primary" id="crit-add-btn">${icon('plus', 15)} Yutuq kiritish</button></div>`
-          : ''}
-      </div>
+  // Working draft when director is in edit mode
+  let draft = exportScoringConfig();
 
-      <div class="grid-3">
-        <div class="card card-compact"><span class="badge badge-primary">A bo‘lim · 50 ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${SEC.A[0]}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">1–7 indikatorlar · Salohiyat va metodika</div></div>
-        <div class="card card-compact"><span class="badge badge-success">B bo‘lim · 30 ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${SEC.B[0]}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">14–17 indikatorlar · Olimpiada va loyihalar</div></div>
-        <div class="card card-compact"><span class="badge badge-warning">C bo‘lim · 50 ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${SEC.C[0]}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">18–21 indikatorlar · O‘zlashtirish va faollik</div></div>
-      </div>
+  function renderAll() {
+    const activeSec = critState.editing ? draft.sec : SEC;
+    const totalMax = Math.round((Number(activeSec.A?.[1] || 0) + Number(activeSec.B?.[1] || 0) + Number(activeSec.C?.[1] || 0)) * 100) / 100;
 
-      <div class="card">
-        <div class="filter-bar">
-          <div class="tabs-pill">
-            <button type="button" class="tab-btn ${critState.sec === 'all' ? 'active' : ''}" data-csec="all">Barchasi (15)</button>
-            <button type="button" class="tab-btn ${critState.sec === 'A' ? 'active' : ''}" data-csec="A">A bo‘lim</button>
-            <button type="button" class="tab-btn ${critState.sec === 'B' ? 'active' : ''}" data-csec="B">B bo‘lim</button>
-            <button type="button" class="tab-btn ${critState.sec === 'C' ? 'active' : ''}" data-csec="C">C bo‘lim</button>
+    el.innerHTML = `
+      <div class="stack-v">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Baholash mezonlari (26-AF buyruq)</h1>
+            <p class="page-desc">3 ta bo‘lim, ${IND.length} ta indikator, ijro intizomi va jami ${totalMax} ballik baholash tizimi.</p>
           </div>
-          <div class="input-icon-wrap" style="min-width:220px;max-width:320px;flex:1">
-            <span class="input-leading">${icon('search', 15)}</span>
-            <input id="crit-search" class="input has-leading" type="search" value="${esc(critState.search)}" placeholder="Mezon, hujjat yoki mas’ul…">
+          <div class="page-actions" style="display:flex;gap:8px;flex-wrap:wrap">
+            ${ctx.me.role === 'teacher'
+              ? `<button type="button" class="btn btn-primary" id="crit-add-btn">${icon('plus', 15)} Yutuq kiritish</button>`
+              : ''}
+            ${isDirector && !critState.editing
+              ? `<button type="button" class="btn btn-primary" id="crit-edit-toggle">${icon('settings', 15)} Ballarni boshqarish</button>`
+              : ''}
+            ${isDirector && critState.editing
+              ? `
+                <button type="button" class="btn btn-secondary" id="crit-preset-btn" title="1-bet (A2–C18) va 2-bet (C19–C20 + Ijro intizomi) jadvalini qo‘llash">${icon('layers', 15)} Yangi jadval (A2–C20)</button>
+                <button type="button" class="btn btn-ghost" id="crit-reset-btn">26-AF standarti</button>
+                <button type="button" class="btn btn-ghost" id="crit-cancel-btn">Bekor qilish</button>
+                <button type="button" class="btn btn-primary" id="crit-save-btn" ${critState.saving ? 'disabled' : ''}>${icon('check', 15)} ${critState.saving ? 'Saqlanmoqda…' : 'Saqlash'}</button>
+              `
+              : ''}
           </div>
         </div>
-        <div id="crit-zone"></div>
+
+        ${isDirector && critState.editing ? `
+          <div class="card card-compact" style="border-color:var(--primary);background:var(--primary-soft)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div>
+                <div style="font-weight:700;font-size:14px;color:var(--primary)">Direktor boshqaruv rejimi faol</div>
+                <div style="font-size:12.5px;color:var(--text-2);margin-top:2px">Barcha sertifikatlar, tanlovlar, ko‘rsatkichlar va ijro intizomi ballarini o‘zgartirishingiz, yangi tur qo‘shishingiz yoki o‘chirishingiz mumkin.</div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                <label style="font-size:12px;font-weight:600">A maks: <input type="number" step="1" min="0" class="input" id="sec-max-A" value="${Number(draft.sec.A[1])}" style="width:74px;display:inline-block;padding:4px 8px"></label>
+                <label style="font-size:12px;font-weight:600">B maks: <input type="number" step="1" min="0" class="input" id="sec-max-B" value="${Number(draft.sec.B[1])}" style="width:74px;display:inline-block;padding:4px 8px"></label>
+                <label style="font-size:12px;font-weight:600">C maks: <input type="number" step="1" min="0" class="input" id="sec-max-C" value="${Number(draft.sec.C[1])}" style="width:74px;display:inline-block;padding:4px 8px"></label>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="grid-3">
+          <div class="card card-compact"><span class="badge badge-primary">A bo‘lim · ${activeSec.A[1]} ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.A[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">1–7 indikatorlar · Salohiyat va metodika</div></div>
+          <div class="card card-compact"><span class="badge badge-success">B bo‘lim · ${activeSec.B[1]} ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.B[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">14–17 indikatorlar · Olimpiada va loyihalar</div></div>
+          <div class="card card-compact"><span class="badge badge-warning">C bo‘lim · ${activeSec.C[1]} ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.C[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">18–21 indikatorlar · O‘zlashtirish va faollik</div></div>
+        </div>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div class="tabs-pill">
+              <button type="button" class="tab-btn ${critState.sec === 'all' ? 'active' : ''}" data-csec="all">Barchasi (${IND.length})</button>
+              <button type="button" class="tab-btn ${critState.sec === 'A' ? 'active' : ''}" data-csec="A">A bo‘lim</button>
+              <button type="button" class="tab-btn ${critState.sec === 'B' ? 'active' : ''}" data-csec="B">B bo‘lim</button>
+              <button type="button" class="tab-btn ${critState.sec === 'C' ? 'active' : ''}" data-csec="C">C bo‘lim</button>
+              <button type="button" class="tab-btn ${critState.sec === 'D' ? 'active' : ''}" data-csec="D">Ijro intizomi</button>
+            </div>
+            <div class="input-icon-wrap" style="min-width:220px;max-width:320px;flex:1">
+              <span class="input-leading">${icon('search', 15)}</span>
+              <input id="crit-search" class="input has-leading" type="search" value="${esc(critState.search)}" placeholder="Mezon, sertifikat yoki mas’ul…">
+            </div>
+          </div>
+          <div id="crit-zone"></div>
+        </div>
       </div>
-    </div>
-  `;
+    `;
+
+    bindHeaderHandlers();
+    syncLiquidPills(el);
+    renderCritZone();
+  }
+
+  function renderDisciplineHtml(q) {
+    const discList = critState.editing ? draft.discipline : DISCIPLINE_RULES;
+    const filteredDisc = discList.filter(d => {
+      if (!q) return true;
+      return `${d.name} ${d.note || ''}`.toLowerCase().includes(q);
+    });
+    if (filteredDisc.length === 0 && critState.sec === 'D') {
+      return emptyStateHtml({ iconName: 'book-open', title: 'Bo‘lim topilmadi', desc: 'Qidiruv so‘zini o‘zgartirib ko‘ring.' });
+    }
+    if (filteredDisc.length === 0) return '';
+
+    return `
+      <div class="card card-compact" style="margin-top:16px;box-shadow:none;border-color:var(--border-strong, var(--border))">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+          <div>
+            <span class="badge badge-warning">Ijro intizomi (+ / -)</span>
+            <h4 style="font-size:15px;font-weight:700;margin-top:6px">Bo‘limlar bo‘yicha ijro intizomi va sinf rahbarlik faoliyati</h4>
+          </div>
+          ${critState.editing
+            ? `<button type="button" class="btn btn-secondary btn-sm" id="add-disc-btn">${icon('plus', 14)} Bo‘lim qo‘shish</button>`
+            : ''}
+        </div>
+        <div class="grid-2" style="gap:10px">
+          ${discList.map((d, idx) => {
+            if (q && !`${d.name} ${d.note || ''}`.toLowerCase().includes(q)) return '';
+            if (critState.editing) {
+              return `
+                <div style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border)">
+                  <input type="text" class="input" data-disc-name="${idx}" value="${esc(d.name)}" placeholder="Bo‘lim nomi" style="flex:1;min-width:120px;padding:6px 8px;font-size:13px">
+                  <input type="number" step="1" min="0" class="input" data-disc-max="${idx}" value="${Number(d.max)}" style="width:72px;padding:6px 8px;font-size:13px;text-align:right" title="Maksimal ± ball">
+                  <span style="font-size:12px;font-weight:700;color:var(--text-muted)">±</span>
+                  <button type="button" class="btn btn-ghost btn-sm" data-disc-del="${idx}" title="O‘chirish" style="color:var(--danger);padding:4px 6px">${icon('trash-2', 14)}</button>
+                </div>
+              `;
+            }
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surface-soft)">
+                <div>
+                  <div style="font-size:13.5px;font-weight:600">${esc(d.name)}</div>
+                  ${d.note ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${esc(d.note)}</div>` : ''}
+                </div>
+                <span class="badge badge-neutral" style="font-weight:700">${d.max} ball (${d.mode || '±'})</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
 
   function renderCritZone() {
     const q = critState.search.trim().toLowerCase();
+    const zone = $('#crit-zone');
+
+    if (critState.sec === 'D') {
+      zone.innerHTML = renderDisciplineHtml(q);
+      bindZoneHandlers();
+      return;
+    }
+
+    const draftMap = Object.fromEntries(draft.indicators.map(x => [x.id, x]));
     const filtered = IND.filter(i => {
       if (critState.sec !== 'all' && i.sec !== critState.sec) return false;
       if (q) {
-        const hay = `${i.id} ${i.name} ${i.doc} ${i.respStr} ${i.types.map(t => t[0]).join(' ')}`.toLowerCase();
+        const dInd = critState.editing ? draftMap[i.id] : i;
+        const typesList = dInd?.types || i.types;
+        const hay = `${i.id} ${i.name} ${i.doc} ${i.respStr} ${typesList.map(t => t[0]).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
-    const zone = $('#crit-zone');
     if (filtered.length === 0) {
       zone.innerHTML = emptyStateHtml({ iconName: 'book-open', title: 'Mezon topilmadi', desc: 'Qidiruv so‘zini o‘zgartirib ko‘ring.' });
       return;
@@ -865,45 +996,262 @@ export function renderCriteria(el, ctx) {
 
     zone.innerHTML = `
       <div class="grid-2">
-        ${filtered.map(i => `
+        ${filtered.map(i => {
+          const dInd = critState.editing ? draftMap[i.id] : i;
+          const curMax = dInd ? dInd.max : i.max;
+          const curTypes = dInd ? dInd.types : i.types;
+          return `
           <div class="card card-compact stagger-item" style="box-shadow:none;${highlightId === i.id ? 'border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-glow)' : ''}">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px">
               <div>
                 <span class="badge ${i.sec === 'A' ? 'badge-primary' : (i.sec === 'B' ? 'badge-success' : 'badge-warning')}">${i.sec}-${i.id}</span>
                 <h4 style="font-size:14.5px;font-weight:600;margin-top:6px">${esc(i.name)}</h4>
               </div>
-              <span class="badge ${i.max != null ? 'badge-neutral' : 'badge-primary'}" style="font-weight:700">${i.max != null ? `Maks: ${i.max} ball` : 'Cheklanmagan'}</span>
+              ${critState.editing ? `
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                  <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;cursor:pointer">
+                    <input type="checkbox" data-ind-uncap="${i.id}" ${curMax == null ? 'checked' : ''}> Cheksiz
+                  </label>
+                  ${curMax != null
+                    ? `<input type="number" step="0.5" min="0" class="input" data-ind-max="${i.id}" value="${Number(curMax)}" style="width:68px;padding:4px 6px;font-size:12.5px;text-align:right" title="Maksimal ball">`
+                    : `<span class="badge badge-primary" style="font-size:11px">Cheklanmagan</span>`}
+                </div>
+              ` : `
+                <span class="badge ${curMax != null ? 'badge-neutral' : 'badge-primary'}" style="font-weight:700">${curMax != null ? `Maks: ${curMax} ball` : 'Cheklanmagan'}</span>
+              `}
             </div>
             <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px">
-              ${i.types.map(t => `
+              ${curTypes.map((t, tIdx) => critState.editing ? `
+                <div style="display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;background:var(--surface-soft)">
+                  <input type="text" class="input" data-type-name="${i.id}:${tIdx}" value="${esc(t[0])}" style="flex:1;min-width:110px;padding:5px 8px;font-size:12.5px">
+                  <input type="number" step="0.5" min="0" class="input" data-type-pts="${i.id}:${tIdx}" value="${Number(t[1])}" style="width:68px;padding:5px 8px;font-size:12.5px;text-align:right">
+                  <button type="button" class="btn btn-ghost btn-sm" data-type-del="${i.id}:${tIdx}" title="Tur o‘chirish" style="color:var(--danger);padding:4px 6px" ${curTypes.length <= 1 ? 'disabled' : ''}>${icon('trash-2', 13)}</button>
+                </div>
+              ` : `
                 <div style="display:flex;justify-content:space-between;font-size:12.5px;padding:6px 10px;border-radius:8px;background:var(--surface-soft)">
                   <span>${esc(t[0])}</span>
                   <b style="color:var(--primary)">+${t[1]} ball</b>
                 </div>
               `).join('')}
+              ${critState.editing ? `
+                <button type="button" class="btn btn-ghost btn-sm" data-type-add="${i.id}" style="align-self:flex-start;font-size:12px;margin-top:2px">${icon('plus', 13)} Yangi tur / sertifikat qo‘shish</button>
+              ` : ''}
             </div>
             <div style="font-size:12px;color:var(--text-muted);line-height:1.5;border-top:1px solid var(--border);padding-top:10px">
               <div><b>Kerakli hujjat:</b> ${esc(i.doc)}</div>
               <div style="margin-top:2px"><b>Mas’ul ekspert:</b> ${esc(i.respStr)}</div>
             </div>
           </div>
-        `).join('')}
+          `;
+        }).join('')}
       </div>
+      ${critState.sec === 'all' ? renderDisciplineHtml(q) : ''}
     `;
+    bindZoneHandlers();
   }
 
-  const ab = $('#crit-add-btn');
-  if (ab) ab.onclick = () => ctx.navigate('add_entry');
-  $$('[data-csec]').forEach(btn => {
-    btn.onclick = () => {
-      critState.sec = btn.dataset.csec;
-      $$('[data-csec]').forEach(b => b.classList.toggle('active', b.dataset.csec === critState.sec));
-      syncLiquidPills(el);
-      renderCritZone();
-    };
-  });
-  $('#crit-search').oninput = e => { critState.search = e.target.value; renderCritZone(); };
+  function bindZoneHandlers() {
+    if (!critState.editing) return;
 
-  syncLiquidPills(el);
-  renderCritZone();
+    $$('[data-ind-uncap]').forEach(cb => {
+      cb.onchange = () => {
+        const id = Number(cb.dataset.indUncap);
+        const item = draft.indicators.find(x => x.id === id);
+        if (!item) return;
+        item.max = cb.checked ? null : (IMAP[id]?.max ?? 10);
+        renderCritZone();
+      };
+    });
+
+    $$('[data-ind-max]').forEach(inp => {
+      inp.oninput = () => {
+        const id = Number(inp.dataset.indMax);
+        const item = draft.indicators.find(x => x.id === id);
+        const val = Number(inp.value);
+        if (item && Number.isFinite(val) && val >= 0) item.max = val;
+      };
+    });
+
+    $$('[data-type-name]').forEach(inp => {
+      inp.oninput = () => {
+        const [idStr, idxStr] = inp.dataset.typeName.split(':');
+        const item = draft.indicators.find(x => x.id === Number(idStr));
+        if (item && item.types[Number(idxStr)]) {
+          item.types[Number(idxStr)][0] = inp.value;
+        }
+      };
+    });
+
+    $$('[data-type-pts]').forEach(inp => {
+      inp.oninput = () => {
+        const [idStr, idxStr] = inp.dataset.typePts.split(':');
+        const item = draft.indicators.find(x => x.id === Number(idStr));
+        const val = Number(inp.value);
+        if (item && item.types[Number(idxStr)] && Number.isFinite(val) && val >= 0) {
+          item.types[Number(idxStr)][1] = Math.round(val * 100) / 100;
+        }
+      };
+    });
+
+    $$('[data-type-del]').forEach(btn => {
+      btn.onclick = () => {
+        const [idStr, idxStr] = btn.dataset.typeDel.split(':');
+        const item = draft.indicators.find(x => x.id === Number(idStr));
+        if (item && item.types.length > 1) {
+          item.types.splice(Number(idxStr), 1);
+          renderCritZone();
+        }
+      };
+    });
+
+    $$('[data-type-add]').forEach(btn => {
+      btn.onclick = () => {
+        const item = draft.indicators.find(x => x.id === Number(btn.dataset.typeAdd));
+        if (item) {
+          item.types.push([`Yangi tur ${item.types.length + 1}`, 2]);
+          renderCritZone();
+        }
+      };
+    });
+
+    $$('[data-disc-name]').forEach(inp => {
+      inp.oninput = () => {
+        const idx = Number(inp.dataset.discName);
+        if (draft.discipline[idx]) draft.discipline[idx].name = inp.value;
+      };
+    });
+
+    $$('[data-disc-max]').forEach(inp => {
+      inp.oninput = () => {
+        const idx = Number(inp.dataset.discMax);
+        const val = Number(inp.value);
+        if (draft.discipline[idx] && Number.isFinite(val) && val >= 0) {
+          draft.discipline[idx].max = val;
+        }
+      };
+    });
+
+    $$('[data-disc-del]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.discDel);
+        draft.discipline.splice(idx, 1);
+        renderCritZone();
+      };
+    });
+
+    const addDisc = $('#add-disc-btn');
+    if (addDisc) {
+      addDisc.onclick = () => {
+        draft.discipline.push({
+          id: `disc_${Date.now()}`,
+          name: 'Yangi bo‘lim',
+          max: 10,
+          mode: '±',
+          active: true,
+          note: 'Ijro intizomi (+ / -)'
+        });
+        renderCritZone();
+      };
+    }
+  }
+
+  function bindHeaderHandlers() {
+    const ab = $('#crit-add-btn');
+    if (ab) ab.onclick = () => ctx.navigate('add_entry');
+
+    const editBtn = $('#crit-edit-toggle');
+    if (editBtn) {
+      editBtn.onclick = () => {
+        draft = exportScoringConfig();
+        critState.editing = true;
+        renderAll();
+      };
+    }
+
+    const cancelBtn = $('#crit-cancel-btn');
+    if (cancelBtn) {
+      cancelBtn.onclick = () => {
+        critState.editing = false;
+        draft = exportScoringConfig();
+        renderAll();
+      };
+    }
+
+    const presetBtn = $('#crit-preset-btn');
+    if (presetBtn) {
+      presetBtn.onclick = () => {
+        draft = buildHandwrittenPresetConfig();
+        renderAll();
+        toast('Yangi jadval (A2–C20 + Ijro intizomi) yuklandi. Saqlash tugmasini bosing.', 'info');
+      };
+    }
+
+    const resetBtn = $('#crit-reset-btn');
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        resetScoringConfig();
+        draft = exportScoringConfig();
+        renderAll();
+        toast('26-AF standart qiymatlari tiklandi. Saqlash tugmasini bosing.', 'info');
+      };
+    }
+
+    ['A', 'B', 'C'].forEach(k => {
+      const sInp = $(`#sec-max-${k}`);
+      if (sInp) {
+        sInp.oninput = () => {
+          const val = Number(sInp.value);
+          if (Number.isFinite(val) && val >= 0) draft.sec[k][1] = val;
+        };
+      }
+    });
+
+    const saveBtn = $('#crit-save-btn');
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        // Validate non-empty type names
+        for (const ind of draft.indicators) {
+          ind.types = ind.types.filter(t => String(t[0] || '').trim() !== '');
+          if (ind.types.length === 0) {
+            return toast(`Indikator ${ind.id} uchun kamida 1 ta tur bo‘lishi kerak.`, 'warning');
+          }
+        }
+        draft.discipline = draft.discipline.filter(d => String(d.name || '').trim() !== '');
+        critState.saving = true;
+        renderAll();
+        try {
+          const applied = applyScoringConfig(draft);
+          const res = await api.saveScoringConfig(applied);
+          critState.editing = false;
+          toast(
+            res?.localOnly
+              ? 'Ballar lokal saqlandi! Supabase bazasiga yozish uchun v15 SQL migratsiyasini ishga tushiring.'
+              : 'Barcha ballar va mezonlar muvaffaqiyatli saqlandi!',
+            'success'
+          );
+          renderAll();
+        } catch (err) {
+          toast(err.message || 'Saqlashda xatolik yuz berdi.', 'error');
+        } finally {
+          critState.saving = false;
+        }
+      };
+    }
+
+    $$('[data-csec]').forEach(btn => {
+      btn.onclick = () => {
+        critState.sec = btn.dataset.csec;
+        $$('[data-csec]').forEach(b => b.classList.toggle('active', b.dataset.csec === critState.sec));
+        syncLiquidPills(el);
+        renderCritZone();
+      };
+    });
+
+    const sInput = $('#crit-search');
+    if (sInput) {
+      sInput.oninput = e => { critState.search = e.target.value; renderCritZone(); };
+    }
+  }
+
+  renderAll();
 }

@@ -850,6 +850,56 @@ export const api = {
   },
 
   /* ========================================================================
+     DYNAMIC SCORING CONFIGURATION (Director-Managed)
+     ======================================================================== */
+  async fetchScoringConfig() {
+    const localKey = 'norin_scoring_config_v1';
+    const readLocal = () => {
+      try {
+        const raw = localStorage.getItem(localKey);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    };
+    if (isDemoMode()) return readLocal();
+    try {
+      const res = await req('rpc/get_scoring_config', {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      if (res && typeof res === 'object' && Object.keys(res).length > 0) {
+        try { localStorage.setItem(localKey, JSON.stringify(res)); } catch {}
+        return res;
+      }
+      return readLocal();
+    } catch {
+      return readLocal();
+    }
+  },
+
+  async saveScoringConfig(cfg) {
+    const localKey = 'norin_scoring_config_v1';
+    try { localStorage.setItem(localKey, JSON.stringify(cfg)); } catch {}
+    if (isDemoMode()) return { ok: true, local: true };
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    try {
+      const res = await req('rpc/save_scoring_config', {
+        method: 'POST',
+        body: JSON.stringify({ p_token: token, p_config: cfg })
+      });
+      if (res && res.ok === false) throw new Error(res.error || 'Ballar konfiguratsiyasini saqlab bo‘lmadi.');
+      return res || { ok: true };
+    } catch (err) {
+      if (isRpcMissing(err)) {
+        return { ok: true, localOnly: true };
+      }
+      throw err;
+    }
+  },
+
+  /* ========================================================================
      STORAGE HELPERS (PROOFS, AVATARS, COVERS)
      ======================================================================== */
   async uploadProofFile(file) {
