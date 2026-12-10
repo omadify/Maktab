@@ -4,16 +4,32 @@ import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, esc, toast, confirmDialog, formatDateTimeTashkent, emptyStateHtml } from '../ui.js';
 
+function canReviewerUseDept(me, dept) {
+  if (!me) return false;
+  if (me.role === 'owner' || me.role === 'director') return true;
+  if (me.role !== 'reviewer') return false;
+  const ctx = `${me.login || ''} ${me.name || ''} ${me.subject || ''}`.toLowerCase();
+  const d = `${dept.id || ''} ${dept.name || ''}`.toLowerCase();
+  if (d.includes('kadr')) return ctx.includes('kadr');
+  if (d.includes('xib')) return ctx.includes('xib') || ctx.includes('xo‘jalik') || ctx.includes('xojalik');
+  if (d.includes('mmib')) return ctx.includes('mmib') || ctx.includes('ma’naviy') || ctx.includes('manaviy');
+  if (d.includes('oib') || d.includes('o‘ib')) return ctx.includes('oib') || ctx.includes('o‘ib') || ctx.includes('metodist');
+  if (d.includes('kutub')) return ctx.includes('kutub') || ctx.includes('axborot-resurs');
+  if (d.includes('sinf')) return ctx.includes('mmib') || ctx.includes('oib') || ctx.includes('o‘ib');
+  return true;
+}
+
 export function renderDiscipline(el, ctx) {
   const me = ctx.me;
-  const canGive = ['owner', 'director', 'reviewer'].includes(me.role);
+  const allDepts = (DISCIPLINE_RULES || []).filter(d => d.active !== false);
+  const activeDepts = allDepts.filter(d => canReviewerUseDept(me, d));
+  const canGive = ['owner', 'director', 'reviewer'].includes(me.role) && activeDepts.length > 0;
   const teachers = (ctx.users || [])
     .filter(u => u.role === 'teacher' && u.active)
     .sort((a, b) => a.name.localeCompare(b.name));
   const userMap = new Map((ctx.users || []).map(u => [u.id, u]));
   const allRows = ctx.disciplineScores || [];
-  const rows = canGive ? allRows : allRows.filter(r => r.uid === me.id);
-  const activeDepts = (DISCIPLINE_RULES || []).filter(d => d.active !== false);
+  const rows = ['owner', 'director', 'reviewer'].includes(me.role) ? allRows : allRows.filter(r => r.uid === me.id);
 
   const myTotal = rows.reduce((s, r) => s + Number(r.pts || 0), 0);
   const posCount = rows.filter(r => Number(r.pts) > 0).length;

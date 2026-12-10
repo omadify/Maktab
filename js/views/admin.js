@@ -130,6 +130,7 @@ export function renderAdmin(el, ctx) {
         <button type="button" class="tab-btn ${adminState.tab === 'users' ? 'active' : ''}" data-atab="users">${icon('users', 14)} Xodimlar ro‘yxati <span class="tab-count">${users.length}</span></button>
         <button type="button" class="tab-btn ${adminState.tab === 'add' ? 'active' : ''}" data-atab="add">${icon('user-plus', 14)} Yangi qo‘shish</button>
         <button type="button" class="tab-btn ${adminState.tab === 'import' ? 'active' : ''}" data-atab="import">${icon('file-spreadsheet', 14)} Ommaviy import (Excel / CSV)</button>
+        ${isDirector ? `<button type="button" class="tab-btn ${adminState.tab === 'archive' ? 'active' : ''}" data-atab="archive">${icon('archive', 14)} O‘quv yili arxivi</button>` : ''}
       </div>
 
       <div id="admin-tab-body"></div>
@@ -148,7 +149,110 @@ export function renderAdmin(el, ctx) {
   const body = $('#admin-tab-body');
   if (adminState.tab === 'users') renderUsersListTab(body, ctx, presenceMap, nowMs, isDirector);
   else if (adminState.tab === 'add') renderAddSingleUserTab(body, ctx, isDirector);
+  else if (adminState.tab === 'archive' && isDirector) renderArchiveYearTab(body, ctx);
   else renderBulkImportTab(body, ctx, setLastCreds);
+}
+
+async function renderArchiveYearTab(body, ctx) {
+  const now = new Date();
+  const defYear = now.getMonth() >= 8 ? `${now.getFullYear()}-${now.getFullYear() + 1}` : `${now.getFullYear() - 1}-${now.getFullYear()}`;
+  body.innerHTML = `
+    <div class="stack-v">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Yangi o‘quv yilini boshlash (Arxivlash)</div>
+            <div class="card-sub">Joriy barcha yutuqlar, D1 ballari va yakuniy reyting xavfsiz arxivga saqlanadi, so‘ng yangi o‘quv yili 0 dan boshlanadi.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+            <div class="field" style="min-width:220px;flex:1">
+              <label for="arch-year-lbl">Arxivlanayotgan o‘quv yili nomi</label>
+              <input id="arch-year-lbl" class="input" type="text" value="${esc(defYear)}" placeholder="Masalan: 2025-2026" maxlength="60">
+            </div>
+            <button type="button" class="btn btn-danger" id="arch-run-btn">${icon('archive', 15)} Arxivlash va 0 dan boshlash</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Saqlangan o‘quv yillari arxivi</div>
+            <div class="card-sub">Avvalgi o‘quv yillarining yakuniy reyting natijalari</div>
+          </div>
+        </div>
+        <div id="arch-list-zone" style="padding:16px;color:var(--text-muted);font-size:13px">Yuklanmoqda…</div>
+      </div>
+    </div>
+  `;
+
+  const loadList = async () => {
+    const zone = $('#arch-list-zone');
+    if (!zone) return;
+    try {
+      const res = await api.fetchAcademicArchives();
+      const list = res?.archives || [];
+      if (!list.length) {
+        zone.innerHTML = emptyStateHtml({ iconName: 'archive', title: 'Hozircha arxivlar yo‘q', desc: 'O‘quv yili yakunlanganda yuqoridagi tugma orqali arxiv yaratishingiz mumkin.' });
+        return;
+      }
+      zone.innerHTML = `
+        <div class="stack-v" style="gap:12px">
+          ${list.map(a => {
+            const top3 = (a.ranking_snapshot || []).slice(0, 3);
+            return `
+              <div style="padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft)">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+                  <div style="font-weight:700;font-size:15px">${esc(a.year_label)} o‘quv yili</div>
+                  <div style="font-size:12px;color:var(--text-muted)">${formatDateTimeTashkent(a.created_at)} · ${esc(a.archived_by_name || 'Ma’muriyat')}</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+                  <span class="badge badge-neutral">${a.teachers_count} pedagog</span>
+                  <span class="badge badge-primary">${a.entries_count} yutuq</span>
+                  <span class="badge badge-neutral">${a.discipline_count} D1 yozuvi</span>
+                </div>
+                ${top3.length ? `
+                  <div style="font-size:12.5px;color:var(--text-2);display:flex;flex-direction:column;gap:4px">
+                    ${top3.map((t, idx) => `<div><b>#${idx + 1}</b> ${esc(t.name)} (${esc(t.subject || '—')}) — <b>${t.total} ball</b></div>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } catch (err) {
+      zone.innerHTML = `<div style="color:var(--error)">Arxivni yuklab bo‘lmadi: ${esc(err.message)}</div>`;
+    }
+  };
+
+  $('#arch-run-btn').onclick = async () => {
+    const label = ($('#arch-year-lbl').value || '').trim();
+    if (label.length < 4) { toast('O‘quv yili nomini kiriting (masalan: 2025-2026).', 'warning'); return; }
+    const ok1 = await confirmDialog({
+      title: `${label} o‘quv yilini arxivlash`,
+      message: 'Barcha joriy yutuqlar va D1 ballari arxivga saqlanadi, so‘ng joriy yil reytingi 0 dan boshlanadi. Davom etasizmi?',
+      confirmText: 'Ha, arxivlash',
+      danger: true
+    });
+    if (!ok1) return;
+    const btn = $('#arch-run-btn');
+    btn.disabled = true;
+    try {
+      await api.archiveAcademicYear(label);
+      toast(`${label} o‘quv yili arxivlandi va yangi o‘quv yili boshlandi!`, 'success');
+      await ctx.refresh();
+      await loadList();
+    } catch (err) {
+      toast(err.message || 'Arxivlashda xatolik.', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  await loadList();
 }
 
 function renderUsersListTab(body, ctx, presenceMap, nowMs, isDirector) {

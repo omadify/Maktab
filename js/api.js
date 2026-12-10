@@ -403,6 +403,26 @@ export const api = {
     });
   },
 
+  async fetchAcademicArchives() {
+    if (isDemoMode()) return { ok: true, archives: [] };
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/get_academic_archives', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token })
+    });
+  },
+
+  async archiveAcademicYear(yearLabel) {
+    if (isDemoMode()) return { ok: true, year_label: yearLabel, entries_count: 0, discipline_count: 0 };
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/archive_academic_year', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_year_label: String(yearLabel || '').trim() })
+    });
+  },
+
   async checkDuplicateProof(fileHash) {
     if (!fileHash) return { duplicate: false };
     if (isDemoMode()) return getDemo().checkDuplicateProof(fileHash);
