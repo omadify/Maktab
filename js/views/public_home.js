@@ -1,6 +1,6 @@
 // Norin IM — Cinematic Institutional Public Homepage
 // Strictly public-safe: no private teacher rankings, scores, or private documents exposed.
-import { IND, SEC } from '../config.js';
+import { IND, SEC, SITE_CONFIG, getTotalMaxPoints } from '../config.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, applyTheme, resolveTheme, formatDateUz, animateCounters } from '../ui.js';
@@ -54,17 +54,35 @@ export async function renderPublicHome(root, { onOpenLogin }) {
 
   const draw = data => {
     const isDark = resolveTheme() === 'dark';
+    const sc = SITE_CONFIG;
+    const secVis = sc.sections || {};
     const cfg = data?.config || {};
-    const stats = data?.stats || { indicators_count: 15, max_score: 130 };
+    const totalMax = getTotalMaxPoints();
+    const stats = data?.stats || { indicators_count: IND.length, max_score: totalMax };
     const announcements = data?.announcements || [];
-    const schoolName = cfg.school_name || 'Norin tuman ixtisoslashtirilgan maktabi';
-    const tagline = cfg.tagline || '26-AF buyruq asosidagi pedagoglar samaradorligi va reyting platformasi';
-    const intro = cfg.intro || 'O‘qituvchilar salohiyati, o‘quvchilar yutuqlari va fan bo‘yicha faollikni shaffof, adolatli va hujjatlashtirilgan tarzda baholash ekotizimi.';
-    const hasContact = Boolean(cfg.address || cfg.phone || cfg.email || cfg.leadership_note);
+    const schoolName = sc.brand?.schoolName || cfg.school_name || 'Norin tuman ixtisoslashtirilgan maktabi';
+    const shortSub = sc.brand?.subLabel || 'Norin IM · Rasmiy reyting tizimi';
+    const badgeText = sc.brand?.badgeText || '26-AF Buyruq Standarti';
+    const heroTitle = sc.hero?.title || schoolName;
+    const tagline = sc.hero?.tagline || cfg.tagline || '26-AF buyruq asosidagi pedagoglar samaradorligi va reyting platformasi';
+    const intro = sc.hero?.lead || cfg.intro || 'O‘qituvchilar salohiyati, o‘quvchilar yutuqlari va fan bo‘yicha faollikni shaffof, adolatli va hujjatlashtirilgan tarzda baholash ekotizimi.';
+    const primaryCta = sc.hero?.primaryCta || 'Xodimlar kabinetiga kirish';
+    const secondaryCta = sc.hero?.secondaryCta || `${IND.length} ta mezonni ko‘rish`;
+    const noticeBanner = String(sc.hero?.noticeBanner || '').trim();
+    const contact = {
+      address: sc.contact?.address || cfg.address || '',
+      phone: sc.contact?.phone || cfg.phone || '',
+      email: sc.contact?.email || cfg.email || '',
+      leadership_note: sc.contact?.leadershipNote || cfg.leadership_note || ''
+    };
+    const faqList = (Array.isArray(sc.faq) && sc.faq.length) ? sc.faq : FAQ_ITEMS;
+    const footerText = sc.brand?.footerText || `${schoolName} · Norin IM 26-AF`;
+    const hasContact = Boolean(secVis.showContact !== false && (contact.address || contact.phone || contact.email || contact.leadership_note));
 
     root.innerHTML = `
       <div class="pub-shell">
         <div class="pub-scroll-progress" aria-hidden="true"></div>
+        ${noticeBanner ? `<div style="background:var(--primary);color:#fff;font-size:12.5px;font-weight:600;text-align:center;padding:8px 16px">${esc(noticeBanner)}</div>` : ''}
 
         <header class="pub-nav glass-nav glass-specular" id="pub-topbar">
           <div class="pub-nav-inner">
@@ -72,7 +90,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
               <div class="brand-logo">${icon('graduation-cap', 19)}</div>
               <div class="brand-text">
                 <div class="brand-name">${esc(schoolName)}</div>
-                <div class="brand-sub">Norin IM · Rasmiy reyting tizimi</div>
+                <div class="brand-sub">${esc(shortSub)}</div>
               </div>
             </div>
 
@@ -104,43 +122,43 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             <div class="pub-hero-copy">
               <div class="pub-cinema-badge pub-text-mask">
                 ${icon('sparkles', 14)}
-                <span>26-AF Buyruq Standarti · ${stats.max_score || 130} ballik tizim</span>
+                <span>${esc(badgeText)} · ${totalMax} ballik tizim</span>
               </div>
-              <h1 id="pub-hero-title" class="pub-hero-title pub-text-mask pub-text-mask-d1">${esc(schoolName)}</h1>
+              <h1 id="pub-hero-title" class="pub-hero-title pub-text-mask pub-text-mask-d1">${esc(heroTitle)}</h1>
               <p class="pub-hero-tagline pub-text-mask pub-text-mask-d2">${esc(tagline)}</p>
               <p class="pub-hero-lead pub-text-mask pub-text-mask-d3">${esc(intro)}</p>
 
               <div class="pub-hero-cta pub-text-mask pub-text-mask-d4">
                 <button type="button" class="btn btn-primary" id="pub-login-hero" style="min-height:46px;padding:0 22px;border-radius:14px;font-size:14.5px">
-                  ${icon('log-in', 17)} Xodimlar kabinetiga kirish
+                  ${icon('log-in', 17)} ${esc(primaryCta)}
                 </button>
                 <a href="#pub-explorer" class="btn btn-glass" style="min-height:46px;padding:0 18px;border-radius:14px">
-                  15 ta mezonni ko‘rish ${icon('chevron-down', 16)}
+                  ${esc(secondaryCta)} ${icon('chevron-down', 16)}
                 </a>
               </div>
             </div>
 
-            <div class="pub-hero-bento glass-frosted glass-specular glass-interactive" data-parallax="0.04">
+            ${secVis.showHeroStats !== false ? `<div class="pub-hero-bento glass-frosted glass-specular glass-interactive" data-parallax="0.04">
               <div class="pub-bento-head">
                 <span class="badge badge-primary">Rasmiy ko‘rsatkichlar</span>
-                <span style="font-size:12px;color:var(--text-muted)">A (50) · B (30) · C (50)</span>
+                <span style="font-size:12px;color:var(--text-muted)">A (${SEC.A[1]}) · B (${SEC.B[1]}) · C (${SEC.C[1]})</span>
               </div>
 
               <div class="pub-ring-showcase">
-                ${segmentedScoreRingSvg({ a: 50, b: 30, c: 50, total: 130, max: 130, size: 84, stroke: 8 })}
+                ${segmentedScoreRingSvg({ a: SEC.A[1], b: SEC.B[1], c: SEC.C[1], total: totalMax, max: totalMax || 130, size: 84, stroke: 8 })}
                 <div style="min-width:0">
-                  <div style="font-size:13.5px;font-weight:700;color:var(--text)">26-AF 130 ballik tuzilma</div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--text)">26-AF ${totalMax} ballik tuzilma</div>
                   <div style="font-size:12px;color:var(--text-muted);margin-top:3px;line-height:1.45">
-                    <span style="color:var(--sec-a);font-weight:600">A: 50</span> ·
-                    <span style="color:var(--sec-b);font-weight:600">B: 30</span> ·
-                    <span style="color:var(--sec-c);font-weight:600">C: 50</span> ballik muvozanatli tizim
+                    <span style="color:var(--sec-a);font-weight:600">A: ${SEC.A[1]}</span> ·
+                    <span style="color:var(--sec-b);font-weight:600">B: ${SEC.B[1]}</span> ·
+                    <span style="color:var(--sec-c);font-weight:600">C: ${SEC.C[1]}</span> ballik muvozanatli tizim
                   </div>
                 </div>
               </div>
 
               <div class="pub-stat-grid">
                 <div class="pub-stat-tile glass-interactive">
-                  <div class="pub-stat-val" data-count="${stats.max_score || 130}">${stats.max_score || 130}</div>
+                  <div class="pub-stat-val" data-count="${totalMax}">${totalMax}</div>
                   <div class="pub-stat-lbl">Maksimal ball</div>
                 </div>
                 <div class="pub-stat-tile glass-interactive">
@@ -174,11 +192,11 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 ${icon('shield', 15)}
                 <span>Shaxsiy reyting va hujjatlar faqat vakolatli maktab xodimlari uchun yopiq kabinetda ochiladi.</span>
               </div>
-            </div>
+            </div>` : ''}
           </section>
 
           <!-- 26-AF 3-Section Overview -->
-          <section id="pub-mezon" class="pub-section pub-reveal">
+          ${secVis.showPillars !== false ? `<section id="pub-mezon" class="pub-section pub-reveal">
             <div class="pub-section-head">
               <h2 class="pub-section-title">Baholashning uch asosiy ustuni</h2>
               <p class="pub-section-desc">Har bir pedagog faoliyati 26-AF-sonli buyruq asosida tasdiqlovchi hujjatlar bilan baholanadi.</p>
@@ -211,28 +229,28 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 <p class="pub-pillar-desc">Sinf va choraklar bo‘yicha fan o‘zlashtirishi, tanlovlardagi ishtirok va sertifikat olgan o‘quvchilarni tayyorlash.</p>
               </article>
             </div>
-          </section>
+          </section>` : ''}
 
           <!-- Interactive 15-Indicator 26-AF Explorer -->
-          <section id="pub-explorer" class="pub-section pub-reveal">
+          ${secVis.showExplorer !== false ? `<section id="pub-explorer" class="pub-section pub-reveal">
             <div class="pub-explorer-head">
               <div class="pub-section-head">
-                <h2 class="pub-section-title">15 ta rasmiy indikator bo‘yicha mezonlar</h2>
+                <h2 class="pub-section-title">${IND.length} ta rasmiy indikator bo‘yicha mezonlar</h2>
                 <p class="pub-section-desc">Bo‘limni tanlab, har bir mezonning maksimal balli va baholash darajalarini ko‘ring.</p>
               </div>
               <div class="liquid-control-group" id="pub-sec-tabs" role="tablist" aria-label="26-AF bo‘limlari">
-                <button type="button" class="seg-btn ${activeSec === 'A' ? 'active' : ''}" data-pub-sec="A">A · Salohiyat (50)</button>
-                <button type="button" class="seg-btn ${activeSec === 'B' ? 'active' : ''}" data-pub-sec="B">B · O‘quvchilar (30)</button>
-                <button type="button" class="seg-btn ${activeSec === 'C' ? 'active' : ''}" data-pub-sec="C">C · Faollik (50)</button>
+                <button type="button" class="seg-btn ${activeSec === 'A' ? 'active' : ''}" data-pub-sec="A">A · Salohiyat (${SEC.A[1]})</button>
+                <button type="button" class="seg-btn ${activeSec === 'B' ? 'active' : ''}" data-pub-sec="B">B · O‘quvchilar (${SEC.B[1]})</button>
+                <button type="button" class="seg-btn ${activeSec === 'C' ? 'active' : ''}" data-pub-sec="C">C · Faollik (${SEC.C[1]})</button>
               </div>
             </div>
             <div class="pub-ind-grid" id="pub-ind-grid">
               ${renderExplorerCards()}
             </div>
-          </section>
+          </section>` : ''}
 
           <!-- Sticky Institutional Storytelling -->
-          <section id="pub-jarayon" class="pub-section pub-reveal">
+          ${secVis.showProcess !== false ? `<section id="pub-jarayon" class="pub-section pub-reveal">
             <div class="pub-story-grid">
               <div class="pub-sticky-panel glass-frosted glass-specular">
                 <span class="badge badge-primary" style="margin-bottom:12px">Shaffof ish jarayoni</span>
@@ -276,16 +294,16 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 </div>
               </div>
             </div>
-          </section>
+          </section>` : ''}
 
           <!-- Interactive FAQ / Institutional Guarantees -->
-          <section class="pub-section pub-reveal" aria-labelledby="pub-faq-title">
+          ${secVis.showFaq !== false ? `<section class="pub-section pub-reveal" aria-labelledby="pub-faq-title">
             <div class="pub-section-head">
               <h2 id="pub-faq-title" class="pub-section-title">Ko‘p beriladigan savollar va kafolatlar</h2>
               <p class="pub-section-desc">Baholash qoidalari, tekshiruv tartibi va ma’lumotlar xavfsizligi haqida asosiy ma’lumotlar.</p>
             </div>
             <div class="nexus-acc-list">
-              ${FAQ_ITEMS.map((item, idx) => `
+              ${faqList.map((item, idx) => `
                 <div class="card nexus-acc-item ${idx === 0 ? 'is-open' : ''}">
                   <button type="button" class="nexus-acc-trigger" aria-expanded="${idx === 0 ? 'true' : 'false'}">
                     <span>${esc(item.q)}</span>
@@ -299,10 +317,10 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 </div>
               `).join('')}
             </div>
-          </section>
+          </section>` : ''}
 
           <!-- Public Announcements -->
-          <section id="pub-elonlar" class="pub-section pub-reveal">
+          ${secVis.showAnnouncements !== false ? `<section id="pub-elonlar" class="pub-section pub-reveal">
             <div class="pub-section-head">
               <h2 class="pub-section-title">Ochiq e’lonlar va xabarlar</h2>
               <p class="pub-section-desc">Maktab ma’muriyati tomonidan e’lon qilingan rasmiy axborotlar.</p>
@@ -327,19 +345,19 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 `).join('')}
               </div>
             `}
-          </section>
+          </section>` : ''}
 
           ${hasContact ? `
             <section class="pub-section pub-reveal">
               <div class="card pub-contact-card glass-frosted">
                 <div>
                   <h2 style="font-size:18px;font-weight:700;margin-bottom:6px">Maktab ma’muriyati va aloqa</h2>
-                  ${cfg.leadership_note ? `<p style="font-size:13.5px;color:var(--text-2);margin:0">${esc(cfg.leadership_note)}</p>` : ''}
+                  ${contact.leadership_note ? `<p style="font-size:13.5px;color:var(--text-2);margin:0">${esc(contact.leadership_note)}</p>` : ''}
                 </div>
                 <div class="pub-contact-items">
-                  ${cfg.address ? `<div class="pub-contact-item">${icon('map-pin', 15)}<span>${esc(cfg.address)}</span></div>` : ''}
-                  ${cfg.phone ? `<div class="pub-contact-item">${icon('phone', 15)}<span>${esc(cfg.phone)}</span></div>` : ''}
-                  ${cfg.email ? `<div class="pub-contact-item">${icon('mail', 15)}<span>${esc(cfg.email)}</span></div>` : ''}
+                  ${contact.address ? `<div class="pub-contact-item">${icon('map-pin', 15)}<span>${esc(contact.address)}</span></div>` : ''}
+                  ${contact.phone ? `<div class="pub-contact-item">${icon('phone', 15)}<span>${esc(contact.phone)}</span></div>` : ''}
+                  ${contact.email ? `<div class="pub-contact-item">${icon('mail', 15)}<span>${esc(contact.email)}</span></div>` : ''}
                 </div>
               </div>
             </section>
@@ -349,7 +367,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
         <footer class="pub-footer">
           <div class="pub-footer-inner">
             <div style="font-size:13px;color:var(--text-muted)">
-              © ${new Date().getFullYear()} ${esc(schoolName)} · Norin IM 26-AF
+              © ${new Date().getFullYear()} ${esc(footerText)}
             </div>
             <div style="display:flex;align-items:center;gap:12px">
               <button type="button" class="btn btn-ghost btn-sm" id="pub-login-foot">Xodimlar kirishi</button>
