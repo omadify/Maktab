@@ -329,3 +329,49 @@ export function sparklineSvg(values, color = 'var(--primary)') {
   }));
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${smoothPath(pts)}" fill="none" stroke="${color}" stroke-width="1.75" stroke-linecap="round"/></svg>`;
 }
+
+// Vertical Column Bar Chart ("Stolbali grafik") for Teachers' Ranking / Monitoring
+export function renderTeachersBarChartHtml(ranking, { title = 'Pedagoglar natijalari (Stolbali grafik)', subtitle = 'Eng yuqori ball to‘plagan pedagoglar kesimida', limit = 12 } = {}) {
+  const list = (ranking || []).slice(0, limit);
+  if (!list.length) return '';
+  const maxVal = Math.max(10, ...list.map(r => Math.max(0, Number(r.T || 0))));
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">${title}</div>
+          <div class="card-sub">${subtitle}</div>
+        </div>
+        <span class="badge badge-primary">TOP ${list.length}</span>
+      </div>
+      <div class="card-body" style="overflow-x:auto;padding-top:8px">
+        <div style="display:flex;align-items:flex-end;gap:12px;min-width:${Math.max(420, list.length * 64)}px;height:220px;padding:24px 8px 6px;border-bottom:1px solid var(--border)">
+          ${list.map((r, i) => {
+            const val = Math.max(0, Number(r.T || 0));
+            const pct = Math.max(4, Math.round((val / maxVal) * 100));
+            const shortName = String(r.name || '').split(' ').slice(0, 2).map((p, idx) => idx === 1 ? `${p[0] || ''}.` : p).join(' ');
+            const barBg = i === 0
+              ? 'linear-gradient(180deg, #f59e0b, #d97706)'
+              : (i === 1
+                ? 'linear-gradient(180deg, #64748b, #475569)'
+                : (i === 2
+                  ? 'linear-gradient(180deg, #ea580c, #c2410c)'
+                  : 'linear-gradient(180deg, var(--primary), #1d4ed8)'));
+            return `
+              <div style="flex:1;min-width:52px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;cursor:pointer" data-chart-prof="${r.id}" title="${String(r.name || '').replace(/"/g, '&quot;')} — ${r.T} ball (A:${r.A}, B:${r.B}, C:${r.C}, D1:${r.D ?? 0})">
+                <div style="font-size:11.5px;font-weight:700;color:var(--text)">${r.T}</div>
+                <div style="width:100%;max-width:38px;height:${pct}%;border-radius:8px 8px 3px 3px;background:${barBg};box-shadow:0 4px 12px rgba(37,99,235,0.16);transition:height 0.35s ease"></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div style="display:flex;gap:12px;min-width:${Math.max(420, list.length * 64)}px;padding:8px 8px 2px">
+          ${list.map(r => {
+            const shortName = String(r.name || '').split(' ').slice(0, 2).map((p, idx) => idx === 1 ? `${p[0] || ''}.` : p).join(' ');
+            return `<div style="flex:1;min-width:52px;text-align:center;font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${String(r.name || '').replace(/"/g, '&quot;')}">${shortName}</div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}

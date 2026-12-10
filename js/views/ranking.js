@@ -1,5 +1,6 @@
 // Reimagined Leaderboard V6: Refined Metallic Podium, Global Rank Preservation, Avatars, Partial Updates & Mobile Cards
 import { SEC, getRanking, extractSubjectLabel, getTotalMaxPoints } from '../config.js';
+import { renderTeachersBarChartHtml } from '../charts.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, csvCell, toast, avatarHtml, emptyStateHtml } from '../ui.js';
 
@@ -62,7 +63,9 @@ export function renderRanking(el, ctx) {
             <p class="page-desc">26-AF buyruq asosidagi pedagoglar umumiy reytingi</p>
           </div>
         </div>
-        <div class="card">
+        ${renderTeachersBarChartHtml(globalRanking, { title: 'Pedagoglar reytingi — Stolbali grafik', subtitle: 'Ustunni bossangiz pedagog profili ochiladi (A + B + C + D1)' })}
+
+      <div class="card">
           ${emptyStateHtml({
             iconName: 'trophy',
             title: 'Hozircha reytingda pedagoglar mavjud emas',
@@ -128,6 +131,8 @@ export function renderRanking(el, ctx) {
         }).join('')}
       </div>
       ` : ''}
+
+      ${renderTeachersBarChartHtml(globalRanking, { title: 'Pedagoglar reytingi — Stolbali grafik', subtitle: 'Ustunni bossangiz pedagog profili ochiladi (A + B + C + D1)' })}
 
       <div class="card">
         <div class="filter-bar">
@@ -235,7 +240,7 @@ export function renderRanking(el, ctx) {
               <th><button type="button" class="sort-btn" data-sort="B">B ${sortIcon('B')}</button></th>
               <th><button type="button" class="sort-btn" data-sort="C">C ${sortIcon('C')}</button></th>
               <th><button type="button" class="sort-btn" data-sort="D">D1 ${sortIcon('D')}</button></th>
-              <th><button type="button" class="sort-btn" data-sort="approvedCount">Yutuq ${sortIcon('approvedCount')}</button></th>
+              <th><button type="button" class="sort-btn" data-sort="approvedCount">Natija ${sortIcon('approvedCount')}</button></th>
               <th style="text-align:right">Profil</th>
             </tr>
           </thead>
@@ -303,7 +308,7 @@ export function renderRanking(el, ctx) {
                 <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:10px">
-                <span>A: <b>${r.A}</b></span><span>B: <b>${r.B}</b></span><span>C: <b>${r.C}</b></span><span>D1: <b>${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</b></span><span>Yutuq: <b>${r.approvedCount}</b></span>
+                <span>A: <b>${r.A}</b></span><span>B: <b>${r.B}</b></span><span>C: <b>${r.C}</b></span><span>D1: <b>${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</b></span><span>Natija: <b>${r.approvedCount}</b></span>
               </div>
               <div style="display:flex;gap:8px">
                 <button type="button" class="btn btn-secondary" style="flex:1" data-open-prof="${r.id}">Profilni ko‘rish</button>
@@ -337,13 +342,15 @@ export function renderRanking(el, ctx) {
         const col = btn.dataset.sort;
         if (rankState.sortBy === col) rankState.sortDir = rankState.sortDir === 'asc' ? 'desc' : 'asc';
         else { rankState.sortBy = col; rankState.sortDir = col === 'name' || col === 'globalRank' ? 'asc' : 'desc'; }
-        renderTableZone();
+        el.querySelectorAll('[data-chart-prof]').forEach(b => { b.onclick = () => ctx.openProfile(Number(b.dataset.chartProf)); });
+  renderTableZone();
       };
     });
     $('#rk-pagesize').onchange = e => {
       rankState.pageSize = e.target.value === 'all' ? 'all' : Number(e.target.value);
       rankState.page = 1;
-      renderTableZone();
+      el.querySelectorAll('[data-chart-prof]').forEach(b => { b.onclick = () => ctx.openProfile(Number(b.dataset.chartProf)); });
+  renderTableZone();
     };
     $('#rk-prev').onclick = () => { if (rankState.page > 1) { rankState.page -= 1; renderTableZone(); } };
     $('#rk-next').onclick = () => { if (rankState.page < totalPages) { rankState.page += 1; renderTableZone(); } };
@@ -356,7 +363,8 @@ export function renderRanking(el, ctx) {
     $('#rk-search').value = '';
     $('#rk-subject').value = 'all';
     $('#rk-period').value = 'all';
-    renderTableZone();
+    el.querySelectorAll('[data-chart-prof]').forEach(b => { b.onclick = () => ctx.openProfile(Number(b.dataset.chartProf)); });
+  renderTableZone();
   }
 
   $('#rk-search').oninput = e => { rankState.search = e.target.value; rankState.page = 1; renderTableZone(); };
@@ -366,5 +374,6 @@ export function renderRanking(el, ctx) {
   $('#rk-export-btn').onclick = () => exportRankingCSV(currentFilteredRows, PERIOD_LABELS[rankState.period]);
   $$('.podium-card[data-open-prof]').forEach(c => { c.onclick = () => ctx.openProfile(Number(c.dataset.openProf)); });
 
+  el.querySelectorAll('[data-chart-prof]').forEach(b => { b.onclick = () => ctx.openProfile(Number(b.dataset.chartProf)); });
   renderTableZone();
 }

@@ -142,17 +142,23 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             ${secVis.showHeroStats !== false ? `<div class="pub-hero-bento glass-frosted glass-specular glass-interactive" data-parallax="0.04">
               <div class="pub-bento-head">
                 <span class="badge badge-primary">Rasmiy ko‘rsatkichlar</span>
-                <span style="font-size:12px;color:var(--text-muted)">A · B · C bo‘limlar</span>
+                <span style="font-size:12px;color:var(--text-muted)">A · B · C · D1 bo‘limlar</span>
               </div>
 
               <div class="pub-ring-showcase">
-                ${segmentedScoreRingSvg({ a: SEC.A[1], b: SEC.B[1], c: SEC.C[1], total: totalMax, max: totalMax || 130, size: 84, stroke: 8 })}
+                <div style="width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--sec-a) 0deg 95deg, var(--sec-b) 95deg 190deg, var(--sec-c) 190deg 285deg, var(--primary) 285deg 360deg);padding:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 20px rgba(37,99,235,0.18)">
+                  <div style="width:100%;height:100%;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15">
+                    <span style="font-size:16px;font-weight:800;letter-spacing:-0.02em;color:var(--text)">26-AF</span>
+                    <span style="font-size:10px;font-weight:600;color:var(--primary)">A·B·C·D1</span>
+                  </div>
+                </div>
                 <div style="min-width:0">
                   <div style="font-size:13.5px;font-weight:700;color:var(--text)">26-AF reyting tuzilmasi</div>
                   <div style="font-size:12px;color:var(--text-muted);margin-top:3px;line-height:1.45">
                     <span style="color:var(--sec-a);font-weight:600">A: Salohiyat</span> ·
                     <span style="color:var(--sec-b);font-weight:600">B: O‘quvchilar</span> ·
-                    <span style="color:var(--sec-c);font-weight:600">C: Faollik</span> — cheklovsiz ball tizimi
+                    <span style="color:var(--sec-c);font-weight:600">C: Faollik</span> ·
+                    <span style="color:var(--primary);font-weight:600">D1: Intizom (±)</span>
                   </div>
                 </div>
               </div>
@@ -180,7 +186,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 ${typeof stats.approved_count === 'number' && stats.approved_count > 0 ? `
                   <div class="pub-stat-tile glass-interactive">
                     <div class="pub-stat-val" data-count="${stats.approved_count}">${stats.approved_count}</div>
-                    <div class="pub-stat-lbl">Tasdiqlangan yutuq</div>
+                    <div class="pub-stat-lbl">Tasdiqlangan natija</div>
                   </div>
                 ` : `
                   <div class="pub-stat-tile glass-interactive">
@@ -206,7 +212,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
               <article class="card pub-pillar-card glass-interactive">
                 <div class="pub-pillar-top">
                   <span class="badge badge-primary">A bo‘lim · 7 ta mezon</span>
-                  <span class="pub-pillar-pts">${SEC.A[1]} ball</span>
+                  <span class="pub-pillar-pts">Cheklovsiz</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.A[0])}</h3>
                 <p class="pub-pillar-desc">Ilmiy daraja, malaka toifasi, xalqaro va milliy fan sertifikatlari, malaka oshirish hamda metodik ishlar.</p>
@@ -215,16 +221,16 @@ export async function renderPublicHome(root, { onOpenLogin }) {
               <article class="card pub-pillar-card glass-interactive">
                 <div class="pub-pillar-top">
                   <span class="badge badge-success">B bo‘lim · 4 ta mezon</span>
-                  <span class="pub-pillar-pts">${SEC.B[1]} ball</span>
+                  <span class="pub-pillar-pts">Cheklovsiz</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.B[0])}</h3>
-                <p class="pub-pillar-desc">Fan olimpiadalari g‘oliblari, o‘quvchilarning xalqaro/milliy sertifikatlari, STEAM/StartUp va sport yutuqlari.</p>
+                <p class="pub-pillar-desc">Fan olimpiadalari g‘oliblari, o‘quvchilarning xalqaro/milliy sertifikatlari, STEAM/StartUp va sport natijalari.</p>
               </article>
 
               <article class="card pub-pillar-card glass-interactive">
                 <div class="pub-pillar-top">
                   <span class="badge badge-warning">C bo‘lim · 4 ta mezon</span>
-                  <span class="pub-pillar-pts">${SEC.C[1]} ball</span>
+                  <span class="pub-pillar-pts">Cheklovsiz</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.C[0])}</h3>
                 <p class="pub-pillar-desc">Sinf va choraklar bo‘yicha fan o‘zlashtirishi, tanlovlardagi ishtirok va sertifikat olgan o‘quvchilarni tayyorlash.</p>

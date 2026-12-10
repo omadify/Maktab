@@ -78,7 +78,7 @@ const ROUTE_TITLES = {
   owner_studio: 'Owner Studio',
   dashboard: 'Boshqaruv paneli',
   my_results: 'Mening natijam',
-  add_entry: 'Yutuq qo‘shish',
+  add_entry: 'Natija qo‘shish',
   ranking: 'Reyting jadvali',
   teachers: 'Pedagoglar',
   profile: 'Pedagog profili',
@@ -197,7 +197,7 @@ function getNavSections() {
         { id: 'dashboard', label: 'Boshqaruv paneli', icon: 'layout-dashboard' },
         { id: 'my_results', label: 'Mening natijam', icon: 'award' },
         { id: 'ranking', label: 'Reyting jadvali', icon: 'trophy' },
-        { id: 'add_entry', label: 'Yutuq qo‘shish', icon: 'plus' }
+        { id: 'add_entry', label: 'Natija qo‘shish', icon: 'plus' }
       ]
     });
     sections.push({
@@ -600,7 +600,7 @@ function renderAppShell() {
   const isDark = resolveTheme() === 'dark';
 
   const quickAction = ME.role === 'teacher'
-    ? `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('plus', 15)} <span class="hide-xs">Yutuq qo‘shish</span></button>`
+    ? `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('plus', 15)} <span class="hide-xs">Natija qo‘shish</span></button>`
     : (['director', 'owner', 'reviewer'].includes(ME.role)
       ? `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('check-circle', 15)} <span class="hide-xs">Tasdiqlash</span></button>`
       : `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('user-plus', 15)} <span class="hide-xs">Pedagog qo‘shish</span></button>`);
@@ -703,7 +703,7 @@ function renderAppShell() {
                   <button type="button" class="dropdown-item" id="cap-reviews">${icon('check-circle', 15)} Tasdiqlash navbati (${pendingForRole})</button>
                 ` : ''}
                 ${ME.role === 'teacher' ? `
-                  <button type="button" class="dropdown-item" id="cap-add-entry">${icon('plus', 15)} Yangi yutuq kiritish</button>
+                  <button type="button" class="dropdown-item" id="cap-add-entry">${icon('plus', 15)} Yangi natija kiritish</button>
                   <button type="button" class="dropdown-item" id="cap-my-results">${icon('award', 15)} Mening natijalarim</button>
                 ` : ''}
                 ${ME.role === 'it_admin' ? `

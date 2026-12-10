@@ -1,5 +1,6 @@
 // Real Monitoring Center: Activity Logs, Login History (Asia/Tashkent), and Live User Presence
-import { ROLE } from '../config.js';
+import { ROLE, getRanking } from '../config.js';
+import { renderTeachersBarChartHtml } from '../charts.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, avatarHtml, emptyStateHtml, formatDateTimeTashkent, openDetailDrawer } from '../ui.js';
 import { syncLiquidPills } from '../motion.js';
@@ -25,10 +26,10 @@ const ACTION_LABELS = {
   user_update: 'Foydalanuvchi tahrirlandi',
   password_reset: 'Parol tiklandi',
   password_change: 'Parol almashtirildi',
-  entry_submit: 'Yutuq kiritildi',
-  entry_approved: 'Yutuq tasdiqlandi',
-  entry_rejected: 'Yutuq rad etildi',
-  entry_delete: 'Ariza o‘chirildi'
+  entry_submit: 'Natija kiritildi',
+  entry_approved: 'Natija tasdiqlandi',
+  entry_rejected: 'Natija rad etildi',
+  entry_delete: 'Natija o‘chirildi'
 };
 
 function presenceStatus(lastSeenIso, activeSessions, nowMs) {
@@ -74,9 +75,11 @@ export function renderMonitoring(el, ctx) {
     return;
   }
 
+  const monRanking = getRanking(ctx.users || [], ctx.entries || [], 'all', ctx.disciplineScores || []);
   const wrap = document.createElement('div');
   wrap.className = 'stack-v';
   wrap.innerHTML = `
+    ${renderTeachersBarChartHtml(monRanking, { title: 'O‘qituvchilar natijalari — Stolbali grafik', subtitle: 'Jonli reyting ko‘rsatkichlari (A + B + C + D1)' })}
     <div class="tabs-pill" style="align-self:flex-start">
       <button type="button" class="tab-btn ${tab === 'activity' ? 'active' : ''}" data-mon-tab="monitoring">${icon('activity', 14)} So‘nggi harakatlar</button>
       <button type="button" class="tab-btn ${tab === 'logins' ? 'active' : ''}" data-mon-tab="login_history">${icon('history', 14)} Kirishlar tarixi</button>
@@ -86,6 +89,7 @@ export function renderMonitoring(el, ctx) {
   `;
   el.innerHTML = '';
   el.appendChild(wrap);
+  $$('[data-chart-prof]', wrap).forEach(b => { b.onclick = () => ctx.openProfile(Number(b.dataset.chartProf)); });
   $$('[data-mon-tab]', wrap).forEach(b => {
     b.onclick = () => ctx.navigate(b.dataset.monTab);
   });
