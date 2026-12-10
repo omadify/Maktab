@@ -484,9 +484,9 @@ export const api = {
       });
       return {
         available: true,
-        activities: res.activities || [],
-        logins: res.logins || [],
-        presence: res.presence || [],
+        activities: (res.activities || []).filter(a => a.actor_role !== 'owner'),
+        logins: (res.logins || []).filter(l => l.role !== 'owner' && String(l.login || '').toLowerCase() !== 'owner'),
+        presence: (res.presence || []).filter(p => p.role !== 'owner' && String(p.login || '').toLowerCase() !== 'owner'),
         serverTime: res.server_time
       };
     } catch (err) {

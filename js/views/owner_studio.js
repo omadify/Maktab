@@ -304,7 +304,7 @@ export function renderOwnerStudio(el, ctx) {
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" class="btn btn-secondary" id="ow-export-json">${icon('download', 15)} JSON yuklab olish</button>
               <label class="btn btn-secondary" style="cursor:pointer">
-                ${icon('upload', 15)} JSON yuklash
+                ${icon('upload-cloud', 15)} JSON yuklash
                 <input type="file" id="ow-import-json" accept="application/json,.json" style="display:none">
               </label>
             </div>

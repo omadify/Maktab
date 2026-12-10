@@ -1,5 +1,5 @@
 // Role-Specific Executive Dashboards, My Results & Deep Analytics V6
-import { IND, IMAP, ROLE, SEC, calcScores, filterEntriesByPeriod, getRanking, getDeadlines, extractSubjectLabel, isIndicatorAllowedForUser } from '../config.js';
+import { IND, IMAP, ROLE, SEC, calcScores, filterEntriesByPeriod, getRanking, getDeadlines, extractSubjectLabel, isIndicatorAllowedForUser, getTotalMaxPoints } from '../config.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, toast, confirmDialog, avatarHtml, badgeStatus, emptyStateHtml, formatDateUz, formatDateTimeTashkent, getTodayTashkent } from '../ui.js';
@@ -141,7 +141,7 @@ function renderDirectorDashboard(el, ctx) {
           <div style="min-width:0">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
               <span class="badge badge-primary">${curYear - 1}–${curYear} o‘quv yili</span>
-              <span class="badge badge-neutral">26-AF · 130 ballik tizim</span>
+              <span class="badge badge-neutral">26-AF · ${getTotalMaxPoints()} ballik tizim</span>
               <span style="font-size:12px;color:var(--text-muted)">${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</span>
             </div>
             <h1 class="page-title" style="font-size:26px">${getGreetingUz()}, ${esc(me.name.split(' ')[0])}</h1>
@@ -157,10 +157,10 @@ function renderDirectorDashboard(el, ctx) {
           </div>
 
           <div class="glass-frosted" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;flex-shrink:0">
-            ${scoreRingSvg({ value: avgScore, max: 130, size: 96, stroke: 9, color: 'var(--primary)', sub: '/ 130' })}
+            ${scoreRingSvg({ value: avgScore, max: getTotalMaxPoints() || 130, size: 96, stroke: 9, color: 'var(--primary)', sub: `/ ${getTotalMaxPoints()}` })}
             <div>
               <div class="bento-eyebrow">Maktab indeksi</div>
-              <div style="font-size:18px;font-weight:750;margin-top:2px;color:var(--text);font-variant-numeric:tabular-nums">${Math.round((avgScore / 130) * 100)}% samaradorlik</div>
+              <div style="font-size:18px;font-weight:750;margin-top:2px;color:var(--text);font-variant-numeric:tabular-nums">${Math.round((avgScore / (getTotalMaxPoints() || 130)) * 100)}% samaradorlik</div>
               <div style="font-size:12px;color:var(--text-2);margin-top:3px">${ranking.length} nafar pedagog</div>
               <div style="font-size:11.5px;color:var(--success);margin-top:2px">${approvedCount} ta yutuq</div>
             </div>
@@ -603,7 +603,7 @@ function renderTeacherDashboard(el, ctx) {
                 <span class="badge badge-neutral">${esc(me.subject || 'Pedagog')}</span>
               </div>
               <h1 class="page-title">${getGreetingUz()}, ${esc(me.name)}</h1>
-              <p class="page-desc" style="margin-top:4px">Tasdiqlangan rasmiy ball: <b>${k.T} / 130 ball</b> (${Math.round((k.T / 130) * 100)}%) · ${myEntries.filter(e => e.status === 'pending').length} ta tekshiruvda</p>
+              <p class="page-desc" style="margin-top:4px">Tasdiqlangan rasmiy ball: <b>${k.T} / ${getTotalMaxPoints()} ball</b> (${Math.round((k.T / (getTotalMaxPoints() || 130)) * 100)}%) · ${myEntries.filter(e => e.status === 'pending').length} ta tekshiruvda</p>
               <div class="page-actions" style="margin-top:14px">
                 <button type="button" class="btn btn-primary" id="td-add">${icon('plus', 15)} Yutuq qo‘shish</button>
                 <button type="button" class="btn btn-secondary" id="td-port">${icon('printer', 15)} A4 Portfolio</button>
@@ -613,7 +613,7 @@ function renderTeacherDashboard(el, ctx) {
           </div>
 
           <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-            ${segmentedScoreRingSvg({ a: k.A, b: k.B, c: k.C, total: k.T, max: 130, size: 138, stroke: 12 })}
+            ${segmentedScoreRingSvg({ a: k.A, b: k.B, c: k.C, total: k.T, max: getTotalMaxPoints() || 130, size: 138, stroke: 12 })}
             <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot online"></span><span>Tasdiqlangan: <b>${myEntries.filter(e => e.status === 'approved').length}</b></span></div>
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot recent"></span><span>Tekshiruvda: <b>${myEntries.filter(e => e.status === 'pending').length}</b></span></div>
@@ -742,11 +742,11 @@ export function renderMyResults(el, ctx) {
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">Tasdiqlangan ball</span><span class="kpi-icon primary">${icon('trophy', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value">${k.T}</span><span class="kpi-unit">/ 130</span></div>
+          <div class="kpi-value-row"><span class="kpi-value">${k.T}</span><span class="kpi-unit">/ ${getTotalMaxPoints()}</span></div>
           <div class="progress-stack">
-            <i class="seg-a" style="width:${(k.A / 130) * 100}%"></i>
-            <i class="seg-b" style="width:${(k.B / 130) * 100}%"></i>
-            <i class="seg-c" style="width:${(k.C / 130) * 100}%"></i>
+            <i class="seg-a" style="width:${(k.A / (getTotalMaxPoints() || 130)) * 100}%"></i>
+            <i class="seg-b" style="width:${(k.B / (getTotalMaxPoints() || 130)) * 100}%"></i>
+            <i class="seg-c" style="width:${(k.C / (getTotalMaxPoints() || 130)) * 100}%"></i>
           </div>
           <div class="kpi-foot"><span>Kutilayotgan ball rasmiy reytingga kirmaydi</span></div>
         </div>

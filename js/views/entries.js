@@ -1,6 +1,6 @@
 // Achievement Submission, Split-Panel Review Center (Desktop + Mobile Sheet) & Criteria Explorer V6
 import {
-  IND, IMAP, SEC, DISCIPLINE_RULES,
+  IND, IMAP, SEC, DISCIPLINE_RULES, DEFAULT_SCORING_CONFIG,
   CERT_LEVELS, INTL_CERT_LEVELS, CEFR_CERT_LEVELS, CERT_INDICATOR_IDS,
   isHomeroomTeacher, isIndicatorAllowedForUser, extractHomeroomClass,
   calcAuthoritativePts, exportScoringConfig, applyScoringConfig,
@@ -263,7 +263,7 @@ export function renderAddEntry(el, ctx) {
   }
 
   function isStandardCertBase(base) {
-    return base.startsWith('Xalqaro') || base.startsWith('Ingliz tili (CEFR') || base.startsWith('Milliy');
+    return /^(Xalqaro sertifikat|Ingliz tili \(CEFR|Milliy sertifikat)/.test(String(base || ''));
   }
 
   function getCustomCertTypes(ind) {
@@ -1189,10 +1189,9 @@ export function renderCriteria(el, ctx) {
     const resetBtn = $('#crit-reset-btn');
     if (resetBtn) {
       resetBtn.onclick = () => {
-        resetScoringConfig();
-        draft = exportScoringConfig();
+        draft = JSON.parse(JSON.stringify(DEFAULT_SCORING_CONFIG));
         renderAll();
-        toast('26-AF standart qiymatlari tiklandi. Saqlash tugmasini bosing.', 'info');
+        toast('26-AF standart qiymatlari yuklandi. Saqlash tugmasini bosing.', 'info');
       };
     }
 
@@ -1234,6 +1233,7 @@ export function renderCriteria(el, ctx) {
           toast(err.message || 'Saqlashda xatolik yuz berdi.', 'error');
         } finally {
           critState.saving = false;
+          renderAll();
         }
       };
     }

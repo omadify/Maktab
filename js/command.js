@@ -47,7 +47,7 @@ export function buildNotifications(ctx) {
       action: () => {
         api.markNotificationRead(sn.id);
         if (isAppeal) ctx.navigate('appeals');
-        else ctx.navigate(['director', 'owner', 'it_admin'].includes(me.role) ? 'dashboard' : 'my_results');
+        else ctx.navigate(['director', 'owner', 'it_admin'].includes(me.role) ? 'dashboard' : (me.role === 'reviewer' ? 'reviews' : 'my_results'));
       }
     });
   }
@@ -75,7 +75,7 @@ export function buildNotifications(ctx) {
   }
 
   // 3. Open appeals waiting for action
-  if ((['director', 'owner', 'reviewer'].includes(me.role)) && prefs.appeals !== false) {
+  if ((['director', 'owner', 'it_admin', 'reviewer'].includes(me.role)) && prefs.appeals !== false) {
     const openAppeals = appeals.filter(a => a.status === 'new' || a.status === 'in_review' || a.status === 'needs_info');
     if (openAppeals.length > 0) {
       const id = `open_appeals_${openAppeals.length}`;
@@ -159,7 +159,7 @@ export function buildNotifications(ctx) {
       desc: `${deadlines.n20} kun qoldi (har oyning 20-sanasi)`,
       action: () => {
         markLocalNotifRead(d20Id);
-        ctx.navigate(['director', 'owner', 'it_admin'].includes(me.role) ? 'reports' : 'add_entry');
+        ctx.navigate(['director', 'owner', 'it_admin'].includes(me.role) ? 'reports' : (me.role === 'reviewer' ? 'reviews' : 'add_entry'));
       }
     });
 

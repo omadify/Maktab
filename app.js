@@ -1,5 +1,5 @@
 // Application Orchestrator V10: Aether Institutional, Public Homepage, E'lonlar, Liquid Shell & RBAC Router
-import { ROLE, IMAP, SITE_CONFIG, applyScoringConfig, applySiteConfig } from './js/config.js';
+import { ROLE, IMAP, SITE_CONFIG, applyScoringConfig, applySiteConfig, getRoleLabel } from './js/config.js';
 import { api, saveSession, loadSession, isV4SecurityActive } from './js/api.js';
 import { isDemoMode } from './js/demo.js';
 import { icon } from './js/icons.js';
@@ -70,6 +70,7 @@ let HEARTBEAT_TIMER = null;
 let EXPIRY_WARNED = false;
 
 const ROUTE_TITLES = {
+  owner_studio: 'Owner Studio',
   dashboard: 'Boshqaruv paneli',
   my_results: 'Mening natijam',
   add_entry: 'Yutuq qo‘shish',
@@ -154,6 +155,7 @@ function getNavSections() {
     sections.push({
       title: 'Ma’lumotnoma va hisobot',
       items: [
+        { id: 'appeals', label: 'Murojaatlar', icon: 'message-square', badge: openAppealsCount },
         { id: 'announcements', label: 'E’lonlar', icon: 'megaphone' },
         { id: 'reports', label: 'Hisobotlar', icon: 'file-text' },
         { id: 'criteria', label: 'Baholash mezonlari', icon: 'book-open' }
@@ -207,7 +209,14 @@ function getNavSections() {
     items: [{ id: 'settings', label: 'Sozlamalar', icon: 'settings' }]
   });
 
-  return sections;
+  if (role === 'owner') return sections;
+  const mods = SITE_CONFIG.modules || {};
+  return sections
+    .map(sec => ({
+      ...sec,
+      items: sec.items.filter(it => mods[it.id] !== false)
+    }))
+    .filter(sec => sec.items.length > 0);
 }
 
 function getMobileDockItems() {
@@ -253,19 +262,21 @@ function getMobileDockItems() {
 }
 
 function getAllowedRoutes(role) {
+  let routes;
   if (role === 'owner') {
     return ['owner_studio', 'dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
   }
   if (role === 'director') {
-    return ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+    routes = ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+  } else if (role === 'it_admin') {
+    routes = ['dashboard', 'admin', 'teachers', 'ranking', 'criteria', 'reports', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'profile', 'portfolio_print', 'settings'];
+  } else if (role === 'reviewer') {
+    routes = ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'my_activity', 'appeals', 'announcements', 'profile', 'portfolio_print', 'settings'];
+  } else {
+    routes = ['dashboard', 'my_results', 'add_entry', 'ranking', 'criteria', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
   }
-  if (role === 'it_admin') {
-    return ['dashboard', 'admin', 'teachers', 'ranking', 'criteria', 'reports', 'monitoring', 'login_history', 'presence', 'my_activity', 'announcements', 'profile', 'portfolio_print', 'settings'];
-  }
-  if (role === 'reviewer') {
-    return ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'my_activity', 'appeals', 'announcements', 'profile', 'portfolio_print', 'settings'];
-  }
-  return ['dashboard', 'my_results', 'add_entry', 'ranking', 'criteria', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+  const mods = SITE_CONFIG.modules || {};
+  return routes.filter(r => mods[r] !== false);
 }
 
 function startHeartbeat() {
@@ -309,6 +320,7 @@ function resetAllModules() {
   resetAppealsViewState();
   resetDevPlanViewState();
   resetAnnouncementsViewState();
+  resetOwnerStudioState();
 }
 
 async function handleLogout() {
@@ -368,8 +380,10 @@ async function syncData(showToastOnError = false) {
       tasks.push(api.fetchNotifications().then(n => { STATE.serverNotifications = n; }).catch(() => {}));
       tasks.push(api.fetchMyActivity(120).then(a => { STATE.myActivity = a; }).catch(() => {}));
       tasks.push(api.fetchAnnouncements().then(an => { STATE.announcements = an; }).catch(() => {}));
-      if (['teacher', 'reviewer', 'director', 'owner'].includes(ME.role)) {
+      if (['teacher', 'reviewer', 'director', 'owner', 'it_admin'].includes(ME.role)) {
         tasks.push(api.fetchAppeals().then(ap => { STATE.appeals = ap; }).catch(() => {}));
+      }
+      if (['teacher', 'reviewer', 'director', 'owner'].includes(ME.role)) {
         tasks.push(api.fetchDevGoals().then(dg => { STATE.devGoals = dg; }).catch(() => {}));
       }
     }
@@ -426,22 +440,7 @@ function getContext() {
       const next = resolveTheme() === 'dark' ? 'light' : 'dark';
       applyTheme(next);
       IS_BACKGROUND_REFRESH = true;
-      if (ME && ME.role !== 'owner' && SITE_CONFIG.modules?.maintenanceMode) {
-    root.innerHTML = `
-      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)">
-        <div class="card" style="max-width:440px;text-align:center;padding:36px 28px">
-          <div style="width:52px;height:52px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">${icon('settings', 24)}</div>
-          <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Texnik yangilanish</h2>
-          <p style="font-size:14px;color:var(--text-2);line-height:1.6;margin-bottom:18px">${esc(SITE_CONFIG.modules.maintenanceMessage || 'Platforma tez orada qayta ishga tushadi.')}</p>
-          <button type="button" class="btn btn-secondary" id="maint-logout-btn">Chiqish</button>
-        </div>
-      </div>
-    `;
-    $('#maint-logout-btn').onclick = () => handleLogout();
-    return;
-  }
-
-  renderAppShell();
+      render();
     },
     navigate: (route, params = {}) => {
       if (route === CUR_ROUTE && JSON.stringify(params) === JSON.stringify(ROUTE_PARAMS)) return;
@@ -578,8 +577,8 @@ function renderAppShell() {
           <div class="brand-mark">
             <div class="brand-logo">${icon('graduation-cap', 18)}</div>
             <div class="brand-text">
-              <div class="brand-name">Norin IM</div>
-              <div class="brand-sub">Norin tuman maktabi</div>
+              <div class="brand-name">${esc(SITE_CONFIG.brand?.shortName || 'Norin IM')}</div>
+              <div class="brand-sub">${esc(SITE_CONFIG.brand?.subLabel || 'Norin tuman maktabi')}</div>
             </div>
           </div>
           <button type="button" class="btn btn-ghost btn-icon btn-sm sidebar-collapse-btn" id="sidebar-toggle-btn"
@@ -612,7 +611,7 @@ function renderAppShell() {
             ${avatarHtml(ME.name, 'sm', ME.avatar_url)}
             <div class="sidebar-user-meta">
               <div class="sidebar-user-name">${esc(ME.name)}</div>
-              <div class="sidebar-user-role">${esc(ROLE[ME.role] || ME.role)}</div>
+              <div class="sidebar-user-role">${esc(getRoleLabel(ME.role))}</div>
             </div>
           </div>
         </div>
@@ -707,7 +706,7 @@ function renderAppShell() {
               <div class="popover-menu" id="profile-menu" style="display:none">
                 <div style="padding:8px 10px">
                   <div style="font-size:13px;font-weight:600;color:var(--text)">${esc(ME.name)}</div>
-                  <div style="font-size:12px;color:var(--text-muted)">${esc(ROLE[ME.role] || ME.role)}</div>
+                  <div style="font-size:12px;color:var(--text-muted)">${esc(getRoleLabel(ME.role))}</div>
                   ${ME.subject ? `<div style="font-size:11.5px;color:var(--primary);margin-top:2px">${esc(ME.subject)}</div>` : ''}
                 </div>
                 <div class="dropdown-sep"></div>
