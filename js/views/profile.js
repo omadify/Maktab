@@ -385,8 +385,8 @@ function openAvatarLightbox(user, isOwn, onEdit) {
     subtitle: user.subject || getRoleLabel(user.role),
     bodyHtml: `
       <div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:12px 0">
-        ${user.avatar_url
-          ? `<img src="${esc(user.avatar_url)}" alt="${esc(user.name)}" style="width:240px;height:240px;border-radius:50%;object-fit:cover;border:3px solid var(--border);box-shadow:var(--shadow-lg)">`
+        ${safeUrl(user.avatar_url)
+          ? `<img src="${esc(safeUrl(user.avatar_url))}" alt="${esc(user.name)}" style="width:240px;height:240px;border-radius:50%;object-fit:cover;border:3px solid var(--border);box-shadow:var(--shadow-lg)">`
           : `<div style="transform:scale(1.6);margin:24px 0">${avatarHtml(user.name, 'hero')}</div>`}
       </div>
     `,
@@ -873,13 +873,14 @@ function renderProfileDocuments(body, visibleEntries, canViewPrivate) {
         : (docsView === 'grid'
           ? `<div class="media-grid">
               ${filtered.map(e => {
-                const isImg = /\.(png|jpe?g|webp)(\?|$)/i.test(e.fpath || '');
-                const ext = (e.fname || e.fpath || '').split('.').pop().split('?')[0].toUpperCase().slice(0, 4);
+                const safeFpath = safeUrl(e.fpath);
+                const isImg = Boolean(safeFpath) && /\.(png|jpe?g|webp)(\?|$)/i.test(safeFpath);
+                const ext = (e.fname || safeFpath || '').split('.').pop().split('?')[0].toUpperCase().slice(0, 4);
                 return `
                   <div class="media-card">
                     <div class="media-thumb">
                       ${isImg
-                        ? `<img src="${esc(e.fpath)}" alt="${esc(e.fname || 'Hujjat')}">`
+                        ? `<img src="${esc(safeFpath)}" alt="${esc(e.fname || 'Hujjat')}">`
                         : `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--primary)">${icon('file-text', 30)}<span class="badge badge-primary">${esc(ext || 'PDF')}</span></div>`}
                     </div>
                     <div style="padding:12px;display:flex;flex-direction:column;gap:6px;flex:1">

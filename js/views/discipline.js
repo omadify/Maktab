@@ -5,7 +5,7 @@ import { icon } from '../icons.js';
 import { $, esc, toast, confirmDialog, formatDateTimeTashkent, emptyStateHtml } from '../ui.js';
 
 function normUz(s) {
-  return String(s || '').toLowerCase().replace(/['‘’ʻ`]/g, '');
+  return String(s || '').toLowerCase().replace(/['‘’ʻʼ`]/g, '');
 }
 
 function canReviewerUseDept(me, dept) {
@@ -19,7 +19,7 @@ function canReviewerUseDept(me, dept) {
   if (d.includes('mmib')) return ctx.includes('mmib') || ctx.includes('manaviy');
   if (d.includes('oib')) return ctx.includes('oib');
   if (d.includes('kutub')) return ctx.includes('kutub') || ctx.includes('axborot-resurs') || ctx.includes('axborot resurs') || /\barm\b/.test(ctx);
-  if (d.includes('sinf')) return ctx.includes('mmib') || ctx.includes('oib');
+  if (d.includes('sinf')) return ctx.includes('mmib') || ctx.includes('manaviy') || ctx.includes('oib');
   return false;
 }
 
