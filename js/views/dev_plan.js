@@ -190,6 +190,7 @@ export function renderDevPlan(el, ctx) {
           await api.upsertDevTask({ id: Number(chk.dataset.tToggle), done: chk.checked });
           await ctx.refresh();
         } catch (err) {
+          chk.checked = !chk.checked;
           toast(err.message, 'error');
         }
       };

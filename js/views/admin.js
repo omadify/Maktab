@@ -1,5 +1,5 @@
 // User Management Pro, Report Center & 2-Column V6 Settings (Appearance, Notifications, Security, Active Sessions)
-import { IND, ROLE, IMAP, SEC, getRanking, extractSubjectLabel, extractHomeroomClass, makeLogin, getRoleLabel } from '../config.js';
+import { IND, ROLE, IMAP, SEC, SITE_CONFIG, getRanking, extractSubjectLabel, extractHomeroomClass, makeLogin, getRoleLabel } from '../config.js';
 import { api, isV4SecurityActive } from '../api.js';
 import { icon } from '../icons.js';
 import {
@@ -154,7 +154,7 @@ export function renderAdmin(el, ctx) {
 }
 
 async function renderArchiveYearTab(body, ctx) {
-  const defYear = '2026-2027';
+  const defYear = String(SITE_CONFIG.brand?.academicYear || '2026-2027').replace(/–/g, '-');
   body.innerHTML = `
     <div class="stack-v">
       <div class="card">
@@ -243,7 +243,6 @@ async function renderArchiveYearTab(body, ctx) {
       await api.archiveAcademicYear(label);
       toast(`${label} o‘quv yili arxivlandi va yangi o‘quv yili boshlandi!`, 'success');
       await ctx.refresh();
-      await loadList();
     } catch (err) {
       toast(err.message || 'Arxivlashda xatolik.', 'error');
     } finally {
@@ -458,6 +457,8 @@ function renderUsersListTab(body, ctx, presenceMap, nowMs, isDirector) {
         if (!u) return;
         const curCls = extractHomeroomClass(u.subject);
         const curFan = u.subject ? extractSubjectLabel(u.subject) : '';
+        const activeDirCount = users.filter(x => x.role === 'director' && x.active).length;
+        const lockDirRole = u.id === me.id || (u.role === 'director' && u.active && activeDirCount <= 1);
         openDetailDrawer({
           title: 'Foydalanuvchini tahrirlash',
           subtitle: `@${u.login}`,
@@ -470,18 +471,25 @@ function renderUsersListTab(body, ctx, presenceMap, nowMs, isDirector) {
               </div>
               <div class="field">
                 <label for="eu-role">Rol</label>
-                <select id="eu-role" class="input" ${u.id === me.id ? 'disabled' : ''}>
+                <select id="eu-role" class="input" ${lockDirRole ? 'disabled' : ''}>
                   ${Object.entries(ROLE).map(([r, l]) => `<option value="${r}" ${u.role === r ? 'selected' : ''} ${r === 'director' && !isDirector ? 'disabled' : ''}>${esc(l)}</option>`).join('')}
                 </select>
               </div>
               <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-                <input id="eu-ranked" type="checkbox" class="checkbox" ${u.ranked ? 'checked' : ''}>
+                <input id="eu-ranked" type="checkbox" class="checkbox" ${u.ranked && u.role === 'teacher' ? 'checked' : ''} ${u.role !== 'teacher' ? 'disabled' : ''}>
                 <span>Reyting jadvalida ishtirok etadi</span>
               </label>
             </div>
           `,
           footerHtml: `<button type="button" class="btn btn-secondary" id="eu-cancel">Bekor qilish</button><button type="button" class="btn btn-primary" id="eu-save">Saqlash</button>`,
           onMount: panel => {
+            const roleSel = panel.querySelector('#eu-role');
+            const rankedChk = panel.querySelector('#eu-ranked');
+            roleSel.onchange = () => {
+              const isT = roleSel.value === 'teacher';
+              rankedChk.disabled = !isT;
+              if (!isT) rankedChk.checked = false;
+            };
             panel.querySelector('#eu-cancel').onclick = () => closeModal(true);
             panel.querySelector('#eu-save').onclick = async () => {
               const name = panel.querySelector('#eu-name').value.trim();
@@ -782,9 +790,9 @@ function renderBulkImportTab(body, ctx, setLastCreds) {
    REPORT CENTER (Role-Scoped, Date Range, Formula-Safe CSV, A4 Print)
    ========================================================================== */
 export function renderReports(el, ctx) {
-  const { me, users, entries } = ctx;
+  const { me, users, entries, disciplineScores = [] } = ctx;
   const isStaff = ['director', 'owner', 'reviewer'].includes(me.role);
-  const ranking = getRanking(users, entries);
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
   const userMap = new Map(users.map(u => [u.id, u]));
   const subjects = Array.from(new Set(ranking.map(r => extractSubjectLabel(r.subject)))).sort();
 
@@ -1032,7 +1040,7 @@ export function renderSettings(el, ctx) {
           ${avatarHtml(me.name, 'lg', me.avatar_url)}
           <div>
             <div style="font-size:16px;font-weight:700">${esc(me.name)}</div>
-            <div style="font-size:13px;color:var(--text-muted)">${esc(me.subject || ROLE[me.role])}</div>
+            <div style="font-size:13px;color:var(--text-muted)">${esc(me.subject || getRoleLabel(me.role))}</div>
           </div>
         </div>
         <button type="button" class="btn btn-primary" id="set-go-prof">${icon('user', 15)} Profil sahifasini ochish</button>
@@ -1195,7 +1203,7 @@ export function renderSettings(el, ctx) {
         <div style="display:flex;justify-content:space-between;padding:11px 14px;border-radius:10px;background:var(--surface-soft)"><span style="color:var(--text-muted)">F.I.Sh.</span><b>${esc(me.name)}</b></div>
         <div style="display:flex;justify-content:space-between;padding:11px 14px;border-radius:10px;background:var(--surface-soft)"><span style="color:var(--text-muted)">Login</span><code>${esc(me.login)}</code></div>
         <div style="display:flex;justify-content:space-between;padding:11px 14px;border-radius:10px;background:var(--surface-soft)"><span style="color:var(--text-muted)">Fan / Lavozim</span><b>${esc(me.subject || '—')}</b></div>
-        <div style="display:flex;justify-content:space-between;padding:11px 14px;border-radius:10px;background:var(--surface-soft)"><span style="color:var(--text-muted)">Rol</span><b>${esc(ROLE[me.role] || me.role)}</b></div>
+        <div style="display:flex;justify-content:space-between;padding:11px 14px;border-radius:10px;background:var(--surface-soft)"><span style="color:var(--text-muted)">Rol</span><b>${esc(getRoleLabel(me.role))}</b></div>
       </div>
     </div>
   `;

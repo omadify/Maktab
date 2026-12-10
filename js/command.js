@@ -194,8 +194,8 @@ export function buildNotifications(ctx) {
 }
 
 export function openGlobalSearch(ctx) {
-  const { me, users, entries, announcements = { rows: [] }, navigate, openProfile, navPages = [] } = ctx;
-  const ranking = getRanking(users, entries);
+  const { me, users, entries, disciplineScores = [], announcements = { rows: [] }, navigate, openProfile, navPages = [] } = ctx;
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
   const canSeeStaffUsers = ['director', 'owner', 'it_admin', 'reviewer'].includes(me.role);
   const annRows = Array.isArray(announcements) ? announcements : (announcements?.rows || []);
   let selectedIdx = 0;

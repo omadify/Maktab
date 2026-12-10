@@ -48,9 +48,9 @@ const COVER_PRESETS = [
    TEACHERS DIRECTORY
    ========================================================================== */
 export function renderTeachersDirectory(el, ctx) {
-  const { users, entries } = ctx;
+  const { users, entries, disciplineScores = [] } = ctx;
   const userMap = new Map(users.map(u => [u.id, u]));
-  const ranking = getRanking(users, entries);
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
   const subjects = Array.from(new Set(ranking.map(r => extractSubjectLabel(r.subject)))).sort();
 
   el.innerHTML = `
@@ -107,7 +107,7 @@ export function renderTeachersDirectory(el, ctx) {
       zone.innerHTML = `
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>O‘rin</th><th>Pedagog</th><th>Fan / Sinf</th><th>A / B / C</th><th>Jami</th><th style="text-align:right">Amal</th></tr></thead>
+            <thead><tr><th>O‘rin</th><th>Pedagog</th><th>Fan / Sinf</th><th>A / B / C / D1</th><th>Jami</th><th style="text-align:right">Amal</th></tr></thead>
             <tbody>
               ${filtered.map(r => {
                 const u = userMap.get(r.id);
@@ -116,7 +116,7 @@ export function renderTeachersDirectory(el, ctx) {
                     <td><span class="rank-badge ${r.rank <= 3 ? `r${r.rank}` : 'rn'}">#${r.rank}</span></td>
                     <td><div style="display:flex;align-items:center;gap:10px">${avatarHtml(r.name, 'sm', u?.avatar_url)}<b>${esc(r.name)}</b></div></td>
                     <td style="color:var(--text-2)">${esc(r.subject)}</td>
-                    <td style="color:var(--text-muted)">${r.A} · ${r.B} · ${r.C}</td>
+                    <td style="color:var(--text-muted)">${r.A} · ${r.B} · ${r.C} · ${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</td>
                     <td><b style="color:var(--primary)">${r.T} ball</b></td>
                     <td style="text-align:right"><button type="button" class="btn btn-secondary btn-sm" data-dir-prof="${r.id}">Profil</button></td>
                   </tr>
@@ -146,13 +146,13 @@ export function renderTeachersDirectory(el, ctx) {
                   </div>
                 </div>
                 <div class="progress-stack">
-                  <i class="seg-a" style="width:${(r.A / (r.T || 1)) * 100}%"></i>
-                  <i class="seg-b" style="width:${(r.B / (r.T || 1)) * 100}%"></i>
-                  <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
+                  <i class="seg-a" style="width:${Math.min(100, (r.A / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
+                  <i class="seg-b" style="width:${Math.min(100, (r.B / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
+                  <i class="seg-c" style="width:${Math.min(100, (r.C / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
                 </div>
                 <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted)">
-                  <span>A:${r.A} · B:${r.B} · C:${r.C}</span>
-                  <span>${r.approvedCount} ta yutuq</span>
+                  <span>A:${r.A} · B:${r.B} · C:${r.C} · D1:${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</span>
+                  <span>${r.approvedCount} ta natija</span>
                 </div>
               </div>
             `;
@@ -183,7 +183,7 @@ export function renderTeachersDirectory(el, ctx) {
    TELEGRAM-INSPIRED PROFILE PAGE
    ========================================================================== */
 export function renderProfile(el, ctx) {
-  const { me, users, entries } = ctx;
+  const { me, users, entries, disciplineScores = [] } = ctx;
   const targetUid = ctx.params?.uid || me.id;
   if (lastProfileUid !== targetUid) {
     profileTab = 'overview';
@@ -200,9 +200,11 @@ export function renderProfile(el, ctx) {
   const allUserEntries = isTeacherAccount ? entries.filter(e => e.uid === user.id) : [];
   const visibleEntries = canViewPrivate ? allUserEntries : allUserEntries.filter(e => e.status === 'approved');
   const approvedEntries = allUserEntries.filter(e => e.status === 'approved');
-  const k = calcScores(allUserEntries);
-  const ranking = getRanking(users, entries);
+  const userDisc = isTeacherAccount ? disciplineScores.filter(d => d.uid === user.id) : [];
+  const k = calcScores(allUserEntries, userDisc);
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
   const rank = isTeacherAccount ? ranking.find(r => r.id === user.id) : null;
+  const abcDenom = Math.max(1, k.A + k.B + k.C);
 
   const coverStyle = user.cover_style || 'ocean-glass';
   const safeCoverUrl = coverStyle === 'custom' ? safeUrl(user.cover_url) : '';
@@ -286,18 +288,18 @@ export function renderProfile(el, ctx) {
                 </span>
               </div>
               <div class="progress-stack" style="margin-top:9px">
-                <i class="seg-a" style="width:${(k.A / (k.T || 1)) * 100}%"></i>
-                <i class="seg-b" style="width:${(k.B / (k.T || 1)) * 100}%"></i>
-                <i class="seg-c" style="width:${(k.C / (k.T || 1)) * 100}%"></i>
+                <i class="seg-a" style="width:${Math.min(100, (k.A / abcDenom) * 100)}%"></i>
+                <i class="seg-b" style="width:${Math.min(100, (k.B / abcDenom) * 100)}%"></i>
+                <i class="seg-c" style="width:${Math.min(100, (k.C / abcDenom) * 100)}%"></i>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:6px">
-                <span>A: <b>${k.A}</b></span><span>B: <b>${k.B}</b></span><span>C: <b>${k.C}</b></span>
+                <span>A: <b>${k.A}</b></span><span>B: <b>${k.B}</b></span><span>C: <b>${k.C}</b></span><span>D1: <b>${k.D > 0 ? `+${k.D}` : k.D}</b></span>
               </div>
             </div>
           ` : `
             <div class="profile-score-box">
               <div style="font-size:12px;color:var(--text-muted);font-weight:600">Maqom</div>
-              <div style="font-size:15px;font-weight:700;color:var(--text);margin-top:4px">${esc(ROLE[user.role] || user.role)}</div>
+              <div style="font-size:15px;font-weight:700;color:var(--text);margin-top:4px">${esc(getRoleLabel(user.role))}</div>
               <div style="font-size:12px;color:var(--text-muted);margin-top:4px">Reytingda qatnashmaydi</div>
             </div>
           `}
@@ -346,7 +348,7 @@ export function renderProfile(el, ctx) {
   }
   else if (profileTab === 'achievements') renderProfileAchievements(body, ctx, visibleEntries, canViewPrivate, isOwn);
   else if (profileTab === 'stats') renderProfileStats(body, k, approvedEntries);
-  else if (profileTab === 'portfolio') body.innerHTML = buildPortfolioSheetHtml(user, approvedEntries, k, rank);
+  else if (profileTab === 'portfolio') body.innerHTML = buildPortfolioSheetHtml(user, approvedEntries, k, rank, users);
   else if (profileTab === 'documents') renderProfileDocuments(body, visibleEntries, canViewPrivate);
   else if (profileTab === 'activity') renderProfileActivity(body, ctx);
   else if (profileTab === 'settings') renderProfileSettingsShortcut(body, user, ctx, () => renderProfile(el, ctx));
@@ -380,7 +382,7 @@ function renderStaffOverview(body, user) {
 function openAvatarLightbox(user, isOwn, onEdit) {
   openModal({
     title: user.name,
-    subtitle: user.subject || ROLE[user.role],
+    subtitle: user.subject || getRoleLabel(user.role),
     bodyHtml: `
       <div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:12px 0">
         ${user.avatar_url
@@ -601,7 +603,7 @@ function openEditProfileSheet(user, ctx, onSaved, focusTab = 'info') {
         <div style="padding:12px;border-radius:12px;border:1px solid var(--border);font-size:12.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px">
           <div><b>Rasmiy F.I.Sh.:</b> ${esc(user.name)}</div>
           <div><b>Fan / Lavozim:</b> ${esc(user.subject || '—')}</div>
-          <div><b>Rol:</b> ${esc(ROLE[user.role] || user.role)}</div>
+          <div><b>Rol:</b> ${esc(getRoleLabel(user.role))}</div>
         </div>
       </div>
     `,
@@ -687,23 +689,24 @@ function openEditProfileSheet(user, ctx, onSaved, focusTab = 'info') {
 }
 
 function renderProfileOverview(body, k, approvedEntries, canViewPrivate, user) {
+  const abcDenom = Math.max(1, k.A + k.B + k.C);
   body.innerHTML = `
     <div class="stack-v">
       <div class="grid-3">
         <div class="card card-compact">
           <div style="font-size:12px;color:var(--text-muted)">A bo‘lim — ${SEC.A[0]}</div>
           <div style="font-size:26px;font-weight:700;margin:5px 0">${k.A} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
-          <div class="progress-single"><i style="width:${(k.A / (k.T || 1)) * 100}%;background:var(--sec-a)"></i></div>
+          <div class="progress-single"><i style="width:${Math.min(100, (k.A / abcDenom) * 100)}%;background:var(--sec-a)"></i></div>
         </div>
         <div class="card card-compact">
           <div style="font-size:12px;color:var(--text-muted)">B bo‘lim — ${SEC.B[0]}</div>
           <div style="font-size:26px;font-weight:700;margin:5px 0">${k.B} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
-          <div class="progress-single"><i style="width:${(k.B / (k.T || 1)) * 100}%;background:var(--sec-b)"></i></div>
+          <div class="progress-single"><i style="width:${Math.min(100, (k.B / abcDenom) * 100)}%;background:var(--sec-b)"></i></div>
         </div>
         <div class="card card-compact">
           <div style="font-size:12px;color:var(--text-muted)">C bo‘lim — ${SEC.C[0]}</div>
           <div style="font-size:26px;font-weight:700;margin:5px 0">${k.C} <small style="font-size:13px;color:var(--text-muted)">ball</small></div>
-          <div class="progress-single"><i style="width:${(k.C / (k.T || 1)) * 100}%;background:var(--sec-c)"></i></div>
+          <div class="progress-single"><i style="width:${Math.min(100, (k.C / abcDenom) * 100)}%;background:var(--sec-c)"></i></div>
         </div>
       </div>
 
@@ -806,10 +809,11 @@ function renderProfileStats(body, k, approvedEntries) {
             <p class="card-subtitle">Tasdiqlangan ${approvedEntries.length} ta yutuq asosida hisoblangan real ballar</p>
           </div>
         </div>
-        <div style="display:flex;gap:18px;font-size:13px">
-          <div><span style="color:var(--text-muted)">A bo‘lim:</span> <b>${k.A}/50</b></div>
-          <div><span style="color:var(--text-muted)">B bo‘lim:</span> <b>${k.B}/30</b></div>
-          <div><span style="color:var(--text-muted)">C bo‘lim:</span> <b>${k.C}/50</b></div>
+        <div style="display:flex;gap:18px;font-size:13px;flex-wrap:wrap">
+          <div><span style="color:var(--text-muted)">A bo‘lim:</span> <b>${k.A} ball</b></div>
+          <div><span style="color:var(--text-muted)">B bo‘lim:</span> <b>${k.B} ball</b></div>
+          <div><span style="color:var(--text-muted)">C bo‘lim:</span> <b>${k.C} ball</b></div>
+          <div><span style="color:var(--text-muted)">D1 bo‘lim:</span> <b>${k.D > 0 ? `+${k.D}` : k.D} ball</b></div>
         </div>
       </div>
 
@@ -979,11 +983,12 @@ function renderProfileSettingsShortcut(body, user, ctx, onSaved) {
   $('#ps-open-pw', body).onclick = () => ctx.openPasswordModal();
 }
 
-function buildPortfolioSheetHtml(user, approvedEntries, k, rank) {
+function buildPortfolioSheetHtml(user, approvedEntries, k, rank, users = []) {
+  const dirName = (users || []).find(u => u.role === 'director' && u.active)?.name || 'Maktab direktori';
   return `
     <div class="portfolio-sheet">
       <div style="text-align:center;border-bottom:2px solid #101827;padding-bottom:14px;margin-bottom:20px">
-        <h1 style="font-size:20px;margin-bottom:4px">Norin tuman ixtisoslashtirilgan maktabi</h1>
+        <h1 style="font-size:20px;margin-bottom:4px">${esc(SITE_CONFIG.brand?.schoolName || 'Norin tuman ixtisoslashtirilgan maktabi')}</h1>
         <p style="margin:0;font-size:13px;color:#506077">Pedagogik faoliyat natijalari va reyting portfoliosi (26-AF buyruq asosida)</p>
       </div>
 
@@ -1005,15 +1010,16 @@ function buildPortfolioSheetHtml(user, approvedEntries, k, rank) {
           <tr><td><b>A bo‘lim:</b> ${SEC.A[0]}</td><td><b>${k.A}</b></td></tr>
           <tr><td><b>B bo‘lim:</b> ${SEC.B[0]}</td><td><b>${k.B}</b></td></tr>
           <tr><td><b>C bo‘lim:</b> ${SEC.C[0]}</td><td><b>${k.C}</b></td></tr>
+          <tr><td><b>D1 bo‘lim:</b> Ijro intizomi (±)</td><td><b>${k.D > 0 ? `+${k.D}` : k.D}</b></td></tr>
           <tr style="background:#F5F7FB;font-weight:700"><td>JAMI REYTING BALI</td><td style="color:#3267DB">${k.T}</td></tr>
         </tbody>
       </table>
 
-      <h3 style="font-size:14.5px;margin-bottom:10px">Tasdiqlangan yutuqlar ro‘yxati</h3>
+      <h3 style="font-size:14.5px;margin-bottom:10px">Tasdiqlangan natijalar ro‘yxati</h3>
       ${approvedEntries.length === 0
-        ? '<p style="color:#748297;font-size:13px">Tasdiqlangan yutuqlar mavjud emas.</p>'
+        ? '<p style="color:#748297;font-size:13px">Tasdiqlangan natijalar mavjud emas.</p>'
         : `<table>
-            <thead><tr><th>Sana</th><th>Mezon</th><th>Yutuq tavsifi</th><th>Ball</th></tr></thead>
+            <thead><tr><th>Sana</th><th>Mezon</th><th>Natija tavsifi</th><th>Ball</th></tr></thead>
             <tbody>
               ${approvedEntries.map(e => `
                 <tr>
@@ -1028,19 +1034,20 @@ function buildPortfolioSheetHtml(user, approvedEntries, k, rank) {
 
       <div style="margin-top:36px;display:flex;justify-content:space-between;gap:20px;border-top:1px dashed #94A3B8;padding-top:14px;font-size:13px">
         <div>Pedagog imzosi: _______________________</div>
-        <div>Maktab direktori: Alisher Xolmatov (Imzo): _______________________</div>
+        <div>Maktab direktori: ${esc(dirName)} (Imzo): _______________________</div>
       </div>
     </div>
   `;
 }
 
 export function renderPortfolioPrint(el, ctx) {
-  const { me, users, entries } = ctx;
+  const { me, users, entries, disciplineScores = [] } = ctx;
   const uid = ctx.params?.uid || me.id;
   const user = users.find(u => u.id === uid) || me;
   const approvedEntries = entries.filter(e => e.uid === user.id && e.status === 'approved');
-  const k = calcScores(approvedEntries);
-  const ranking = getRanking(users, entries);
+  const userDisc = disciplineScores.filter(d => d.uid === user.id);
+  const k = calcScores(approvedEntries, userDisc);
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
   const rank = ranking.find(r => r.id === user.id);
 
   el.innerHTML = `
@@ -1048,7 +1055,7 @@ export function renderPortfolioPrint(el, ctx) {
       <button type="button" class="btn btn-secondary" id="pp-back-btn">${icon('chevron-left', 15)} Profilga qaytish</button>
       <button type="button" class="btn btn-primary" id="pp-print-btn">${icon('printer', 15)} A4 formatda chop etish (PDF saqlash)</button>
     </div>
-    ${buildPortfolioSheetHtml(user, approvedEntries, k, rank)}
+    ${buildPortfolioSheetHtml(user, approvedEntries, k, rank, users)}
   `;
 
   $('#pp-back-btn').onclick = () => ctx.openProfile(user.id);

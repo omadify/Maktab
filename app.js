@@ -1,5 +1,5 @@
 // Application Orchestrator V10: Aether Institutional, Public Homepage, E'lonlar, Liquid Shell & RBAC Router
-import { ROLE, IMAP, SITE_CONFIG, applyScoringConfig, applySiteConfig, getRoleLabel } from './js/config.js';
+import { ROLE, IMAP, DISCIPLINE_RULES, SITE_CONFIG, applyScoringConfig, applySiteConfig, getRoleLabel } from './js/config.js';
 import { api, saveSession, loadSession, isV4SecurityActive } from './js/api.js';
 import { isDemoMode } from './js/demo.js';
 import { icon } from './js/icons.js';
@@ -297,13 +297,19 @@ function computeStateFingerprint() {
   const aSum = (STATE.appeals?.rows || []).map(a => `${a.id}:${a.status}:${a.updated_at || ''}`).join('|');
   const anSum = (STATE.announcements?.rows || []).map(a => `${a.id}:${a.updated_at || ''}`).join('|');
   const dSum = (STATE.disciplineScores || []).map(d => `${d.id}:${d.pts}`).join('|');
-  return `${eSum}#${uSum}#${nSum}#${aSum}#${anSum}#${dSum}#${JSON.stringify(SITE_CONFIG?.brand || {})}`;
+  const gSum = (STATE.devGoals?.rows || []).map(g => `${g.id}:${g.status}:${g.updated_at || ''}`).join('|');
+  const mSum = String((STATE.monitoring?.activities || []).length);
+  const sSum = JSON.stringify({
+    ind: Object.keys(IMAP).map(k => [k, IMAP[k].types]),
+    disc: DISCIPLINE_RULES.map(d => [d.id, d.name, d.max, d.active])
+  });
+  const meSum = ME ? `${ME.id}:${ME.role}:${ME.name}:${ME.must_change}` : '';
+  return `${eSum}#${uSum}#${nSum}#${aSum}#${anSum}#${dSum}#${gSum}#${mSum}#${sSum}#${meSum}#${JSON.stringify(SITE_CONFIG || {})}`;
 }
 
 function isUserEditingOrModalOpen() {
-  if (DIRTY_FORM && CUR_ROUTE === 'add_entry') return true;
   if (CUR_ROUTE === 'owner_studio' || CUR_ROUTE === 'add_entry') return true;
-  if (document.querySelector('.modal-backdrop, .drawer-backdrop.open, .sheet-backdrop, .modal-card')) return true;
+  if (document.querySelector('.modal-backdrop, .drawer-right-backdrop, .app-shell.mobile-drawer-open, .sheet-backdrop, .modal-card')) return true;
   const ae = document.activeElement;
   if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return true;
   return false;
@@ -333,25 +339,26 @@ function startHeartbeat() {
   stopHeartbeat();
   if (!ME) return;
   AUTO_SYNC_TIMER = setInterval(() => { runBackgroundAutoSync(18000); }, 20000);
-  if (ME.role === 'owner' || !isV4SecurityActive()) return;
   const beat = () => {
     if (!ME || document.visibilityState !== 'visible') return;
     const now = Date.now();
+    if (SESSION_EXPIRES_AT) {
+      const remMs = new Date(SESSION_EXPIRES_AT).getTime() - now;
+      if (remMs <= 0) {
+        toast('Sessiya muddati tugadi. Qayta kiring.', 'warning');
+        handleLogout();
+        return;
+      }
+      if (!EXPIRY_WARNED && remMs <= 10 * 60 * 1000) {
+        EXPIRY_WARNED = true;
+        toast('Sessiya muddati 10 daqiqadan kam qoldi. Muhim o‘zgarishlarni saqlang.', 'warning', 7000);
+      }
+    }
+    if (ME.role === 'owner' || !isV4SecurityActive()) return;
     const lastBeat = Number(localStorage.getItem('reyting_last_beat') || 0);
     if (now - lastBeat < 40000) return;
     localStorage.setItem('reyting_last_beat', String(now));
     api.heartbeatPresence();
-
-    if (SESSION_EXPIRES_AT && !EXPIRY_WARNED) {
-      const remMs = new Date(SESSION_EXPIRES_AT).getTime() - now;
-      if (remMs > 0 && remMs <= 10 * 60 * 1000) {
-        EXPIRY_WARNED = true;
-        toast('Sessiya muddati 10 daqiqadan kam qoldi. Muhim o‘zgarishlarni saqlang.', 'warning', 7000);
-      } else if (remMs <= 0) {
-        toast('Sessiya muddati tugadi. Qayta kiring.', 'warning');
-        handleLogout();
-      }
-    }
   };
   HEARTBEAT_TIMER = setInterval(beat, 50000);
 }
@@ -398,6 +405,7 @@ async function handleLogout() {
   STATE.devGoals = { available: null, rows: [] };
   STATE.announcements = { available: null, rows: [] };
   STATE.serverNotifications = [];
+  LAST_SYNC_FP = '';
   resetAllModules();
   render();
 }
@@ -441,11 +449,12 @@ async function syncData(showToastOnError = false) {
       if (['teacher', 'reviewer', 'director', 'owner', 'it_admin'].includes(ME.role)) {
         tasks.push(api.fetchAppeals().then(ap => { STATE.appeals = ap; }).catch(() => {}));
       }
-      if (['teacher', 'reviewer', 'director', 'owner'].includes(ME.role)) {
+      if (getAllowedRoutes(ME.role).includes('dev_plan')) {
         tasks.push(api.fetchDevGoals().then(dg => { STATE.devGoals = dg; }).catch(() => {}));
       }
     }
     if (tasks.length) await Promise.all(tasks);
+    LAST_SYNC_FP = computeStateFingerprint();
     startHeartbeat();
   } catch (err) {
     const msg = err.message || 'Ma’lumotlarni yuklashda xatolik yuz berdi.';
@@ -559,7 +568,8 @@ function getContext() {
 function renderBreadcrumb() {
   const parts = [{ label: 'Platforma', route: 'dashboard' }];
   if (CUR_ROUTE === 'profile') {
-    const targetUser = STATE.users.find(u => u.id === (ROUTE_PARAMS.uid || ME.id));
+    const tid = ROUTE_PARAMS.uid || ME.id;
+    const targetUser = STATE.users.find(u => u.id === tid) || (tid === ME.id ? ME : null);
     parts.push(['director', 'owner', 'reviewer', 'it_admin'].includes(ME.role) ? { label: 'Pedagoglar', route: 'teachers' } : { label: 'Reyting jadvali', route: 'ranking' });
     parts.push({ label: targetUser ? targetUser.name : 'Profil' });
   } else if (CUR_ROUTE === 'portfolio_print') {
@@ -1074,23 +1084,40 @@ window.addEventListener('focus', () => {
   if (ME) runBackgroundAutoSync(10000);
 });
 window.addEventListener('storage', e => {
-  if (e.key !== 'maktab_session_v4') return;
-  const sess = loadSession();
-  if (!sess?.user) {
+  if (e.key !== 'maktab_session_v4' || isDemoMode()) return;
+  if (!e.newValue) {
     if (ME) {
       stopHeartbeat();
+      try { sessionStorage.removeItem('maktab_session_v4'); sessionStorage.removeItem('maktab_user'); } catch {}
       ME = null;
       SESSION_EXPIRES_AT = null;
+      LAST_CREDS = [];
+      LAST_SYNC_FP = '';
       PUBLIC_VIEW = 'home';
+      resetAllModules();
       render();
     }
-  } else if (!ME || ME.id !== sess.user.id) {
-    ME = sess.user;
-    SESSION_EXPIRES_AT = sess.expiresAt;
-    CUR_ROUTE = 'dashboard';
-    render();
-    syncData(false).then(() => render());
+    return;
   }
+  try {
+    const parsed = JSON.parse(e.newValue);
+    if (!parsed?.user || !parsed?.token) return;
+    if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) return;
+    if (!ME || ME.id !== parsed.user.id) {
+      ME = parsed.user;
+      SESSION_EXPIRES_AT = parsed.expiresAt || null;
+      CUR_ROUTE = 'dashboard';
+      LAST_CREDS = [];
+      LAST_SYNC_FP = '';
+      resetAllModules();
+      render();
+      syncData(false).then(() => render());
+    } else if (JSON.stringify(ME) !== JSON.stringify(parsed.user)) {
+      ME = parsed.user;
+      SESSION_EXPIRES_AT = parsed.expiresAt || SESSION_EXPIRES_AT;
+      render();
+    }
+  } catch {}
 });
 initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } });
 
@@ -1152,16 +1179,30 @@ initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } })
   // Check for newer Android APK release once per session when running inside Capacitor APK
   if (window.Capacitor?.isNativePlatform?.() && !sessionStorage.getItem('norin_apk_upd_checked')) {
     sessionStorage.setItem('norin_apk_upd_checked', '1');
+    const BUNDLED_APP_VER = '2.1.0';
+    const isNewerVer = (latest, cur) => {
+      const a = String(latest || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const b = String(cur || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if ((a[i] || 0) > (b[i] || 0)) return true;
+        if ((a[i] || 0) < (b[i] || 0)) return false;
+      }
+      return false;
+    };
     fetch('https://api.github.com/repos/omadify/Maktab/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
       .then(r => (r.ok ? r.json() : null))
-      .then(rel => {
+      .then(async rel => {
         const apk = (rel?.assets || []).find(a => /\.apk$/i.test(a.name));
         const tag = rel?.tag_name || '';
-        const seenTag = localStorage.getItem('norin_apk_seen_tag');
-        if (apk?.browser_download_url && tag && seenTag && seenTag !== tag) {
-          toast(`Yangi Android ilova versiyasi (${tag}) mavjud!`, 'info', 8000);
+        if (apk?.browser_download_url && isNewerVer(tag, BUNDLED_APP_VER)) {
+          const ok = await confirmDialog({
+            title: `Yangi Android ilova (${tag})`,
+            message: 'Norin IM ilovasining yangi versiyasi chiqdi. Yangi APK faylini yuklab olishni xohlaysizmi?',
+            confirmText: 'Yuklab olish',
+            cancelText: 'Keyinroq'
+          });
+          if (ok) window.open(apk.browser_download_url, '_blank', 'noopener');
         }
-        if (tag) localStorage.setItem('norin_apk_seen_tag', tag);
       })
       .catch(() => {});
   }

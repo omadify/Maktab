@@ -269,7 +269,7 @@ export function segmentedScoreRingSvg({ a = 0, b = 0, c = 0, total = 0, max = 13
       </svg>
       <div class="score-ring-center">
         <span class="score-ring-val" data-count="${total}" style="font-size:30px">${total}</span>
-        <span class="score-ring-sub">/ ${max} ball</span>
+        <span class="score-ring-sub">${max ? `/ ${max} ball` : 'jami ball'}</span>
       </div>
     </div>
   `;

@@ -1,4 +1,5 @@
 // E'lonlar (Internal & Public Announcements) + Director Publication & Homepage Editor V10
+import { SITE_CONFIG, applySiteConfig } from '../config.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import {
@@ -288,11 +289,16 @@ function openAnnouncementEditor(existing, ctx) {
       <button type="button" class="btn btn-primary" id="af-publish">${icon('send', 14)} Chop etish</button>
     `,
     onMount: panel => {
+      let saving = false;
       const save = async status => {
+        if (saving) return;
         const title = panel.querySelector('#af-title').value.trim();
         const body = panel.querySelector('#af-body').value.trim();
         if (title.length < 3) return toast('Sarlavha kamida 3 ta belgidan iborat bo‘lishi kerak.', 'warning');
         const expDate = panel.querySelector('#af-exp').value;
+        saving = true;
+        const btns = [panel.querySelector('#af-draft'), panel.querySelector('#af-publish'), panel.querySelector('#af-arch')].filter(Boolean);
+        btns.forEach(b => { b.disabled = true; });
         try {
           await api.upsertAnnouncement({
             id: existing?.id || null,
@@ -309,6 +315,9 @@ function openAnnouncementEditor(existing, ctx) {
           await ctx.refresh();
         } catch (err) {
           toast(err.message, 'error');
+          btns.forEach(b => { b.disabled = false; });
+        } finally {
+          saving = false;
         }
       };
       panel.querySelector('#af-draft').onclick = () => save('draft');
@@ -367,16 +376,25 @@ async function openPublicHomepageEditor(ctx) {
     onMount: panel => {
       panel.querySelector('#hc-cancel').onclick = () => closeModal(true);
       panel.querySelector('#hc-save').onclick = async () => {
+        const payload = {
+          school_name: panel.querySelector('#hc-name').value.trim(),
+          tagline: panel.querySelector('#hc-tag').value.trim(),
+          intro: panel.querySelector('#hc-intro').value.trim(),
+          address: panel.querySelector('#hc-addr').value.trim(),
+          phone: panel.querySelector('#hc-phone').value.trim(),
+          email: panel.querySelector('#hc-email').value.trim(),
+          leadership_note: panel.querySelector('#hc-lead').value.trim()
+        };
         try {
-          await api.updatePublicHomepageConfig({
-            school_name: panel.querySelector('#hc-name').value.trim(),
-            tagline: panel.querySelector('#hc-tag').value.trim(),
-            intro: panel.querySelector('#hc-intro').value.trim(),
-            address: panel.querySelector('#hc-addr').value.trim(),
-            phone: panel.querySelector('#hc-phone').value.trim(),
-            email: panel.querySelector('#hc-email').value.trim(),
-            leadership_note: panel.querySelector('#hc-lead').value.trim()
-          });
+          await api.updatePublicHomepageConfig(payload);
+          const mergedSite = {
+            ...SITE_CONFIG,
+            brand: { ...(SITE_CONFIG.brand || {}), schoolName: payload.school_name || SITE_CONFIG.brand?.schoolName },
+            hero: { ...(SITE_CONFIG.hero || {}), tagline: payload.tagline, lead: payload.intro },
+            contact: { ...(SITE_CONFIG.contact || {}), address: payload.address, phone: payload.phone, email: payload.email, leadershipNote: payload.leadership_note }
+          };
+          await api.saveSiteConfig(mergedSite).catch(() => {});
+          applySiteConfig(mergedSite);
           toast('Bosh sahifa ma’lumotlari yangilandi.', 'success');
           closeModal(true);
         } catch (err) {

@@ -77,7 +77,7 @@ export function renderAddEntry(el, ctx) {
               <select id="ai" class="input" required>
                 <option value="">— Mezonni tanlang —</option>
                 ${['A', 'B', 'C'].map(secKey => `
-                  <optgroup label="${secKey}-bo‘lim: ${esc(SEC[secKey][0])} (maks ${SEC[secKey][1]} ball)">
+                  <optgroup label="${secKey}-bo‘lim: ${esc(SEC[secKey][0])}">
                     ${IND.filter(i => i.sec === secKey && isIndicatorAllowedForUser(i.id, ctx.me)).map(i => `
                       <option value="${i.id}" ${String(draftForm.ind) === String(i.id) ? 'selected' : ''}>${i.id}. ${esc(i.name)} (${(i.types || []).length} ta daraja)</option>
                     `).join('')}
@@ -428,8 +428,8 @@ export function renderAddEntry(el, ctx) {
       if (adtInp) adtInp.required = false;
       clsWrap.style.display = 'flex';
       termWrap.style.display = 'grid';
-      if (draftForm.selectedClasses.length > 0 && aqInp) {
-        aqInp.value = draftForm.selectedClasses.length;
+      if (aqInp) {
+        aqInp.value = Math.max(1, draftForm.selectedClasses.length);
       }
       renderInd18Classes();
     } else {
@@ -698,8 +698,8 @@ export function renderReviews(el, ctx) {
             <textarea id="rev-inline-note" class="input" rows="2" placeholder="Izoh yoki rad etish sababini yozing…">${esc(sel.note || '')}</textarea>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            ${sel.status !== 'approved' ? `<button type="button" class="btn btn-success" id="rev-do-approve" style="flex:1">${icon('check', 15)} Tasdiqlash</button>` : ''}
-            ${sel.status !== 'rejected' ? `<button type="button" class="btn btn-danger" id="rev-do-reject" style="flex:1">${icon('x', 15)} Rad etish</button>` : ''}
+            ${sel.status === 'pending' ? `<button type="button" class="btn btn-success" id="rev-do-approve" style="flex:1">${icon('check', 15)} Tasdiqlash</button>` : ''}
+            ${sel.status === 'pending' ? `<button type="button" class="btn btn-danger" id="rev-do-reject" style="flex:1">${icon('x', 15)} Rad etish</button>` : ''}
             ${isDirector && sel.status !== 'pending' ? `<button type="button" class="btn btn-secondary" id="rev-do-revert" style="flex:1">${icon('undo-2', 15)} Qayta tekshiruvga</button>` : ''}
           </div>
         `}

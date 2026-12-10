@@ -39,6 +39,9 @@ async function checkForDesktopUpdate(win) {
   } catch {}
 }
 
+const LIVE_ORIGIN = new URL(LIVE_URL).origin;
+const OFFLINE_HTML = `<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>Norin IM — Oflayn</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f8fafc;padding:24px}.card{max-width:420px;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:28px;text-align:center}h2{margin:0 0 10px;font-size:20px}p{margin:0 0 20px;color:#94a3b8;font-size:14px;line-height:1.5}button{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer}button:hover{background:#1d4ed8}</style></head><body><div class="card"><h2>Internet aloqasi yo‘q</h2><p>Norin IM platformasiga ulanib bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.</p><button onclick="location.href='${LIVE_URL}'">Qayta urinish</button></div></body></html>`;
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
@@ -54,12 +57,9 @@ function createWindow() {
     }
   });
 
-  let fellBackToLocal = false;
-  win.webContents.on('did-fail-load', () => {
-    if (!fellBackToLocal) {
-      fellBackToLocal = true;
-      win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
-    }
+  win.webContents.on('did-fail-load', (_event, errorCode, _desc, _url, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3) return;
+    win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(OFFLINE_HTML));
   });
 
   win.loadURL(LIVE_URL);
@@ -76,11 +76,13 @@ function createWindow() {
   });
 
   win.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith('file://') && !url.startsWith(LIVE_URL)) {
-      event.preventDefault();
-      if (url.startsWith('https://') || url.startsWith('http://')) {
-        shell.openExternal(url);
-      }
+    if (url.startsWith('data:text/html')) return;
+    try {
+      if (new URL(url).origin === LIVE_ORIGIN) return;
+    } catch {}
+    event.preventDefault();
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      shell.openExternal(url);
     }
   });
 }

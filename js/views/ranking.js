@@ -106,7 +106,7 @@ export function renderRanking(el, ctx) {
             <div class="podium-card rank-${r.rank} glass-interactive stagger-item" data-open-prof="${r.id}">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
                 <span class="rank-badge r${r.rank}">#${r.rank}-o‘rin</span>
-                <span class="badge badge-neutral">${r.approvedCount} ta yutuq</span>
+                <span class="badge badge-neutral">${r.approvedCount} ta natija</span>
               </div>
               <div style="display:flex;align-items:center;gap:12px">
                 ${avatarHtml(r.name, 'lg', u?.avatar_url)}
@@ -118,12 +118,12 @@ export function renderRanking(el, ctx) {
               <div>
                 <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px">
                   <span style="font-size:25px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums">${r.T} <small style="font-size:12.5px;font-weight:500;color:var(--text-muted)">ball</small></span>
-                  <span style="font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums">A:${r.A} · B:${r.B} · C:${r.C}</span>
+                  <span style="font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums">A:${r.A} · B:${r.B} · C:${r.C} · D1:${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</span>
                 </div>
                 <div class="progress-stack">
-                  <i class="seg-a" style="width:${(r.A / (r.T || 1)) * 100}%"></i>
-                  <i class="seg-b" style="width:${(r.B / (r.T || 1)) * 100}%"></i>
-                  <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
+                  <i class="seg-a" style="width:${Math.min(100, (r.A / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
+                  <i class="seg-b" style="width:${Math.min(100, (r.B / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
+                  <i class="seg-c" style="width:${Math.min(100, (r.C / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
                 </div>
               </div>
             </div>
@@ -155,9 +155,10 @@ export function renderRanking(el, ctx) {
           </div>
 
           <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-muted)">
-            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:3px;background:var(--sec-a);display:inline-block"></i>A (50)</span>
-            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:3px;background:var(--sec-b);display:inline-block"></i>B (30)</span>
-            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:3px;background:var(--sec-c);display:inline-block"></i>C (50)</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:3px;background:var(--sec-a);display:inline-block"></i>A · Salohiyat</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:3px;background:var(--sec-b);display:inline-block"></i>B · O‘quvchilar</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:3px;background:var(--sec-c);display:inline-block"></i>C · Faollik</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:3px;background:var(--primary);display:inline-block"></i>D1 (±)</span>
           </div>
         </div>
 
@@ -260,9 +261,9 @@ export function renderRanking(el, ctx) {
                   <td><span style="font-size:15.5px;font-weight:700;color:var(--primary)">${r.T}</span> <span style="font-size:11.5px;color:var(--text-muted)">ball</span></td>
                   <td>
                     <div class="progress-stack">
-                      <i class="seg-a" style="width:${(r.A / (r.T || 1)) * 100}%"></i>
-                      <i class="seg-b" style="width:${(r.B / (r.T || 1)) * 100}%"></i>
-                      <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
+                      <i class="seg-a" style="width:${Math.min(100, (r.A / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
+                      <i class="seg-b" style="width:${Math.min(100, (r.B / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
+                      <i class="seg-c" style="width:${Math.min(100, (r.C / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
                     </div>
                   </td>
                   <td>${r.A}</td>
@@ -303,9 +304,9 @@ export function renderRanking(el, ctx) {
                 </div>
               </div>
               <div class="progress-stack" style="margin-bottom:8px">
-                <i class="seg-a" style="width:${(r.A / (r.T || 1)) * 100}%"></i>
-                <i class="seg-b" style="width:${(r.B / (r.T || 1)) * 100}%"></i>
-                <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
+                <i class="seg-a" style="width:${Math.min(100, (r.A / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
+                <i class="seg-b" style="width:${Math.min(100, (r.B / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
+                <i class="seg-c" style="width:${Math.min(100, (r.C / Math.max(1, r.A + r.B + r.C)) * 100)}%"></i>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:10px">
                 <span>A: <b>${r.A}</b></span><span>B: <b>${r.B}</b></span><span>C: <b>${r.C}</b></span><span>D1: <b>${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</b></span><span>Natija: <b>${r.approvedCount}</b></span>

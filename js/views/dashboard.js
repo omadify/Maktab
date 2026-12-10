@@ -87,9 +87,9 @@ export function renderDashboard(el, ctx) {
    1. DIRECTOR EXECUTIVE COMMAND CENTER
    ========================================================================== */
 function renderDirectorDashboard(el, ctx) {
-  const { me, users, entries, monitoring, appeals, lastSync } = ctx;
+  const { me, users, entries, disciplineScores = [], monitoring, appeals, lastSync } = ctx;
   const userMap = new Map(users.map(u => [u.id, u]));
-  const ranking = getRanking(users, entries);
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
   const avgScore = ranking.length ? Math.round((ranking.reduce((s, r) => s + r.T, 0) / ranking.length) * 10) / 10 : 0;
   const pendingEntries = entries.filter(e => e.status === 'pending');
   const approvedCount = entries.filter(e => e.status === 'approved').length;
@@ -251,7 +251,7 @@ function renderDirectorDashboard(el, ctx) {
                       </div>
                       <div style="text-align:right;flex-shrink:0">
                         <div style="font-size:14.5px;font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums">${r.T} ball</div>
-                        <div style="font-size:11px;color:var(--text-muted)">A:${r.A} · B:${r.B} · C:${r.C}</div>
+                        <div style="font-size:11px;color:var(--text-muted)">A:${r.A} · B:${r.B} · C:${r.C} · D1:${(r.D || 0) > 0 ? `+${r.D}` : (r.D || 0)}</div>
                       </div>
                     </div>
                   `;
@@ -379,12 +379,12 @@ function renderDirectorDashboard(el, ctx) {
    2. IT ADMIN TECHNICAL DASHBOARD
    ========================================================================== */
 function renderItAdminDashboard(el, ctx) {
-  const { users, entries, monitoring, lastSync } = ctx;
+  const { users, entries, disciplineScores = [], monitoring, lastSync } = ctx;
   const activeCount = users.filter(u => u.active).length;
   const inactiveCount = users.length - activeCount;
   const teachersCount = users.filter(u => u.role === 'teacher').length;
   const mustChangeCount = users.filter(u => u.active && u.must_change).length;
-  const ranking = getRanking(users, entries);
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
   const monAvail = monitoring?.available;
   const logins = monitoring?.logins || [];
 
@@ -561,10 +561,12 @@ function renderReviewerDashboard(el, ctx) {
    4. TEACHER PERSONAL WORKSPACE
    ========================================================================== */
 function renderTeacherDashboard(el, ctx) {
-  const { me, users, entries, devGoals } = ctx;
+  const { me, users, entries, disciplineScores = [], devGoals } = ctx;
   const myEntries = entries.filter(e => e.uid === me.id);
-  const k = calcScores(myEntries);
-  const ranking = getRanking(users, entries);
+  const myDisc = disciplineScores.filter(d => d.uid === me.id);
+  const k = calcScores(myEntries, myDisc);
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
+  const abcDenom = Math.max(1, k.A + k.B + k.C);
   const myRank = ranking.find(r => r.id === me.id);
   const deadlines = getDeadlines();
   const activeGoals = (devGoals?.rows || []).filter(g => g.status === 'active');
@@ -601,7 +603,7 @@ function renderTeacherDashboard(el, ctx) {
               <h1 class="page-title">${getGreetingUz()}, ${esc(me.name)}</h1>
               <p class="page-desc" style="margin-top:4px">Tasdiqlangan rasmiy ball: <b>${k.T} ball</b> · ${myEntries.filter(e => e.status === 'pending').length} ta tekshiruvda</p>
               <div class="page-actions" style="margin-top:14px">
-                <button type="button" class="btn btn-primary" id="td-add">${icon('plus', 15)} Yutuq qo‘shish</button>
+                <button type="button" class="btn btn-primary" id="td-add">${icon('plus', 15)} Natija qo‘shish</button>
                 <button type="button" class="btn btn-secondary" id="td-port">${icon('printer', 15)} A4 Portfolio</button>
                 <button type="button" class="btn btn-secondary" id="td-dev">${icon('target', 15)} Reja (${activeGoals.length})</button>
               </div>
@@ -609,7 +611,7 @@ function renderTeacherDashboard(el, ctx) {
           </div>
 
           <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-            ${segmentedScoreRingSvg({ a: k.A, b: k.B, c: k.C, total: k.T, max: Math.max(k.T, 1), size: 138, stroke: 12 })}
+            ${segmentedScoreRingSvg({ a: k.A, b: k.B, c: k.C, total: k.T, max: 0, size: 138, stroke: 12 })}
             <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot online"></span><span>Tasdiqlangan: <b>${myEntries.filter(e => e.status === 'approved').length}</b></span></div>
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot recent"></span><span>Tekshiruvda: <b>${myEntries.filter(e => e.status === 'pending').length}</b></span></div>
@@ -622,18 +624,18 @@ function renderTeacherDashboard(el, ctx) {
           <div class="bento-eyebrow">26-AF Bo‘limlar kesimi</div>
           <div>
             <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-a)">A · Salohiyat</span><span style="font-variant-numeric:tabular-nums"><b>${k.A} ball</b> ${waitA > 0 ? `<small style="color:var(--warning)">(+${waitA})</small>` : ''}</span></div>
-            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.A / (k.T || 1)) * 100}%;background:var(--sec-a)"></i></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${Math.min(100, (k.A / abcDenom) * 100)}%;background:var(--sec-a)"></i></div>
           </div>
           <div>
             <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-b)">B · O‘quvchilar</span><span style="font-variant-numeric:tabular-nums"><b>${k.B} ball</b> ${waitB > 0 ? `<small style="color:var(--warning)">(+${waitB})</small>` : ''}</span></div>
-            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.B / (k.T || 1)) * 100}%;background:var(--sec-b)"></i></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${Math.min(100, (k.B / abcDenom) * 100)}%;background:var(--sec-b)"></i></div>
           </div>
           <div>
             <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-c)">C · Faollik</span><span style="font-variant-numeric:tabular-nums"><b>${k.C} ball</b> ${waitC > 0 ? `<small style="color:var(--warning)">(+${waitC})</small>` : ''}</span></div>
-            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.C / (k.T || 1)) * 100}%;background:var(--sec-c)"></i></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${Math.min(100, (k.C / abcDenom) * 100)}%;background:var(--sec-c)"></i></div>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);padding-top:6px;border-top:1px solid var(--border)">
-            <span>Qolgan imkoniyat: <b>${Math.round((remA + remB + remC) * 10) / 10} ball</b></span>
+            <span>D1 (Ijro intizomi): <b style="color:${k.D > 0 ? 'var(--success)' : (k.D < 0 ? 'var(--error)' : 'var(--text)')}">${k.D > 0 ? `+${k.D}` : k.D} ball</b></span>
             <span>Kutilayotgan: <b>+${Math.round((waitA + waitB + waitC) * 10) / 10}</b></span>
           </div>
         </div>
@@ -707,11 +709,16 @@ function renderTeacherDashboard(el, ctx) {
    MENING NATIJAM (Personal Results with Period Filter & Appeal Shortcut)
    ========================================================================== */
 export function renderMyResults(el, ctx) {
-  const { me, users, entries } = ctx;
+  const { me, users, entries, disciplineScores = [] } = ctx;
   const allMyEntries = entries.filter(e => e.uid === me.id);
   const filteredEntries = filterEntriesByPeriod(allMyEntries, myResPeriod);
-  const k = calcScores(filteredEntries);
-  const ranking = getRanking(users, entries);
+  const filteredDisc = filterEntriesByPeriod(
+    disciplineScores.filter(d => d.uid === me.id).map(d => ({ ...d, date: d.date || String(d.created_at || '').slice(0, 10) })),
+    myResPeriod
+  );
+  const k = calcScores(filteredEntries, filteredDisc);
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
+  const abcDenom = Math.max(1, k.A + k.B + k.C);
   const myRank = ranking.find(r => r.id === me.id);
   const deadlines = getDeadlines();
 
@@ -731,7 +738,7 @@ export function renderMyResults(el, ctx) {
             <option value="this_year" ${myResPeriod === 'this_year' ? 'selected' : ''}>Joriy yil</option>
           </select>
           <button type="button" class="btn btn-secondary" id="mr-port-btn">${icon('printer', 15)} A4 Portfolio</button>
-          <button type="button" class="btn btn-primary" id="mr-add-btn">${icon('plus', 15)} Yutuq qo‘shish</button>
+          <button type="button" class="btn btn-primary" id="mr-add-btn">${icon('plus', 15)} Natija qo‘shish</button>
         </div>
       </div>
 
@@ -740,28 +747,28 @@ export function renderMyResults(el, ctx) {
           <div class="kpi-top"><span class="kpi-label">Tasdiqlangan ball</span><span class="kpi-icon primary">${icon('trophy', 16)}</span></div>
           <div class="kpi-value-row"><span class="kpi-value">${k.T}</span><span class="kpi-unit">ball</span></div>
           <div class="progress-stack">
-            <i class="seg-a" style="width:${(k.A / (k.T || 1)) * 100}%"></i>
-            <i class="seg-b" style="width:${(k.B / (k.T || 1)) * 100}%"></i>
-            <i class="seg-c" style="width:${(k.C / (k.T || 1)) * 100}%"></i>
+            <i class="seg-a" style="width:${Math.min(100, (k.A / abcDenom) * 100)}%"></i>
+            <i class="seg-b" style="width:${Math.min(100, (k.B / abcDenom) * 100)}%"></i>
+            <i class="seg-c" style="width:${Math.min(100, (k.C / abcDenom) * 100)}%"></i>
           </div>
-          <div class="kpi-foot"><span>Kutilayotgan ball rasmiy reytingga kirmaydi</span></div>
+          <div class="kpi-foot"><span>D1 (Ijro intizomi): <b>${k.D > 0 ? `+${k.D}` : k.D} ball</b></span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">A bo‘lim (Salohiyat)</span><span class="kpi-icon primary">${icon('award', 16)}</span></div>
           <div class="kpi-value-row"><span class="kpi-value">${k.A}</span><span class="kpi-unit">ball</span></div>
-          <div class="progress-single"><i style="width:${(k.A / (k.T || 1)) * 100}%;background:var(--sec-a)"></i></div>
+          <div class="progress-single"><i style="width:${Math.min(100, (k.A / abcDenom) * 100)}%;background:var(--sec-a)"></i></div>
           <div class="kpi-foot"><span>${SEC.A[0]}</span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">B bo‘lim (O‘quvchilar)</span><span class="kpi-icon success">${icon('graduation-cap', 16)}</span></div>
           <div class="kpi-value-row"><span class="kpi-value">${k.B}</span><span class="kpi-unit">ball</span></div>
-          <div class="progress-single"><i style="width:${(k.B / (k.T || 1)) * 100}%;background:var(--sec-b)"></i></div>
+          <div class="progress-single"><i style="width:${Math.min(100, (k.B / abcDenom) * 100)}%;background:var(--sec-b)"></i></div>
           <div class="kpi-foot"><span>${SEC.B[0]}</span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">C bo‘lim (Faollik)</span><span class="kpi-icon warning">${icon('trending-up', 16)}</span></div>
           <div class="kpi-value-row"><span class="kpi-value">${k.C}</span><span class="kpi-unit">ball</span></div>
-          <div class="progress-single"><i style="width:${(k.C / (k.T || 1)) * 100}%;background:var(--sec-c)"></i></div>
+          <div class="progress-single"><i style="width:${Math.min(100, (k.C / abcDenom) * 100)}%;background:var(--sec-c)"></i></div>
           <div class="kpi-foot"><span>${SEC.C[0]}</span></div>
         </div>
       </div>
@@ -885,8 +892,8 @@ export function renderMyResults(el, ctx) {
    DEEP ANALYTICS (Director & Reviewer)
    ========================================================================== */
 export function renderAnalytics(el, ctx) {
-  const { users, entries } = ctx;
-  const ranking = getRanking(users, entries);
+  const { users, entries, disciplineScores = [] } = ctx;
+  const ranking = getRanking(users, entries, 'all', disciplineScores);
   const n = ranking.length || 1;
   const avgA = Math.round((ranking.reduce((s, r) => s + r.A, 0) / n) * 10) / 10;
   const avgB = Math.round((ranking.reduce((s, r) => s + r.B, 0) / n) * 10) / 10;

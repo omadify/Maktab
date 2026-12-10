@@ -9,6 +9,7 @@ function getDemo() {
 }
 
 const SESSION_KEY = 'maktab_session_v4';
+const DEMO_SESSION_KEY = 'maktab_demo_session_v4';
 const LEGACY_KEY = 'maktab_user';
 const REQUEST_TIMEOUT_MS = 15000;
 
@@ -32,23 +33,33 @@ export function cancelPendingRequests() {
 }
 
 function readStorageItem(key) {
+  if (isDemoMode()) {
+    try { return sessionStorage.getItem(DEMO_SESSION_KEY); } catch { return null; }
+  }
   try {
-    const lv = localStorage.getItem(key);
-    if (lv) return lv;
-  } catch {}
-  try {
-    return sessionStorage.getItem(key);
+    return localStorage.getItem(key);
   } catch {
-    return null;
+    try { return sessionStorage.getItem(key); } catch { return null; }
   }
 }
 
 function writeStorageItem(key, val) {
-  try { localStorage.setItem(key, val); } catch {}
-  try { sessionStorage.setItem(key, val); } catch {}
+  if (isDemoMode()) {
+    try { sessionStorage.setItem(DEMO_SESSION_KEY, val); } catch {}
+    return;
+  }
+  try {
+    localStorage.setItem(key, val);
+  } catch {
+    try { sessionStorage.setItem(key, val); } catch {}
+  }
 }
 
 function removeStorageItem(key) {
+  if (isDemoMode()) {
+    try { sessionStorage.removeItem(DEMO_SESSION_KEY); } catch {}
+    return;
+  }
   try { localStorage.removeItem(key); } catch {}
   try { sessionStorage.removeItem(key); } catch {}
 }
@@ -78,7 +89,6 @@ export function saveSession(user, token = undefined, expiresAt = undefined) {
     preferences: user.preferences || {},
     last_login_at: user.last_login_at || null
   };
-  writeStorageItem(LEGACY_KEY, JSON.stringify(safeUser));
 
   let existing = null;
   try {
@@ -108,8 +118,6 @@ export function loadSession() {
         return null;
       }
       if (parsed?.user && parsed?.token) {
-        // Ensure existing sessionStorage-only sessions are promoted to localStorage too
-        writeStorageItem(SESSION_KEY, v4Raw);
         v4MigrationAvailable = true;
         return { user: parsed.user, token: parsed.token, expiresAt: parsed.expiresAt };
       }
@@ -123,7 +131,13 @@ export function loadSession() {
 export function getSessionToken() {
   try {
     const raw = readStorageItem(SESSION_KEY);
-    return raw ? JSON.parse(raw)?.token || null : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) {
+      saveSession(null);
+      return null;
+    }
+    return parsed?.token || null;
   } catch {
     return null;
   }
@@ -847,7 +861,7 @@ export const api = {
           teachers_count: d.users.filter(u => u.active && u.ranked && u.role === 'teacher').length,
           approved_count: d.entries.filter(e => e.status === 'approved').length,
           indicators_count: 15,
-          max_score: 130
+          uncapped: true
         }
       };
     }
@@ -860,7 +874,7 @@ export const api = {
         available: true,
         config: res?.config || {},
         announcements: Array.isArray(res?.announcements) ? res.announcements : [],
-        stats: res?.stats || { teachers_count: null, approved_count: null, indicators_count: 15, max_score: 130 }
+        stats: res?.stats || { teachers_count: null, approved_count: null, indicators_count: 15, uncapped: true }
       };
     } catch {
       return {
@@ -868,10 +882,10 @@ export const api = {
         config: {
           school_name: 'Norin tuman ixtisoslashtirilgan maktabi',
           tagline: '26-AF buyruq asosidagi pedagoglar samaradorligi va reyting platformasi',
-          intro: 'O‘qituvchilar salohiyati, o‘quvchilar yutuqlari va fan bo‘yicha faollikni shaffof, adolatli va hujjatlashtirilgan tarzda baholash ekotizimi.'
+          intro: 'O‘qituvchilar salohiyati, o‘quvchilar natijalari va fan bo‘yicha faollikni shaffof, adolatli va hujjatlashtirilgan tarzda baholash ekotizimi.'
         },
         announcements: [],
-        stats: { teachers_count: null, approved_count: null, indicators_count: 15, max_score: 130 }
+        stats: { teachers_count: null, approved_count: null, indicators_count: 15, uncapped: true }
       };
     }
   },

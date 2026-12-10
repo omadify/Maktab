@@ -98,6 +98,10 @@ export function renderOwnerStudio(el, ctx) {
                 <label>Footer (Pastki qism matni)</label>
                 <input class="input" data-bind="brand.footerText" value="${esc(draft.brand.footerText)}">
               </div>
+              <div class="field">
+                <label>Joriy o‘quv yili</label>
+                <input class="input" data-bind="brand.academicYear" value="${esc(draft.brand.academicYear || '2026–2027')}" placeholder="2026–2027">
+              </div>
             </div>
           </div>
 

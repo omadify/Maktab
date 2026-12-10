@@ -149,6 +149,7 @@ export function renderMyActivity(el, ctx) {
       <div class="timeline-list">
         ${pageRows.map(ev => {
           const m = EVENT_META[ev.action] || { label: ev.action, icon: 'activity', tone: 'neutral', route: null };
+          const targetRoute = (ev.action.startsWith('entry_') && ['director', 'owner', 'reviewer'].includes(ctx.me?.role)) ? 'reviews' : m.route;
           return `
             <div class="timeline-item">
               <span class="timeline-dot ${m.tone === 'neutral' ? '' : m.tone}">${icon(m.icon, 12)}</span>
@@ -161,9 +162,9 @@ export function renderMyActivity(el, ctx) {
                   <span style="font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums">${formatDateTimeTashkent(ev.created_at)}</span>
                 </div>
                 <p style="margin:6px 0 0;font-size:13px;color:var(--text-2);line-height:1.5">${esc(describeEvent(ev))}</p>
-                ${m.route ? `
+                ${targetRoute ? `
                   <div style="margin-top:8px">
-                    <button type="button" class="btn btn-ghost btn-sm" data-ma-go="${m.route}" style="padding:2px 8px;min-height:26px;font-size:12px">
+                    <button type="button" class="btn btn-ghost btn-sm" data-ma-go="${targetRoute}" style="padding:2px 8px;min-height:26px;font-size:12px">
                       Sahifani ochish ${icon('arrow-up-right', 13)}
                     </button>
                   </div>

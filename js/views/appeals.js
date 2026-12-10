@@ -1,5 +1,5 @@
 // NEW MODULE 2: Murojaatlar va apellyatsiyalar (Appeals & Requests Management)
-import { IND, IMAP, ROLE } from '../config.js';
+import { IND, IMAP, ROLE, getRoleLabel } from '../config.js';
 import { api, validateProofFile } from '../api.js';
 import { icon } from '../icons.js';
 import { $, $$, esc, safeUrl, toast, openModal, openDetailDrawer, closeModal, avatarHtml, emptyStateHtml, formatDateTimeTashkent } from '../ui.js';
@@ -146,7 +146,7 @@ export function renderAppeals(el, ctx) {
                 ${msgs.map(m => `
                   <div style="padding:10px 12px;border-radius:11px;background:${m.sender_uid === me.id ? 'var(--primary-soft)' : 'var(--surface-soft)'};border:1px solid ${m.sender_uid === me.id ? 'var(--primary-border)' : 'var(--border)'}">
                     <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px">
-                      <span><b>${esc(m.sender_name)}</b> <span style="color:var(--text-muted)">(${esc(ROLE[m.sender_role] || m.sender_role)})</span></span>
+                      <span><b>${esc(m.sender_name)}</b> <span style="color:var(--text-muted)">(${esc(getRoleLabel(m.sender_role))})</span></span>
                       <span style="color:var(--text-muted)">${formatDateTimeTashkent(m.created_at)}</span>
                     </div>
                     <div style="font-size:13px;margin-top:4px;line-height:1.5">${esc(m.body)}</div>
