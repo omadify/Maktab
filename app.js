@@ -694,7 +694,7 @@ function renderAppShell() {
           </div>
 
           <div class="popover-wrap hide-xs">
-            <button type="button" class="nexus-capsule glass-clear" id="nexus-capsule-btn" aria-expanded="false" aria-label="Nexus Holat Kapsulasi">
+            <button type="button" class="nexus-capsule glass-clear" id="nexus-capsule-btn" aria-expanded="false" aria-label="Tizim holati">
               <span class="nexus-capsule-dot ${capsuleDotClass}"></span>
               <span class="nexus-capsule-label">${esc(capsuleLabel)}</span>
               ${openAppealsForRole > 0 ? `<span class="nexus-capsule-chip">${openAppealsForRole} murojaat</span>` : ''}
@@ -702,7 +702,7 @@ function renderAppShell() {
             <div class="popover-menu glass-dense nexus-capsule-panel" id="nexus-capsule-menu" style="display:none">
               <div class="nexus-capsule-head">
                 <div>
-                  <div style="font-size:12.5px;font-weight:700;color:var(--text)">Nexus Holat Kapsulasi</div>
+                  <div style="font-size:12.5px;font-weight:700;color:var(--text)">Tizim holati</div>
                   <div style="font-size:11.5px;color:var(--text-muted)">${STATE.lastSync ? `Oxirgi sinxronizatsiya: ${STATE.lastSync.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}` : 'Mahalliy ma’lumotlar'}</div>
                 </div>
                 <button type="button" class="btn btn-ghost btn-icon btn-sm" id="capsule-refresh-btn" title="Yangilash" aria-label="Yangilash">${icon('refresh-cw', 14)}</button>

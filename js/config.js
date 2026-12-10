@@ -321,7 +321,7 @@ function createDefaultSiteConfig() {
     modules: {
       announcements: true,
       appeals: true,
-      dev_plan: true,
+      dev_plan: false,
       criteria: true,
       ranking: true,
       monitoring: true,

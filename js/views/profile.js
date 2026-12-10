@@ -215,18 +215,13 @@ export function renderProfile(el, ctx) {
   const tabs = isTeacherAccount
     ? [
         { id: 'overview', label: 'Umumiy ma’lumot', icon: 'layers' },
-        { id: 'achievements', label: 'Mening yutuqlarim', icon: 'award', count: visibleEntries.length },
-        { id: 'stats', label: 'Reyting va statistika', icon: 'bar-chart-3' },
+        { id: 'achievements', label: 'Natijalar', icon: 'award', count: visibleEntries.length },
         { id: 'portfolio', label: 'Portfolio', icon: 'printer' },
         { id: 'documents', label: 'Hujjatlar', icon: 'folder', count: visibleEntries.filter(e => e.fpath).length }
       ]
     : [
         { id: 'overview', label: 'Umumiy ma’lumot', icon: 'layers' }
       ];
-  if (isOwn) {
-    tabs.push({ id: 'activity', label: 'Faollik', icon: 'clock' });
-    tabs.push({ id: 'settings', label: 'Sozlamalar', icon: 'settings' });
-  }
   if (!tabs.some(t => t.id === profileTab)) profileTab = 'overview';
 
   el.innerHTML = `

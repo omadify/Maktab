@@ -82,7 +82,6 @@ export function renderAnnouncements(el, ctx) {
         </div>
         <div class="page-actions">
           ${isDirector ? `
-            <button type="button" class="btn btn-secondary" id="ann-home-cfg">${icon('globe', 15)} Bosh sahifa sozlamalari</button>
             <button type="button" class="btn btn-primary" id="ann-new-btn">${icon('plus', 15)} Yangi e’lon</button>
           ` : `
             <button type="button" class="btn btn-secondary" id="ann-refresh-btn">${icon('refresh-cw', 15)} Yangilash</button>
@@ -233,7 +232,6 @@ export function renderAnnouncements(el, ctx) {
 
   if ($('#ann-refresh-btn')) $('#ann-refresh-btn').onclick = () => ctx.refresh();
   if ($('#ann-new-btn')) $('#ann-new-btn').onclick = () => openAnnouncementEditor(null, ctx);
-  if ($('#ann-home-cfg')) $('#ann-home-cfg').onclick = () => openPublicHomepageEditor(ctx);
 
   syncLiquidPills(el);
   drawList();

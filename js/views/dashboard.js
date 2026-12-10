@@ -605,7 +605,7 @@ function renderTeacherDashboard(el, ctx) {
               <div class="page-actions" style="margin-top:14px">
                 <button type="button" class="btn btn-primary" id="td-add">${icon('plus', 15)} Natija qo‘shish</button>
                 <button type="button" class="btn btn-secondary" id="td-port">${icon('printer', 15)} A4 Portfolio</button>
-                <button type="button" class="btn btn-secondary" id="td-dev">${icon('target', 15)} Reja (${activeGoals.length})</button>
+                ${SITE_CONFIG.modules?.dev_plan !== false ? `<button type="button" class="btn btn-secondary" id="td-dev">${icon('target', 15)} Reja (${activeGoals.length})</button>` : ''}
               </div>
             </div>
           </div>
@@ -698,7 +698,8 @@ function renderTeacherDashboard(el, ctx) {
   renderAreaChart($('#td-area-chart'), { labels: monthly.labels, values: monthly.approvedPts, unit: 'ball' });
   $('#td-add').onclick = () => ctx.navigate('add_entry');
   $('#td-port').onclick = () => ctx.openPortfolioPrint(me.id);
-  $('#td-dev').onclick = () => ctx.navigate('dev_plan');
+  const tdDev = $('#td-dev');
+  if (tdDev) tdDev.onclick = () => ctx.navigate('dev_plan');
   $('#td-my-res').onclick = () => ctx.navigate('my_results');
   $('#td-open-prof').onclick = () => ctx.openProfile(me.id);
   const tdAnn = $('#td-ann-btn');
