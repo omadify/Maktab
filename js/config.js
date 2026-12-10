@@ -331,7 +331,7 @@ function createDefaultSiteConfig() {
     faq: [
       {
         q: 'Baholash tizimi qanday hisoblanadi?',
-        a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda (A — Pedagoglar salohiyati, B — O‘quvchilar yutuqlari, C — Fan bo‘yicha faollik) hamda D1 mezonlari asosida cheklovsiz hisoblanadi.'
+        a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda (A — Pedagoglar salohiyati, B — O‘quvchilar yutuqlari, C — Fan bo‘yicha faollik) hamda D1 mezonlari asosida avtomatik va shaffof hisoblanadi.'
       },
       {
         q: 'Yuborilgan yutuqlarni kim tasdiqlaydi?',

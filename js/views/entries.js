@@ -459,9 +459,7 @@ export function renderAddEntry(el, ctx) {
     const prevEl = $('#pts-preview');
     prevEl.innerHTML = (ind.max != null && raw > ind.max)
       ? `+${capped} ball <span class="badge badge-neutral" style="font-size:11px">limit: ${ind.max}</span>`
-      : (ind.max == null
-        ? `+${capped} ball <span class="badge badge-primary" style="font-size:11px">Cheklanmagan</span>`
-        : `+${capped} ball`);
+      : `+${capped} ball`;
     prevEl.classList.remove('pts-pop');
     void prevEl.offsetWidth;
     prevEl.classList.add('pts-pop');
@@ -864,7 +862,7 @@ export function renderCriteria(el, ctx) {
         <div class="page-header">
           <div>
             <h1 class="page-title">Baholash mezonlari (26-AF buyruq)</h1>
-            <p class="page-desc">3 ta bo‘lim, ${IND.length} ta indikator va D1 bo‘limi bo‘yicha cheklovsiz baholash tizimi.</p>
+            <p class="page-desc">3 ta bo‘lim, ${IND.length} ta indikator va D1 bo‘limi bo‘yicha rasmiy baholash tizimi.</p>
           </div>
           <div class="page-actions" style="display:flex;gap:8px;flex-wrap:wrap">
             ${ctx.me.role === 'teacher'

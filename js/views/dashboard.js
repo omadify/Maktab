@@ -141,7 +141,7 @@ function renderDirectorDashboard(el, ctx) {
           <div style="min-width:0">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
               <span class="badge badge-primary">${esc(SITE_CONFIG.brand?.academicYear || '2026–2027')} o‘quv yili</span>
-              <span class="badge badge-neutral">26-AF · Cheklovsiz reyting</span>
+              <span class="badge badge-neutral">26-AF · Rasmiy reyting</span>
               <span style="font-size:12px;color:var(--text-muted)">${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</span>
             </div>
             <h1 class="page-title" style="font-size:26px">${getGreetingUz()}, ${esc(me.name.split(' ')[0])}</h1>

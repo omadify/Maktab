@@ -28,7 +28,7 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
           </div>
           <div>
             <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:var(--text)">Pedagoglar Reyting Platformasi</div>
-            <div style="font-size:13px;color:var(--text-muted)">26-AF buyruq standarti · 15 indikator · Cheklanmagan reyting tizimi</div>
+            <div style="font-size:13px;color:var(--text-muted)">26-AF buyruq standarti · 15 indikator · Shaffof reyting tizimi</div>
           </div>
         </div>
 

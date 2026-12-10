@@ -726,7 +726,7 @@ function renderProfileOverview(body, k, approvedEntries, canViewPrivate, user) {
                     <td><span class="badge badge-neutral">${i.sec}-${i.id}</span></td>
                     <td><b>${esc(i.name)}</b></td>
                     <td><b style="color:${sc.ok > 0 ? 'var(--primary)' : 'var(--text-muted)'}">${sc.ok}</b>${canViewPrivate && sc.wait > 0 ? ` <span style="font-size:11.5px;color:var(--warning)">(+${sc.wait})</span>` : ''}</td>
-                    <td>${i.max != null ? i.max : 'Cheklanmagan'}</td>
+                    <td>${i.max != null ? i.max : '—'}</td>
                     <td>
                       <div style="display:flex;align-items:center;gap:8px">
                         <div class="progress-single" style="flex:1"><i style="width:${Math.min(100, pct)}%"></i></div>

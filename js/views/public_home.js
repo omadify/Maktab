@@ -18,7 +18,7 @@ import {
 const FAQ_ITEMS = [
   {
     q: 'Baholash tizimi qanday hisoblanadi?',
-    a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda baholanadi: A bo‘lim (Pedagoglar salohiyati), B bo‘lim (O‘quvchilar yutuqlari) va C bo‘lim (Fan bo‘yicha faollik). Barcha mezonlar cheklovsiz ball tizimi bilan hisoblanadi.'
+    a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda baholanadi: A bo‘lim (Pedagoglar salohiyati), B bo‘lim (O‘quvchilar yutuqlari) va C bo‘lim (Fan bo‘yicha faollik). Barcha mezonlar shaffof qoidalar asosida avtomatik hisoblanadi.'
   },
   {
     q: 'Yuborilgan yutuqlarni kim tasdiqlaydi?',
@@ -123,7 +123,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             <div class="pub-hero-copy">
               <div class="pub-cinema-badge pub-text-mask">
                 ${icon('sparkles', 14)}
-                <span>${esc(badgeText)} · Cheklovsiz reyting tizimi</span>
+                <span>${esc(badgeText)} · Shaffof reyting tizimi</span>
               </div>
               <h1 id="pub-hero-title" class="pub-hero-title pub-text-mask pub-text-mask-d1">${esc(heroTitle)}</h1>
               <p class="pub-hero-tagline pub-text-mask pub-text-mask-d2">${esc(tagline)}</p>
@@ -165,8 +165,8 @@ export async function renderPublicHome(root, { onOpenLogin }) {
 
               <div class="pub-stat-grid">
                 <div class="pub-stat-tile glass-interactive">
-                  <div class="pub-stat-val">∞</div>
-                  <div class="pub-stat-lbl">Cheklovsiz ball</div>
+                  <div class="pub-stat-val">4</div>
+                  <div class="pub-stat-lbl">Baholash bo‘limi</div>
                 </div>
                 <div class="pub-stat-tile glass-interactive">
                   <div class="pub-stat-val" data-count="${stats.indicators_count || 15}">${stats.indicators_count || 15}</div>
@@ -212,7 +212,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
               <article class="card pub-pillar-card glass-interactive">
                 <div class="pub-pillar-top">
                   <span class="badge badge-primary">A bo‘lim · 7 ta mezon</span>
-                  <span class="pub-pillar-pts">Cheklovsiz</span>
+                  <span class="pub-pillar-pts">Asosiy</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.A[0])}</h3>
                 <p class="pub-pillar-desc">Ilmiy daraja, malaka toifasi, xalqaro va milliy fan sertifikatlari, malaka oshirish hamda metodik ishlar.</p>
@@ -221,7 +221,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
               <article class="card pub-pillar-card glass-interactive">
                 <div class="pub-pillar-top">
                   <span class="badge badge-success">B bo‘lim · 4 ta mezon</span>
-                  <span class="pub-pillar-pts">Cheklovsiz</span>
+                  <span class="pub-pillar-pts">Natijalar</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.B[0])}</h3>
                 <p class="pub-pillar-desc">Fan olimpiadalari g‘oliblari, o‘quvchilarning xalqaro/milliy sertifikatlari, STEAM/StartUp va sport natijalari.</p>
@@ -230,7 +230,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
               <article class="card pub-pillar-card glass-interactive">
                 <div class="pub-pillar-top">
                   <span class="badge badge-warning">C bo‘lim · 4 ta mezon</span>
-                  <span class="pub-pillar-pts">Cheklovsiz</span>
+                  <span class="pub-pillar-pts">Faollik</span>
                 </div>
                 <h3 class="pub-pillar-title">${esc(SEC.C[0])}</h3>
                 <p class="pub-pillar-desc">Sinf va choraklar bo‘yicha fan o‘zlashtirishi, tanlovlardagi ishtirok va sertifikat olgan o‘quvchilarni tayyorlash.</p>
@@ -289,7 +289,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                   <div class="pub-step-num">03</div>
                   <div>
                     <h3 style="font-size:15.5px;font-weight:700;margin-bottom:4px">Avtomatik ball hisoblash tizimi</h3>
-                    <p style="font-size:13.5px;color:var(--text-2);margin:0;line-height:1.55">Har bir indikator va A/B/C bo‘limlar bo‘yicha ballar 26-AF mezonlariga muvofiq avtomatik va cheklovsiz hisoblanadi.</p>
+                    <p style="font-size:13.5px;color:var(--text-2);margin:0;line-height:1.55">Har bir indikator va A/B/C bo‘limlar bo‘yicha ballar 26-AF mezonlariga muvofiq avtomatik va shaffof hisoblanadi.</p>
                   </div>
                 </div>
                 <div class="card pub-step-card pub-reveal glass-interactive">
