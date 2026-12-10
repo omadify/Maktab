@@ -251,16 +251,17 @@ export function segmentedScoreRingSvg({ a = 0, b = 0, c = 0, total = 0, max = 13
   const circ = 2 * Math.PI * r;
   const cx = size / 2;
   const gap = 4;
-  const aLen = Math.max(0, (a / max) * circ - (a > 0 ? gap : 0));
-  const bLen = Math.max(0, (b / max) * circ - (b > 0 ? gap : 0));
-  const cLen = Math.max(0, (c / max) * circ - (c > 0 ? gap : 0));
+  const denom = Math.max(Number(a + b + c) || 0, Number(max) || 0, 1);
+  const aLen = Math.max(0, (a / denom) * circ - (a > 0 ? gap : 0));
+  const bLen = Math.max(0, (b / denom) * circ - (b > 0 ? gap : 0));
+  const cLen = Math.max(0, (c / denom) * circ - (c > 0 ? gap : 0));
   const aOff = 0;
-  const bOff = -((a / max) * circ);
-  const cOff = -(((a + b) / max) * circ);
+  const bOff = -((a / denom) * circ);
+  const cOff = -(((a + b) / denom) * circ);
 
   return `
     <div class="score-ring-wrap" style="width:${size}px;height:${size}px">
-      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Jami ball ${total} / ${max}">
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Jami ball ${total}">
         <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="${stroke}"/>
         ${a > 0 ? `<circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--sec-a)" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${aLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${aOff.toFixed(2)}" transform="rotate(-90 ${cx} ${cx})"/>` : ''}
         ${b > 0 ? `<circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--sec-b)" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${bLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${bOff.toFixed(2)}" transform="rotate(-90 ${cx} ${cx})"/>` : ''}

@@ -1,5 +1,5 @@
 // Safe Synthetic Staging / Demo Store (No production writes, clearly labeled in UI)
-import { calcAuthoritativePts } from './config.js';
+import { IMAP, calcAuthoritativePts } from './config.js';
 
 const DEMO_FLAG_KEY = 'maktab_demo_mode';
 
@@ -158,7 +158,7 @@ export function createDemoStore() {
     login(login, pw) {
       const clean = String(login || '').trim().toLowerCase();
       if (clean === 'owner') {
-        if (String(pw || '') !== 'norinim') {
+        if (String(pw || '') !== 'Demo#2026') {
           return { ok: false, error: 'Login yoki parol noto‘g‘ri.' };
         }
         currentUser = hiddenOwner;
@@ -203,9 +203,98 @@ export function createDemoStore() {
     reviewEntry(id, status, note) {
       const item = entries.find(e => e.id === Number(id));
       if (!item) throw new Error('Ariza topilmadi');
+      if (!['director', 'owner', 'reviewer'].includes(currentUser.role)) {
+        throw new Error('Tasdiqlash huquqi mavjud emas');
+      }
+      if (item.status !== 'pending') {
+        throw new Error('Bu ariza bo‘yicha qaror allaqachon qabul qilingan.');
+      }
+      if (currentUser.role === 'reviewer') {
+        if (!IMAP[item.ind]?.resp.includes(currentUser.name)) {
+          throw new Error('Ushbu indikator sizga biriktirilmagan');
+        }
+        if (item.uid === currentUser.id) {
+          throw new Error('O‘z yutug‘ingizni tasdiqlay olmaysiz');
+        }
+      }
       item.status = status;
       item.note = note || '';
       item.rev = currentUser.id;
+      return { ok: true };
+    },
+    deleteEntry(id) {
+      const idx = entries.findIndex(e => e.id === Number(id));
+      if (idx >= 0) entries.splice(idx, 1);
+      return { ok: true };
+    },
+    updateUser(uid, updates) {
+      const u = users.find(x => x.id === Number(uid));
+      if (u) Object.assign(u, updates);
+      return { ok: true };
+    },
+    createUsers(list) {
+      const created = (list || []).map(item => {
+        const id = Math.max(100, ...users.map(u => u.id)) + 1;
+        const row = { id, login: item.login, name: item.name, subject: item.subject || '', role: item.role || 'teacher', ranked: item.role === 'teacher' ? 1 : 0, active: 1, must_change: 1, preferences: {} };
+        users.push(row);
+        return { ...row, pw: 'Demo#2026' };
+      });
+      return { ok: true, created };
+    },
+    createAppeal(payload) {
+      const id = Math.max(0, ...appeals.map(a => a.id)) + 1;
+      appeals.unshift({ id, uid: currentUser.id, user_name: currentUser.name, user_subject: currentUser.subject, ...payload, status: 'new', escalated_to_director: false, resolution_note: '', created_at: nowIso(), updated_at: nowIso(), messages: [] });
+      return { ok: true, id };
+    },
+    addAppealMessage(appealId, body) {
+      const ap = appeals.find(a => a.id === Number(appealId));
+      if (ap) {
+        ap.messages.push({ id: Date.now(), appeal_id: ap.id, sender_uid: currentUser.id, sender_name: currentUser.name, sender_role: currentUser.role, body, created_at: nowIso() });
+        ap.updated_at = nowIso();
+      }
+      return { ok: true };
+    },
+    updateAppealStatus(appealId, status, note, escalate) {
+      const ap = appeals.find(a => a.id === Number(appealId));
+      if (ap) {
+        ap.status = status;
+        ap.resolution_note = note || '';
+        if (escalate) ap.escalated_to_director = true;
+        ap.updated_at = nowIso();
+      }
+      return { ok: true };
+    },
+    upsertDevGoal(goal) {
+      if (goal.id) {
+        const g = devGoals.find(x => x.id === Number(goal.id));
+        if (g) { Object.assign(g, goal); return { ok: true, id: g.id }; }
+      }
+      const id = Math.max(0, ...devGoals.map(g => g.id)) + 1;
+      devGoals.unshift({ id, uid: currentUser.id, ...goal, status: goal.status || 'active', created_at: nowIso(), tasks: [] });
+      return { ok: true, id };
+    },
+    deleteDevGoal(id) {
+      const idx = devGoals.findIndex(x => x.id === Number(id));
+      if (idx >= 0) devGoals.splice(idx, 1);
+      return { ok: true };
+    },
+    upsertDevTask(task) {
+      const g = devGoals.find(x => x.id === Number(task.goal_id)) || devGoals.find(x => x.tasks.some(t => t.id === Number(task.id)));
+      if (!g) return { ok: true };
+      if (task.id) {
+        const t = g.tasks.find(x => x.id === Number(task.id));
+        if (t) Object.assign(t, task);
+        return { ok: true, id: task.id };
+      }
+      const id = Date.now();
+      g.tasks.push({ id, goal_id: g.id, title: task.title, done: Boolean(task.done), due_date: task.due_date || null });
+      return { ok: true, id };
+    },
+    deleteDevTask(id) {
+      for (const g of devGoals) {
+        const idx = g.tasks.findIndex(t => t.id === Number(id));
+        if (idx >= 0) g.tasks.splice(idx, 1);
+      }
       return { ok: true };
     },
     revertEntry(id, note) {

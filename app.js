@@ -229,36 +229,38 @@ function getMobileDockItems() {
       { id: 'admin', label: 'Xodimlar', icon: 'users' }
     ];
   }
+  const mods = SITE_CONFIG.modules || {};
+  let items;
   if (ME.role === 'director') {
-    return [
+    items = [
       { id: 'dashboard', label: 'Panel', icon: 'layout-dashboard' },
       { id: 'reviews', label: 'Tasdiq', icon: 'check-circle' },
       { id: 'ranking', label: 'Reyting', icon: 'trophy' },
       { id: 'appeals', label: 'Murojaat', icon: 'message-square' }
     ];
-  }
-  if (ME.role === 'it_admin') {
-    return [
+  } else if (ME.role === 'it_admin') {
+    items = [
       { id: 'dashboard', label: 'Panel', icon: 'layout-dashboard' },
       { id: 'admin', label: 'Xodimlar', icon: 'users' },
       { id: 'ranking', label: 'Reyting', icon: 'trophy' },
       { id: 'monitoring', label: 'Monitor', icon: 'activity' }
     ];
-  }
-  if (ME.role === 'reviewer') {
-    return [
+  } else if (ME.role === 'reviewer') {
+    items = [
       { id: 'dashboard', label: 'Panel', icon: 'layout-dashboard' },
       { id: 'reviews', label: 'Navbat', icon: 'check-circle' },
       { id: 'ranking', label: 'Reyting', icon: 'trophy' },
       { id: 'appeals', label: 'Murojaat', icon: 'message-square' }
     ];
+  } else {
+    items = [
+      { id: 'dashboard', label: 'Panel', icon: 'layout-dashboard' },
+      { id: 'my_results', label: 'Natija', icon: 'award' },
+      { id: 'add_entry', label: 'Qo‘shish', icon: 'plus' },
+      { id: 'profile', label: 'Profil', icon: 'user' }
+    ];
   }
-  return [
-    { id: 'dashboard', label: 'Panel', icon: 'layout-dashboard' },
-    { id: 'my_results', label: 'Natija', icon: 'award' },
-    { id: 'add_entry', label: 'Qo‘shish', icon: 'plus' },
-    { id: 'profile', label: 'Profil', icon: 'user' }
-  ];
+  return items.filter(it => mods[it.id] !== false);
 }
 
 function getAllowedRoutes(role) {
@@ -771,22 +773,7 @@ function renderAppShell() {
       SIDEBAR_COLLAPSED = !SIDEBAR_COLLAPSED;
       localStorage.setItem('reyting_sidebar_collapsed', SIDEBAR_COLLAPSED ? '1' : '0');
       IS_BACKGROUND_REFRESH = true;
-      if (ME && ME.role !== 'owner' && SITE_CONFIG.modules?.maintenanceMode) {
-    root.innerHTML = `
-      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)">
-        <div class="card" style="max-width:440px;text-align:center;padding:36px 28px">
-          <div style="width:52px;height:52px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">${icon('settings', 24)}</div>
-          <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Texnik yangilanish</h2>
-          <p style="font-size:14px;color:var(--text-2);line-height:1.6;margin-bottom:18px">${esc(SITE_CONFIG.modules.maintenanceMessage || 'Platforma tez orada qayta ishga tushadi.')}</p>
-          <button type="button" class="btn btn-secondary" id="maint-logout-btn">Chiqish</button>
-        </div>
-      </div>
-    `;
-    $('#maint-logout-btn').onclick = () => handleLogout();
-    return;
-  }
-
-  renderAppShell();
+      render();
     };
   }
 
@@ -876,22 +863,7 @@ function renderAppShell() {
       STATE.serverNotifications.forEach(sn => { sn.is_read = true; });
       await api.markNotificationRead(null);
       IS_BACKGROUND_REFRESH = true;
-      if (ME && ME.role !== 'owner' && SITE_CONFIG.modules?.maintenanceMode) {
-    root.innerHTML = `
-      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)">
-        <div class="card" style="max-width:440px;text-align:center;padding:36px 28px">
-          <div style="width:52px;height:52px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">${icon('settings', 24)}</div>
-          <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Texnik yangilanish</h2>
-          <p style="font-size:14px;color:var(--text-2);line-height:1.6;margin-bottom:18px">${esc(SITE_CONFIG.modules.maintenanceMessage || 'Platforma tez orada qayta ishga tushadi.')}</p>
-          <button type="button" class="btn btn-secondary" id="maint-logout-btn">Chiqish</button>
-        </div>
-      </div>
-    `;
-    $('#maint-logout-btn').onclick = () => handleLogout();
-    return;
-  }
-
-  renderAppShell();
+      render();
     };
   }
 

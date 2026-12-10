@@ -365,6 +365,8 @@ export function renderOwnerStudio(el, ctx) {
     if (rr) {
       rr.oninput = () => {
         draft.theme.radius = Number(rr.value);
+        const lbl = rr.closest('.field')?.querySelector('label');
+        if (lbl) lbl.textContent = `Karta burchak yumshoqligi (${draft.theme.radius}px)`;
         applySiteConfig(draft);
       };
     }
@@ -399,7 +401,7 @@ export function renderOwnerStudio(el, ctx) {
         a.href = URL.createObjectURL(blob);
         a.download = 'norin-im-site-config.json';
         a.click();
-        URL.revokeObjectURL(a.href);
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         toast('Sozlamalar JSON faylga eksport qilindi.', 'success');
       };
     }

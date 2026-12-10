@@ -384,11 +384,16 @@ class Handler(BaseHTTPRequestHandler):
 
         if p == "/api/export.csv":
             need(staff)
+            def _csv_safe(val):
+                s = str("" if val is None else val)
+                if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+                    return "'" + s
+                return s
             buf = io.StringIO()
             w = csv.writer(buf, delimiter=";")
-            w.writerow(["O‘rin", "Pedagog", "Fan", "Salohiyat (50)", "Yutuqlar (30)", "Rag‘bat (50)", "Jami (130)"])
+            w.writerow(["O‘rin", "Pedagog", "Fan", "Salohiyat (A)", "Yutuqlar (B)", "Rag‘bat (C)", "Jami"])
             for x in compute_ranking():
-                w.writerow([x["rank"], x["name"], x["subject"], x["A"], x["B"], x["C"], x["T"]])
+                w.writerow([x["rank"], _csv_safe(x["name"]), _csv_safe(x["subject"]), x["A"], x["B"], x["C"], x["T"]])
             return self.send(
                 200,
                 ("\ufeff" + buf.getvalue()).encode("utf-8"),
@@ -451,7 +456,10 @@ class Handler(BaseHTTPRequestHandler):
 
         d = self.body()
         if p == "/api/users" and method == "POST":
-            res = self.new_user(d.get("login"), d.get("name"), d.get("subject", ""), d.get("role", "teacher"), d.get("ranked", 1))
+            new_role = d.get("role", "teacher")
+            if new_role in ("director", "admin", "owner") and not is_dir:
+                raise Err(403, "Faqat direktor direktor rolini bera oladi")
+            res = self.new_user(d.get("login"), d.get("name"), d.get("subject", ""), new_role, d.get("ranked", 1))
             DB.log_audit(me["id"], me["name"], "user_create", res["login"], res["name"])
             return self.js(res)
 
@@ -500,6 +508,8 @@ class Handler(BaseHTTPRequestHandler):
             if not u:
                 raise Err(404, "Foydalanuvchi topilmadi")
             if d.get("reset"):
+                if u["role"] in ("director", "admin", "owner") and not is_dir:
+                    raise Err(403, "Faqat direktor rahbar parolini tiklay oladi")
                 pw = temp_pw()
                 DB.update_user(uid, {"pw": hash_pw(pw), "must_change": 1})
                 DB.delete_user_sessions(uid)
@@ -512,8 +522,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise Err(400, "Noto‘g‘ri rol")
             if uid == me["id"] and (role != me["role"] or not active):
                 raise Err(400, "O‘zingizning rolingizni yoki faolligingizni o‘zgartira olmaysiz")
-            if role in ("director", "admin") and not is_dir:
-                raise Err(403, "Faqat direktor direktor rolini bera oladi")
+            if (role in ("director", "admin", "owner") or u["role"] in ("director", "admin", "owner")) and not is_dir:
+                raise Err(403, "Faqat direktor direktor rolini o‘zgartira oladi")
 
             DB.update_user(uid, {
                 "name": str(d.get("name", u["name"]))[:100],

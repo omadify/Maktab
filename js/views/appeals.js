@@ -2,7 +2,7 @@
 import { IND, IMAP, ROLE } from '../config.js';
 import { api, validateProofFile } from '../api.js';
 import { icon } from '../icons.js';
-import { $, $$, esc, toast, openModal, openDetailDrawer, closeModal, avatarHtml, emptyStateHtml, formatDateTimeTashkent } from '../ui.js';
+import { $, $$, esc, safeUrl, toast, openModal, openDetailDrawer, closeModal, avatarHtml, emptyStateHtml, formatDateTimeTashkent } from '../ui.js';
 import { syncLiquidPills } from '../motion.js';
 
 let apState = { status: 'all', search: '', selectedId: null };
@@ -127,7 +127,7 @@ export function renderAppeals(el, ctx) {
           ${ap.ind ? `<div style="margin-top:3px"><b>Indikator:</b> ${ap.ind}. ${esc(IMAP[ap.ind]?.name || '')}</div>` : ''}
           ${linkedEntry ? `<div style="margin-top:3px"><b>Bog‘langan ariza:</b> ${esc(linkedEntry.type)} (+${linkedEntry.pts} ball · ${linkedEntry.status})</div>` : ''}
           <div style="margin-top:8px;color:var(--text);line-height:1.55">${esc(ap.message)}</div>
-          ${ap.attachment_url ? `<div style="margin-top:8px"><a href="${esc(ap.attachment_url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('paperclip', 13)} ${esc(ap.attachment_name || 'Ilova hujjat')}</a></div>` : ''}
+          ${safeUrl(ap.attachment_url) ? `<div style="margin-top:8px"><a href="${esc(safeUrl(ap.attachment_url))}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('paperclip', 13)} ${esc(ap.attachment_name || 'Ilova hujjat')}</a></div>` : ''}
         </div>
 
         ${ap.resolution_note ? `

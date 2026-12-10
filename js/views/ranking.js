@@ -180,7 +180,10 @@ export function renderRanking(el, ctx) {
     filtered.sort((a, b) => {
       const k = rankState.sortBy;
       if (k === 'name') return a.name.localeCompare(b.name) * dir;
-      if (k === 'globalRank') return (a.globalRank - b.globalRank) * dir;
+      if (k === 'globalRank') {
+        if (rankState.period !== 'all') return (b.T - a.T) * dir || a.globalRank - b.globalRank;
+        return (a.globalRank - b.globalRank) * dir;
+      }
       return ((a[k] ?? 0) - (b[k] ?? 0)) * dir || a.globalRank - b.globalRank;
     });
 

@@ -367,12 +367,25 @@ export function applySiteThemeToDom() {
   const rootEl = document.documentElement;
   const t = SITE_CONFIG.theme || {};
   const preset = ACCENT_PRESETS[t.accentPreset];
-  const hex = (t.accent && /^#[0-9a-f]{6}$/i.test(t.accent)) ? t.accent : (preset?.hex || '#2563eb');
-  rootEl.style.setProperty('--primary', hex);
-  rootEl.style.setProperty('--primary-hover', preset && preset.hex.toLowerCase() === hex.toLowerCase() ? preset.hover : hex);
-  rootEl.style.setProperty('--primary-soft', hexToRgba(hex, 0.11));
-  rootEl.style.setProperty('--primary-glow', hexToRgba(hex, 0.24));
-  rootEl.style.setProperty('--primary-border', hexToRgba(hex, 0.28));
+  const isDefaultRoyal = (!t.accentPreset || t.accentPreset === 'royal') && (!t.accent || t.accent.toLowerCase() === '#2563eb');
+  let customRule = '';
+  if (isDefaultRoyal) {
+    // Let CSS light/dark theme tokens control default primary contrast cleanly
+    rootEl.style.removeProperty('--primary');
+    rootEl.style.removeProperty('--primary-hover');
+    rootEl.style.removeProperty('--primary-soft');
+    rootEl.style.removeProperty('--primary-glow');
+    rootEl.style.removeProperty('--primary-border');
+  } else {
+    const hex = (t.accent && /^#[0-9a-f]{6}$/i.test(t.accent)) ? t.accent : (preset?.hex || '#2563eb');
+    rootEl.style.setProperty('--primary', hex);
+    rootEl.style.setProperty('--primary-hover', preset && preset.hex.toLowerCase() === hex.toLowerCase() ? preset.hover : hex);
+    rootEl.style.setProperty('--primary-soft', hexToRgba(hex, 0.11));
+    rootEl.style.setProperty('--primary-glow', hexToRgba(hex, 0.24));
+    rootEl.style.setProperty('--primary-border', hexToRgba(hex, 0.28));
+    // Ensure legible white text on custom dark accent colors in Dark Mode too
+    customRule = '[data-theme="dark"] .btn-primary, [data-theme="dark"] .brand-logo { color: #ffffff !important; }\n';
+  }
   const rad = Number(t.radius);
   if (Number.isFinite(rad) && rad >= 6 && rad <= 28) {
     rootEl.style.setProperty('--radius-lg', `${rad}px`);
@@ -381,7 +394,7 @@ export function applySiteThemeToDom() {
     document.title = `${SITE_CONFIG.brand.shortName} — ${SITE_CONFIG.brand.subLabel || 'Reyting platformasi'}`;
   }
   let styleTag = document.getElementById('owner-custom-css');
-  const css = String(t.customCss || '').trim();
+  const css = (customRule + String(t.customCss || '').trim()).trim();
   if (css) {
     if (!styleTag) {
       styleTag = document.createElement('style');

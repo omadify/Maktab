@@ -24,7 +24,7 @@ import {
   getTotalMaxPoints
 } from '../js/config.js';
 import { validateProofFile, validateImageFile, computeFileHash, compressProofImage } from '../js/api.js';
-import { csvCell } from '../js/ui.js';
+import { csvCell, safeUrl } from '../js/ui.js';
 import { createDemoStore } from '../js/demo.js';
 
 let passed = 0;
@@ -295,26 +295,31 @@ await test('Golden 26-AF edge cases: zero, exact cap, above cap, uncapped certs,
   assert.equal(zero.C, 0);
   assert.equal(zero.T, 0);
 
-  // Exact cap across all 11 capped indicators = 100 (A=35, B=25, C=40)
-  const cappedOnly = IND.filter(i => i.max != null).map(i => ({ ind: i.id, status: 'approved', pts: i.max }));
-  const fullCapped = calcScores(cappedOnly);
-  assert.equal(fullCapped.A, 35);
-  assert.equal(fullCapped.B, 25);
-  assert.equal(fullCapped.C, 40);
-  assert.equal(fullCapped.T, 100);
+  // Uncapped sums across all 15 indicators
+  const allRows = IND.map(i => ({ ind: i.id, status: 'approved', pts: 10 }));
+  const fullUncapped = calcScores(allRows);
+  assert.equal(fullUncapped.A, 70);
+  assert.equal(fullUncapped.B, 40);
+  assert.equal(fullUncapped.C, 40);
+  assert.equal(fullUncapped.T, 150);
 
-  // Above cap on non-certs still clamps to 100, while certs remain uncapped
+  // High values never cap on any indicator
   const overRows = [
-    ...IND.filter(i => i.max != null).map(i => ({ ind: i.id, status: 'approved', pts: i.max + 25 })),
+    { ind: 1, status: 'approved', pts: 35 },
     { ind: 3, status: 'approved', pts: 18 },
     { ind: 15, status: 'approved', pts: 20 },
     { ind: 21, status: 'approved', pts: 25 }
   ];
   const over = calcScores(overRows);
   assert.equal(over.A, 53);
-  assert.equal(over.B, 45);
-  assert.equal(over.C, 65);
-  assert.equal(over.T, 163);
+  assert.equal(over.B, 20);
+  assert.equal(over.C, 25);
+  assert.equal(over.T, 98);
+
+  // URL sanitizer blocks javascript:/data:/quotes
+  assert.equal(safeUrl('javascript:alert(1)'), '');
+  assert.equal(safeUrl("https://example.com/'onclick=alert(1)"), '');
+  assert.equal(safeUrl('https://melqpmfjwqivylnmucwc.supabase.co/storage/v1/object/public/proofs/a.pdf'), 'https://melqpmfjwqivylnmucwc.supabase.co/storage/v1/object/public/proofs/a.pdf');
 
   // Period filter boundaries
   const now = new Date();

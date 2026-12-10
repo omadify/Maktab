@@ -222,11 +222,21 @@ function renderActivityView(el, ctx, activities) {
 
 function renderLoginHistoryView(el, ctx, logins) {
   const now = Date.now();
+  const safeDateStr = ts => {
+    if (!ts) return '';
+    const d = new Date(ts);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
+  };
+  const safeTime = ts => {
+    if (!ts) return 0;
+    const t = new Date(ts).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  };
   const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
-  const todayLogs = logins.filter(l => new Date(l.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' }) === todayStr);
+  const todayLogs = logins.filter(l => safeDateStr(l.created_at) === todayStr);
   const todayUnique = new Set(todayLogs.filter(l => l.success && l.uid).map(l => l.uid)).size;
-  const last7d = logins.filter(l => (now - new Date(l.created_at).getTime()) <= 7 * 86400000).length;
-  const last30d = logins.filter(l => (now - new Date(l.created_at).getTime()) <= 30 * 86400000).length;
+  const last7d = logins.filter(l => { const t = safeTime(l.created_at); return t > 0 && (now - t) <= 7 * 86400000; }).length;
+  const last30d = logins.filter(l => { const t = safeTime(l.created_at); return t > 0 && (now - t) <= 30 * 86400000; }).length;
   const failedCount = logins.filter(l => !l.success).length;
 
   const firstLog = logins.length ? logins[logins.length - 1].created_at : null;
@@ -307,7 +317,7 @@ function renderLoginHistoryView(el, ctx, logins) {
       if (monFilter.logOutcome === 'fail' && l.success) return false;
       if (monFilter.logDevice !== 'all' && l.device_type !== monFilter.logDevice) return false;
       if (monFilter.logDate) {
-        const dStr = new Date(l.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
+        const dStr = safeDateStr(l.created_at);
         if (dStr !== monFilter.logDate) return false;
       }
       if (q && !`${l.user_name} ${l.login}`.toLowerCase().includes(q)) return false;

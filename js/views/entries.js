@@ -8,7 +8,7 @@ import {
 } from '../config.js';
 import { api, validateProofFile, computeFileHash, compressProofImage } from '../api.js';
 import { icon } from '../icons.js';
-import { $, $$, esc, toast, badgeStatus, emptyStateHtml, formatDateUz, avatarHtml, openDetailDrawer, closeModal, getTodayTashkent } from '../ui.js';
+import { $, $$, esc, safeUrl, toast, badgeStatus, emptyStateHtml, formatDateUz, avatarHtml, openDetailDrawer, closeModal, getTodayTashkent } from '../ui.js';
 import { syncLiquidPills } from '../motion.js';
 
 function defaultAcademicYear() {
@@ -254,34 +254,74 @@ export function renderAddEntry(el, ctx) {
   dz.ondrop = e => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files?.length) handleFileSelect(e.dataTransfer.files[0]); };
   fileInp.onchange = () => handleFileSelect(fileInp.files[0]);
 
-  function isTeacherCert(id) {
-    return id === 3 || id === 4;
-  }
+  function buildCertGroups(id, ind) {
+    if (!ind || !CERT_INDICATOR_IDS.has(id)) return null;
+    const typeMap = new Map(ind.types.map(([name, pts]) => [name, pts]));
+    const defs = (id === 3 || id === 4)
+      ? [
+        { key: 'Xalqaro sertifikat', label: 'Xalqaro sertifikat (daraja bo‘yicha)', levelTitle: 'Sertifikat darajasi (Xalqaro)', levels: INTL_CERT_LEVELS, fmt: lv => `Xalqaro sertifikat (${lv})` },
+        { key: 'Ingliz tili (CEFR)', label: 'Ingliz tili (CEFR: B1–C1)', levelTitle: 'Ingliz tili (CEFR) darajasi (B1–C1)', levels: CEFR_CERT_LEVELS, fmt: lv => `Ingliz tili (CEFR) — ${lv}` },
+        { key: 'Milliy sertifikat', label: 'Milliy sertifikat (C — A+ daraja)', levelTitle: 'Sertifikat darajasi (Milliy)', levels: CERT_LEVELS, fmt: lv => `Milliy sertifikat (${lv})` }
+      ]
+      : (id === 15
+        ? [
+          { key: 'Ingliz tili (CEFR)', label: 'Ingliz tili (CEFR: B1–C1)', levelTitle: 'Ingliz tili (CEFR) darajasi (B1–C1)', levels: CEFR_CERT_LEVELS, fmt: lv => `Ingliz tili (CEFR) — ${lv}` },
+          { key: 'Milliy sertifikat', label: 'Milliy sertifikat (C — A+ daraja)', levelTitle: 'Sertifikat darajasi (Milliy)', levels: CERT_LEVELS, fmt: lv => `Milliy sertifikat (${lv})` }
+        ]
+        : [
+          { key: 'Ingliz tili (CEFR, o‘quvchi uchun)', label: 'Ingliz tili (CEFR, o‘quvchi uchun: B1–C1)', levelTitle: 'Ingliz tili (CEFR) darajasi (B1–C1)', levels: CEFR_CERT_LEVELS, fmt: lv => `Ingliz tili (CEFR, o‘quvchi uchun) — ${lv}` },
+          { key: 'Milliy sertifikat (o‘quvchi uchun)', label: 'Milliy sertifikat (o‘quvchi uchun: C — A+)', levelTitle: 'Sertifikat darajasi (Milliy)', levels: CERT_LEVELS, fmt: lv => `Milliy sertifikat (o‘quvchi uchun) — ${lv}` }
+        ]);
 
-  function isStudentCert(id) {
-    return id === 15 || id === 21;
-  }
+    const consumed = new Set();
+    const groups = new Map();
+    const options = [];
 
-  function isStandardCertBase(base) {
-    return /^(Xalqaro sertifikat|Ingliz tili \(CEFR|Milliy sertifikat)/.test(String(base || ''));
-  }
+    for (const def of defs) {
+      const activeLevels = [];
+      for (const lv of def.levels) {
+        const fullName = def.fmt(lv);
+        if (typeMap.has(fullName)) {
+          consumed.add(fullName);
+          activeLevels.push({ lv, fullName, pts: typeMap.get(fullName) });
+        }
+      }
+      if (activeLevels.length > 0) {
+        groups.set(def.key, { ...def, activeLevels });
+        options.push([def.key, def.label]);
+      }
+    }
 
-  function getCustomCertTypes(ind) {
-    if (!ind) return [];
-    return ind.types.filter(t => !isStandardCertBase(t[0]));
-  }
+    // Preserve any ungrouped / flat / custom types (e.g. Xalqaro for ind 15/21 or custom types added by Director)
+    const flatOptions = [];
+    for (const [name, pts] of ind.types) {
+      if (!consumed.has(name)) {
+        flatOptions.push([name, `${name} — +${pts} ball`]);
+      }
+    }
 
-  function formatCertTypeName(id, base, lvl) {
-    if (!CERT_INDICATOR_IDS.has(id) || !isStandardCertBase(base)) return base;
-    if (isStudentCert(id) && base.startsWith('Xalqaro')) return base;
-    if (base.startsWith('Ingliz tili (CEFR') || id === 21) return `${base} — ${lvl}`;
-    return `${base} (${lvl})`;
+    // Put standard Xalqaro flat option first for student certs (15, 21) for familiar order
+    const ordered = [];
+    if (id === 15 || id === 21) {
+      const xFlat = flatOptions.filter(([n]) => n.startsWith('Xalqaro'));
+      const otherFlat = flatOptions.filter(([n]) => !n.startsWith('Xalqaro'));
+      ordered.push(...xFlat, ...options, ...otherFlat);
+    } else {
+      ordered.push(...options, ...flatOptions);
+    }
+    return { groups, options: ordered };
   }
 
   function resolveCertTypeName(id) {
+    const ind = IMAP[id];
     const base = $('#at').value;
-    const lvl = $('#cert-level').value || 'B';
-    return formatCertTypeName(id, base, lvl);
+    const built = buildCertGroups(id, ind);
+    if (!built) return base;
+    const grp = built.groups.get(base);
+    if (!grp) return base;
+    const lvl = $('#cert-level').value;
+    const found = grp.activeLevels.find(x => x.lv === lvl) || grp.activeLevels[0];
+    return found ? found.fullName : base;
   }
 
   function syncCertSubFields() {
@@ -292,26 +332,21 @@ export function renderAddEntry(el, ctx) {
     const levelSel = $('#cert-level');
     const levelLbl = $('#cert-level-lbl');
 
-    if (!ind || !CERT_INDICATOR_IDS.has(id) || !isStandardCertBase(base) || (isStudentCert(id) && base.startsWith('Xalqaro'))) {
+    const built = buildCertGroups(id, ind);
+    const grp = built ? built.groups.get(base) : null;
+    if (!grp || !grp.activeLevels.length) {
       wrap.style.display = 'none';
       updatePts();
       return;
     }
 
-    const isCefr = base.startsWith('Ingliz tili (CEFR');
-    const isIntl = base.startsWith('Xalqaro');
-    const levels = isCefr ? CEFR_CERT_LEVELS : (isIntl ? INTL_CERT_LEVELS : CERT_LEVELS);
-    const fallback = isCefr ? 'B2' : (isIntl ? 'C1' : 'B');
-    const cur = levels.includes(draftForm.certLevel) ? draftForm.certLevel : fallback;
+    const levelKeys = grp.activeLevels.map(x => x.lv);
+    const cur = levelKeys.includes(draftForm.certLevel) ? draftForm.certLevel : levelKeys[0];
     draftForm.certLevel = cur;
-    levelLbl.textContent = isCefr
-      ? 'Ingliz tili (CEFR) darajasi (B1–C1)'
-      : (isIntl ? 'Sertifikat darajasi (Xalqaro)' : 'Sertifikat darajasi (Milliy)');
-    levelSel.innerHTML = levels.map(lv => {
-      const tName = formatCertTypeName(id, base, lv);
-      const pts = calcAuthoritativePts(id, tName, 1);
-      return `<option value="${esc(lv)}" ${cur === lv ? 'selected' : ''}>${esc(lv)} — +${pts ?? 0} ball</option>`;
-    }).join('');
+    levelLbl.textContent = grp.levelTitle;
+    levelSel.innerHTML = grp.activeLevels.map(item =>
+      `<option value="${esc(item.lv)}" ${cur === item.lv ? 'selected' : ''}>${esc(item.lv)} — +${item.pts} ball</option>`
+    ).join('');
     wrap.style.display = 'flex';
     updatePts();
   }
@@ -327,53 +362,25 @@ export function renderAddEntry(el, ctx) {
       return;
     }
     $('#at-wrap').style.display = 'flex';
-    if (isTeacherCert(id)) {
-      const customOpts = getCustomCertTypes(ind).map(t => [t[0], `${t[0]} — +${t[1]} ball`]);
-      const baseOpts = [
-        ['Xalqaro sertifikat', 'Xalqaro sertifikat (daraja bo‘yicha)'],
-        ['Ingliz tili (CEFR)', 'Ingliz tili (CEFR: B1–C1)'],
-        ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)'],
-        ...customOpts
-      ];
-      const isCustom = customOpts.some(o => o[0] === draftForm.type);
-      const curBase = isCustom
-        ? draftForm.type
-        : (draftForm.type.startsWith('Milliy')
-          ? 'Milliy sertifikat'
-          : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR)' : 'Xalqaro sertifikat'));
-      $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
-    } else if (id === 15) {
-      const xPts = calcAuthoritativePts(15, 'Xalqaro sertifikat', 1) ?? 2;
-      const customOpts = getCustomCertTypes(ind).map(t => [t[0], `${t[0]} — +${t[1]} ball`]);
-      const baseOpts = [
-        ['Xalqaro sertifikat', `Xalqaro sertifikat — +${xPts} ball`],
-        ['Ingliz tili (CEFR)', 'Ingliz tili (CEFR: B1–C1)'],
-        ['Milliy sertifikat', 'Milliy sertifikat (C — A+ daraja)'],
-        ...customOpts
-      ];
-      const isCustom = customOpts.some(o => o[0] === draftForm.type);
-      const curBase = isCustom
-        ? draftForm.type
-        : (draftForm.type.startsWith('Milliy')
-          ? 'Milliy sertifikat'
-          : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR)' : 'Xalqaro sertifikat'));
-      $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
-    } else if (id === 21) {
-      const xPts = calcAuthoritativePts(21, 'Xalqaro sertifikat (o‘quvchi uchun)', 1) ?? 3;
-      const customOpts = getCustomCertTypes(ind).map(t => [t[0], `${t[0]} — +${t[1]} ball`]);
-      const baseOpts = [
-        ['Xalqaro sertifikat (o‘quvchi uchun)', `Xalqaro sertifikat (o‘quvchi uchun) — +${xPts} ball`],
-        ['Ingliz tili (CEFR, o‘quvchi uchun)', 'Ingliz tili (CEFR, o‘quvchi uchun: B1–C1)'],
-        ['Milliy sertifikat (o‘quvchi uchun)', 'Milliy sertifikat (o‘quvchi uchun: C — A+)'],
-        ...customOpts
-      ];
-      const isCustom = customOpts.some(o => o[0] === draftForm.type);
-      const curBase = isCustom
-        ? draftForm.type
-        : (draftForm.type.startsWith('Milliy')
-          ? 'Milliy sertifikat (o‘quvchi uchun)'
-          : (draftForm.type.startsWith('Ingliz tili') ? 'Ingliz tili (CEFR, o‘quvchi uchun)' : 'Xalqaro sertifikat (o‘quvchi uchun)'));
-      $('#at').innerHTML = baseOpts.map(([val, lbl]) => `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
+    const built = buildCertGroups(id, ind);
+    if (built && built.options.length) {
+      // Match existing draftForm.type to either a flat option or a group's level
+      let curBase = built.options[0][0];
+      if (built.options.some(([val]) => val === draftForm.type)) {
+        curBase = draftForm.type;
+      } else {
+        for (const [key, grp] of built.groups.entries()) {
+          const hit = grp.activeLevels.find(x => x.fullName === draftForm.type);
+          if (hit) {
+            curBase = key;
+            draftForm.certLevel = hit.lv;
+            break;
+          }
+        }
+      }
+      $('#at').innerHTML = built.options.map(([val, lbl]) =>
+        `<option value="${esc(val)}" ${curBase === val ? 'selected' : ''}>${esc(lbl)}</option>`
+      ).join('');
     } else {
       $('#at').innerHTML = ind.types.map(t => `<option value="${esc(t[0])}" data-pts="${t[1]}" ${draftForm.type === t[0] ? 'selected' : ''}>${esc(t[0])} — +${t[1]} ball</option>`).join('');
     }
@@ -412,18 +419,24 @@ export function renderAddEntry(el, ctx) {
     const clsWrap = $('#ind18-class-wrap');
     const termWrap = $('#ind18-term-wrap');
     const dateField = $('#date-field');
+    const aqInp = $('#aq');
+    const adtInp = $('#adt');
     if (id === 18) {
       qtyField.style.display = 'none';
       dateField.style.display = 'none';
+      if (aqInp) aqInp.required = false;
+      if (adtInp) adtInp.required = false;
       clsWrap.style.display = 'flex';
       termWrap.style.display = 'grid';
-      if (draftForm.selectedClasses.length > 0) {
-        $('#aq').value = draftForm.selectedClasses.length;
+      if (draftForm.selectedClasses.length > 0 && aqInp) {
+        aqInp.value = draftForm.selectedClasses.length;
       }
       renderInd18Classes();
     } else {
       qtyField.style.display = 'flex';
       dateField.style.display = 'flex';
+      if (aqInp) aqInp.required = true;
+      if (adtInp) adtInp.required = true;
       clsWrap.style.display = 'none';
       termWrap.style.display = 'none';
     }
@@ -664,11 +677,11 @@ export function renderReviews(el, ctx) {
 
         <div>
           <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px">Tasdiqlovchi hujjat</div>
-          ${sel.fpath ? `
+          ${safeUrl(sel.fpath) ? `
             <div style="display:flex;flex-direction:column;gap:8px">
-              ${isImg ? `<img src="${esc(sel.fpath)}" alt="Tasdiqlovchi hujjat" style="max-height:240px;width:100%;object-fit:contain;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft)">` : ''}
+              ${isImg ? `<img src="${esc(safeUrl(sel.fpath))}" alt="Tasdiqlovchi hujjat" style="max-height:240px;width:100%;object-fit:contain;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft)">` : ''}
               <div>
-                <a href="${esc(sel.fpath)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 14)} Hujjatni ochish (${esc(sel.fname || 'Fayl')})</a>
+                <a href="${esc(safeUrl(sel.fpath))}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 14)} Hujjatni ochish (${esc(sel.fname || 'Fayl')})</a>
               </div>
             </div>
           ` : '<span style="font-size:13px;color:var(--text-muted)">Hujjat biriktirilmagan</span>'}
@@ -951,7 +964,7 @@ export function renderCriteria(el, ctx) {
                   <div style="font-size:13.5px;font-weight:600">${esc(d.name)}</div>
                   ${d.note ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${esc(d.note)}</div>` : ''}
                 </div>
-                <span class="badge badge-neutral" style="font-weight:700">${d.max} ball (${d.mode || '±'})</span>
+                <span class="badge badge-neutral" style="font-weight:700">${d.max} ball (${esc(d.mode || '±')})</span>
               </div>
             `;
           }).join('')}
@@ -1200,8 +1213,8 @@ export function renderCriteria(el, ctx) {
         critState.saving = true;
         renderAll();
         try {
-          const applied = applyScoringConfig(draft);
-          const res = await api.saveScoringConfig(applied);
+          const res = await api.saveScoringConfig(draft);
+          applyScoringConfig(draft);
           critState.editing = false;
           toast(
             res?.localOnly
@@ -1209,7 +1222,6 @@ export function renderCriteria(el, ctx) {
               : 'Barcha ballar va mezonlar muvaffaqiyatli saqlandi!',
             'success'
           );
-          renderAll();
         } catch (err) {
           toast(err.message || 'Saqlashda xatolik yuz berdi.', 'error');
         } finally {

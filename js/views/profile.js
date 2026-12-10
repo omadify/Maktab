@@ -1,11 +1,12 @@
 // Teachers Directory & Telegram-Grade Profile System (Cover, Avatar Crop/Preview, 7 Tabs, Media & Docs, Edit Sheet)
-import { IND, IMAP, ROLE, SEC, calcScores, getRanking, extractSubjectLabel, extractHomeroomClass, isIndicatorAllowedForUser } from '../config.js';
+import { IND, IMAP, ROLE, SEC, SITE_CONFIG, calcScores, getRanking, extractSubjectLabel, extractHomeroomClass, isIndicatorAllowedForUser, getRoleLabel } from '../config.js';
 import { api, validateImageFile } from '../api.js';
 import { icon } from '../icons.js';
 import {
   $,
   $$,
   esc,
+  safeUrl,
   toast,
   openModal,
   openDetailDrawer,
@@ -204,8 +205,9 @@ export function renderProfile(el, ctx) {
   const rank = isTeacherAccount ? ranking.find(r => r.id === user.id) : null;
 
   const coverStyle = user.cover_style || 'ocean-glass';
-  const coverInline = coverStyle === 'custom' && user.cover_url
-    ? `background-image:url('${esc(user.cover_url)}')`
+  const safeCoverUrl = coverStyle === 'custom' ? safeUrl(user.cover_url) : '';
+  const coverInline = safeCoverUrl
+    ? `background-image:url('${esc(safeCoverUrl)}')`
     : '';
 
   const tabs = isTeacherAccount
@@ -259,7 +261,7 @@ export function renderProfile(el, ctx) {
             <div class="profile-identity-meta">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <h1 style="font-size:22px;font-weight:700;letter-spacing:-0.025em">${esc(user.name)}</h1>
-                <span class="badge badge-neutral">${esc(ROLE[user.role] || user.role)}</span>
+                <span class="badge badge-neutral">${esc(getRoleLabel(user.role))}</span>
                 <span class="badge ${user.active ? 'badge-success' : 'badge-neutral'}">${user.active ? 'Faol' : 'Nofaol'}</span>
                 ${isTeacherAccount && extractHomeroomClass(user.subject) ? `<span class="badge badge-primary" style="background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-border)">Sinf rahbari: ${esc(extractHomeroomClass(user.subject))}</span>` : ''}
                 ${rank ? `<span class="badge badge-primary">#${rank.rank}-o‘rin (${ranking.length} tadan)</span>` : ''}
@@ -339,7 +341,7 @@ export function renderProfile(el, ctx) {
 
   const body = $('#prof-tab-body');
   if (profileTab === 'overview') {
-    if (isTeacherAccount) renderProfileOverview(body, k, approvedEntries, canViewPrivate);
+    if (isTeacherAccount) renderProfileOverview(body, k, approvedEntries, canViewPrivate, user);
     else renderStaffOverview(body, user);
   }
   else if (profileTab === 'achievements') renderProfileAchievements(body, ctx, visibleEntries, canViewPrivate, isOwn);
@@ -544,16 +546,6 @@ function openEditProfileSheet(user, ctx, onSaved, focusTab = 'info') {
   let chosenCover = user.cover_style || 'ocean-glass';
   let uploadedCoverUrl = user.cover_url || '';
 
-  setModalCloseGuard(async () => {
-    if (!dirty) return true;
-    return confirmDialog({
-      title: 'Saqlanmagan o‘zgarishlar',
-      message: 'Profilga kiritilgan o‘zgarishlar saqlanmadi. Chiqishni xohlaysizmi?',
-      confirmText: 'Chiqish',
-      cancelText: 'Qolish'
-    });
-  });
-
   openDetailDrawer({
     title: 'Profilni tahrirlash',
     subtitle: 'Telegram uslubidagi shaxsiy sozlash oynasi',
@@ -639,9 +631,9 @@ function openEditProfileSheet(user, ctx, onSaved, focusTab = 'info') {
       coverInp.onchange = async () => {
         const f = coverInp.files[0];
         if (!f) return;
+        const btn = panel.querySelector('#ep-cover-upload');
         try {
           await validateImageFile(f);
-          const btn = panel.querySelector('#ep-cover-upload');
           btn.disabled = true;
           btn.textContent = 'Yuklanmoqda…';
           const up = await api.uploadProfileMedia(f, 'covers');
@@ -649,10 +641,12 @@ function openEditProfileSheet(user, ctx, onSaved, focusTab = 'info') {
           chosenCover = 'custom';
           dirty = true;
           toast('Muqova rasmi yuklandi. Saqlashni bosing.', 'info');
-          btn.disabled = false;
           btn.innerHTML = `${icon('check', 14)} Yuklandi`;
         } catch (err) {
           toast(err.message, 'error');
+          btn.innerHTML = `${icon('upload-cloud', 14)} Muqova yuklash`;
+        } finally {
+          btn.disabled = false;
         }
       };
 
@@ -692,7 +686,7 @@ function openEditProfileSheet(user, ctx, onSaved, focusTab = 'info') {
   });
 }
 
-function renderProfileOverview(body, k, approvedEntries, canViewPrivate) {
+function renderProfileOverview(body, k, approvedEntries, canViewPrivate, user) {
   body.innerHTML = `
     <div class="stack-v">
       <div class="grid-3">
@@ -774,7 +768,7 @@ function renderProfileAchievements(body, ctx, entries, canViewPrivate, isOwn) {
                     </td>
                     <td><b>+${e.pts}</b></td>
                     <td>${badgeStatus(e.status)}</td>
-                    ${canViewPrivate ? `<td>${e.fpath ? `<a href="${esc(e.fpath)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 13)} Ochish</a>` : '—'}</td>` : ''}
+                    ${canViewPrivate ? `<td>${e.fpath ? `<a href="${esc(safeUrl(e.fpath))}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 13)} Ochish</a>` : '—'}</td>` : ''}
                   </tr>
                 `).join('')}
               </tbody>
@@ -889,7 +883,7 @@ function renderProfileDocuments(body, visibleEntries, canViewPrivate) {
                       <div style="font-size:11.5px;color:var(--text-muted)">${formatDateUz(e.date)} · ${e.ind}. ${esc(IMAP[e.ind]?.name || '')}</div>
                       <div style="margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;align-items:center">
                         ${badgeStatus(e.status)}
-                        <a href="${esc(e.fpath)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 13)} Ochish</a>
+                        <a href="${esc(safeUrl(e.fpath))}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 13)} Ochish</a>
                       </div>
                     </div>
                   </div>
@@ -906,7 +900,7 @@ function renderProfileDocuments(body, visibleEntries, canViewPrivate) {
                       <td>${e.ind}. ${esc(IMAP[e.ind]?.name || '')}</td>
                       <td>${formatDateUz(e.date)}</td>
                       <td>${badgeStatus(e.status)}</td>
-                      <td style="text-align:right"><a href="${esc(e.fpath)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 13)} Yuklab olish</a></td>
+                      <td style="text-align:right"><a href="${esc(safeUrl(e.fpath))}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 13)} Yuklab olish</a></td>
                     </tr>
                   `).join('')}
                 </tbody>

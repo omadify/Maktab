@@ -211,8 +211,12 @@ export async function compressProofImage(file, { maxDim = 1920, quality = 0.82 }
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return file;
-    ctx.drawImage(bitmap, 0, 0, width, height);
     const targetMime = file.type === 'image/png' && file.size < 350 * 1024 ? 'image/png' : 'image/jpeg';
+    if (targetMime === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, targetMime, quality));
     if (!blob || blob.size >= file.size) return file;
     const baseName = file.name.replace(/\.[^.]+$/, '');
@@ -271,7 +275,7 @@ export const api = {
   async logout() {
     const token = getSessionToken();
     cancelPendingRequests();
-    if (token && v4MigrationAvailable) {
+    if (!isDemoMode() && token && v4MigrationAvailable) {
       try {
         await req('rpc/auth_logout', {
           method: 'POST',
@@ -283,20 +287,14 @@ export const api = {
   },
 
   async changePassword(uid, oldPw, newPw) {
+    if (isDemoMode()) return true;
     const token = getSessionToken();
-    if (token && v4MigrationAvailable) {
-      const res = await req('rpc/auth_change_password', {
-        method: 'POST',
-        body: JSON.stringify({ p_token: token, p_old_pw: oldPw, p_new_pw: newPw })
-      });
-      if (!res?.ok) throw new Error(res?.error || 'Joriy parol noto‘g‘ri.');
-      return true;
-    }
-    const ok = await req('rpc/change_user_password', {
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    const res = await req('rpc/auth_change_password', {
       method: 'POST',
-      body: JSON.stringify({ p_uid: uid, p_old_pw: oldPw, p_new_pw: newPw })
+      body: JSON.stringify({ p_token: token, p_old_pw: oldPw, p_new_pw: newPw })
     });
-    if (!ok) throw new Error('Joriy parol noto‘g‘ri.');
+    if (!res?.ok) throw new Error(res?.error || 'Joriy parol noto‘g‘ri.');
     return true;
   },
 
@@ -400,60 +398,44 @@ export const api = {
   },
 
   async deleteEntry(id) {
+    if (isDemoMode()) return getDemo().deleteEntry(id);
     const token = getSessionToken();
-    if (token && v4MigrationAvailable) {
-      return req('rpc/delete_entry_safe', {
-        method: 'POST',
-        body: JSON.stringify({ p_token: token, p_entry_id: id })
-      });
-    }
-    return req(`entries?id=eq.${id}`, { method: 'DELETE' });
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/delete_entry_safe', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_entry_id: id })
+    });
   },
 
   async createUsers(usersList) {
+    if (isDemoMode()) return getDemo().createUsers(usersList).created;
     const token = getSessionToken();
-    if (token && v4MigrationAvailable) {
-      const res = await req('rpc/admin_create_users', {
-        method: 'POST',
-        body: JSON.stringify({ p_token: token, p_users: usersList })
-      });
-      return res.created || [];
-    }
-    const prepared = usersList.map(u => ({
-      ...u,
-      pw: u.pw || tempPw(),
-      active: u.active ?? 1,
-      must_change: 1
-    }));
-    await req('users', { method: 'POST', body: JSON.stringify(prepared) });
-    return prepared;
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    const res = await req('rpc/admin_create_users', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_users: usersList })
+    });
+    return res.created || [];
   },
 
   async updateUser(id, updates) {
+    if (isDemoMode()) return getDemo().updateUser(id, updates);
     const token = getSessionToken();
-    if (token && v4MigrationAvailable) {
-      return req('rpc/admin_update_user', {
-        method: 'POST',
-        body: JSON.stringify({ p_token: token, p_target_uid: id, p_updates: updates })
-      });
-    }
-    return req(`users?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(updates) });
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/admin_update_user', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_target_uid: id, p_updates: updates })
+    });
   },
 
   async resetUserPassword(u) {
+    if (isDemoMode()) return { ok: true, login: u.login, name: u.name, pw: 'Demo#2026' };
     const token = getSessionToken();
-    if (token && v4MigrationAvailable) {
-      return req('rpc/admin_reset_password', {
-        method: 'POST',
-        body: JSON.stringify({ p_token: token, p_target_uid: u.id })
-      });
-    }
-    const np = tempPw();
-    await req(`users?id=eq.${u.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ pw: np, must_change: 1 })
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    return req('rpc/admin_reset_password', {
+      method: 'POST',
+      body: JSON.stringify({ p_token: token, p_target_uid: u.id })
     });
-    return { ok: true, login: u.login, name: u.name, pw: np };
   },
 
   async fetchMonitoringData(limit = 150) {
@@ -469,8 +451,8 @@ export const api = {
           { id: 2, uid: 101, login: 'a.karimov', user_name: 'Azizbek Karimov', role: 'teacher', success: true, device_type: 'mobile', browser: 'Safari', os: 'iOS', created_at: new Date(Date.now() - 1800000).toISOString() }
         ],
         presence: [
-          { uid: 1, last_seen_at: new Date().toISOString(), active_sessions: 1 },
-          { uid: 101, last_seen_at: new Date(Date.now() - 60000).toISOString(), active_sessions: 1 }
+          { uid: 1, name: 'Alisher Xolmatov', login: 'direktor', role: 'director', subject: 'Maktab direktori', active: 1, last_seen_at: new Date().toISOString(), last_login_at: new Date().toISOString(), active_sessions: 1 },
+          { uid: 101, name: 'Azizbek Karimov', login: 'a.karimov', role: 'teacher', subject: '10-A | Matematika', active: 1, last_seen_at: new Date(Date.now() - 60000).toISOString(), last_login_at: new Date(Date.now() - 1800000).toISOString(), active_sessions: 1 }
         ],
         serverTime: new Date().toISOString()
       };
@@ -496,6 +478,7 @@ export const api = {
   },
 
   async heartbeatPresence() {
+    if (isDemoMode()) return;
     const token = getSessionToken();
     if (!token || !v4MigrationAvailable) return null;
     try {
@@ -524,6 +507,7 @@ export const api = {
   },
 
   async markNotificationRead(id = null) {
+    if (isDemoMode()) return;
     const token = getSessionToken();
     if (!token || !v4MigrationAvailable) return false;
     try {
@@ -540,6 +524,11 @@ export const api = {
      V6 PROFILE, SESSIONS, PERSONAL ACTIVITY, APPEALS & DEVELOPMENT PLAN RPCs
      ======================================================================== */
   async updateMyProfile(updates) {
+    if (isDemoMode()) {
+      const me = getDemo().getCurrentUser();
+      if (me) Object.assign(me, updates);
+      return { ok: true };
+    }
     const token = getSessionToken();
     if (!token) throw new Error('V6 profil tahrirlash uchun server sessiyasi talab qilinadi.');
     try {
@@ -559,6 +548,11 @@ export const api = {
   },
 
   async updateMyPreferences(prefs) {
+    if (isDemoMode()) {
+      const me = getDemo().getCurrentUser();
+      if (me) me.preferences = { ...(me.preferences || {}), ...prefs };
+      return { ok: true };
+    }
     const token = getSessionToken();
     if (!token || !v4MigrationAvailable) return { ok: false, skipped: true };
     try {
@@ -591,6 +585,7 @@ export const api = {
   },
 
   async revokeMySession(sessionId) {
+    if (isDemoMode()) return { ok: true };
     const token = getSessionToken();
     if (!token) throw new Error('Sessiya topilmadi.');
     return req('rpc/revoke_my_session', {
@@ -640,6 +635,7 @@ export const api = {
   },
 
   async createAppeal({ entry_id = null, ind = null, category = 'evaluation_review', subject, message, attachment_name = null, attachment_url = null }) {
+    if (isDemoMode()) return getDemo().createAppeal({ entry_id, ind, category, subject, message, attachment_name, attachment_url });
     const token = getSessionToken();
     if (!token) throw new Error('Murojaat yuborish uchun server sessiyasi talab qilinadi.');
     return req('rpc/create_appeal', {
@@ -658,6 +654,7 @@ export const api = {
   },
 
   async addAppealMessage(appealId, body, attachmentName = null, attachmentUrl = null) {
+    if (isDemoMode()) return getDemo().addAppealMessage(appealId, body);
     const token = getSessionToken();
     if (!token) throw new Error('Sessiya yaroqsiz.');
     return req('rpc/add_appeal_message', {
@@ -673,6 +670,7 @@ export const api = {
   },
 
   async updateAppealStatus(appealId, status, note = '', escalate = false) {
+    if (isDemoMode()) return getDemo().updateAppealStatus(appealId, status, note, escalate);
     const token = getSessionToken();
     if (!token) throw new Error('Sessiya yaroqsiz.');
     return req('rpc/update_appeal_status', {
@@ -708,6 +706,7 @@ export const api = {
   },
 
   async upsertDevGoal(goal) {
+    if (isDemoMode()) return getDemo().upsertDevGoal(goal);
     const token = getSessionToken();
     if (!token) throw new Error('Sessiya yaroqsiz.');
     return req('rpc/upsert_dev_goal', {
@@ -717,6 +716,7 @@ export const api = {
   },
 
   async deleteDevGoal(goalId) {
+    if (isDemoMode()) return getDemo().deleteDevGoal(goalId);
     const token = getSessionToken();
     if (!token) throw new Error('Sessiya yaroqsiz.');
     return req('rpc/delete_dev_goal', {
@@ -726,6 +726,7 @@ export const api = {
   },
 
   async upsertDevTask(task) {
+    if (isDemoMode()) return getDemo().upsertDevTask(task);
     const token = getSessionToken();
     if (!token) throw new Error('Sessiya yaroqsiz.');
     return req('rpc/upsert_dev_task', {
@@ -735,6 +736,7 @@ export const api = {
   },
 
   async deleteDevTask(taskId) {
+    if (isDemoMode()) return getDemo().deleteDevTask(taskId);
     const token = getSessionToken();
     if (!token) throw new Error('Sessiya yaroqsiz.');
     return req('rpc/delete_dev_task', {
@@ -965,7 +967,10 @@ export const api = {
   },
 
   async _uploadToStorage(fileOrBlob, prefix = '') {
-    const origName = fileOrBlob.name || 'image.png';
+    const origName = fileOrBlob.name || (fileOrBlob.type === 'image/jpeg' ? 'image.jpg' : 'image.png');
+    if (isDemoMode()) {
+      return { fname: origName, fpath: null, objectName: null, demo: true };
+    }
     const ext = (origName.split('.').pop() || 'png').toLowerCase();
     const rand = new Uint8Array(6);
     globalThis.crypto.getRandomValues(rand);
@@ -973,15 +978,23 @@ export const api = {
     const cleanName = `${prefix}${Date.now()}_${hex}.${ext}`;
     const uploadUrl = `${CFG.SUPABASE_URL}/storage/v1/object/${CFG.STORAGE_BUCKET}/${cleanName}`;
 
-    const res = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: {
-        apikey: CFG.SUPABASE_KEY,
-        Authorization: `Bearer ${CFG.SUPABASE_KEY}`,
-        'Content-Type': fileOrBlob.type || 'application/octet-stream'
-      },
-      body: fileOrBlob
-    });
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 30000);
+    let res;
+    try {
+      res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          apikey: CFG.SUPABASE_KEY,
+          Authorization: `Bearer ${CFG.SUPABASE_KEY}`,
+          'Content-Type': fileOrBlob.type || 'application/octet-stream'
+        },
+        body: fileOrBlob,
+        signal: ac.signal
+      });
+    } finally {
+      clearTimeout(timer);
+    }
     if (!res.ok) {
       throw new Error('Faylni bulutli saqlashga yuklashda xatolik yuz berdi.');
     }
@@ -990,7 +1003,7 @@ export const api = {
   },
 
   async deleteProofObject(objectName) {
-    if (!objectName) return;
+    if (!objectName || isDemoMode()) return;
     try {
       await fetch(`${CFG.SUPABASE_URL}/storage/v1/object/${CFG.STORAGE_BUCKET}/${objectName}`, {
         method: 'DELETE',

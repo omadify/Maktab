@@ -17,7 +17,7 @@ import {
 
 const FAQ_ITEMS = [
   {
-    q: '130 ballik baholash tizimi qanday hisoblanadi?',
+    q: 'Baholash tizimi qanday hisoblanadi?',
     a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda baholanadi: A bo‘lim (Pedagoglar salohiyati), B bo‘lim (O‘quvchilar yutuqlari) va C bo‘lim (Fan bo‘yicha faollik). Barcha mezonlar cheklovsiz ball tizimi bilan hisoblanadi.'
   },
   {
@@ -73,11 +73,12 @@ export async function renderPublicHome(root, { onOpenLogin }) {
       address: sc.contact?.address || cfg.address || '',
       phone: sc.contact?.phone || cfg.phone || '',
       email: sc.contact?.email || cfg.email || '',
+      telegram: sc.contact?.telegram || '',
       leadership_note: sc.contact?.leadershipNote || cfg.leadership_note || ''
     };
     const faqList = (Array.isArray(sc.faq) && sc.faq.length) ? sc.faq : FAQ_ITEMS;
     const footerText = sc.brand?.footerText || `${schoolName} · Norin IM 26-AF`;
-    const hasContact = Boolean(secVis.showContact !== false && (contact.address || contact.phone || contact.email || contact.leadership_note));
+    const hasContact = Boolean(secVis.showContact !== false && (contact.address || contact.phone || contact.email || contact.telegram || contact.leadership_note));
 
     root.innerHTML = `
       <div class="pub-shell">
@@ -95,10 +96,10 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             </div>
 
             <div class="pub-nav-actions">
-              <a href="#pub-mezon" class="btn btn-ghost btn-sm hide-xs">26-AF Tizimi</a>
-              <a href="#pub-explorer" class="btn btn-ghost btn-sm hide-xs">15 ta mezon</a>
-              <a href="#pub-jarayon" class="btn btn-ghost btn-sm hide-xs">Jarayon</a>
-              <a href="#pub-elonlar" class="btn btn-ghost btn-sm hide-xs">E’lonlar</a>
+              ${secVis.showPillars !== false ? '<a href="#pub-mezon" class="btn btn-ghost btn-sm hide-xs">26-AF Tizimi</a>' : ''}
+              ${secVis.showExplorer !== false ? '<a href="#pub-explorer" class="btn btn-ghost btn-sm hide-xs">Mezonlar</a>' : ''}
+              ${secVis.showProcess !== false ? '<a href="#pub-jarayon" class="btn btn-ghost btn-sm hide-xs">Jarayon</a>' : ''}
+              ${secVis.showAnnouncements !== false ? '<a href="#pub-elonlar" class="btn btn-ghost btn-sm hide-xs">E’lonlar</a>' : ''}
               <button type="button" class="btn btn-ghost btn-icon btn-sm" id="pub-theme-btn" title="Mavzuni almashtirish" aria-label="Mavzuni almashtirish">
                 ${icon(isDark ? 'sun' : 'moon', 17)}
               </button>
@@ -281,8 +282,8 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 <div class="card pub-step-card pub-reveal glass-interactive">
                   <div class="pub-step-num">03</div>
                   <div>
-                    <h3 style="font-size:15.5px;font-weight:700;margin-bottom:4px">Avtomatik 130 ballik limit nazorati</h3>
-                    <p style="font-size:13.5px;color:var(--text-2);margin:0;line-height:1.55">Har bir indikator va A/B/C bo‘limlar bo‘yicha ballar 26-AF buyruq chegaralariga muvofiq hisoblanadi.</p>
+                    <h3 style="font-size:15.5px;font-weight:700;margin-bottom:4px">Avtomatik ball hisoblash tizimi</h3>
+                    <p style="font-size:13.5px;color:var(--text-2);margin:0;line-height:1.55">Har bir indikator va A/B/C bo‘limlar bo‘yicha ballar 26-AF mezonlariga muvofiq avtomatik va cheklovsiz hisoblanadi.</p>
                   </div>
                 </div>
                 <div class="card pub-step-card pub-reveal glass-interactive">
@@ -358,6 +359,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                   ${contact.address ? `<div class="pub-contact-item">${icon('map-pin', 15)}<span>${esc(contact.address)}</span></div>` : ''}
                   ${contact.phone ? `<div class="pub-contact-item">${icon('phone', 15)}<span>${esc(contact.phone)}</span></div>` : ''}
                   ${contact.email ? `<div class="pub-contact-item">${icon('mail', 15)}<span>${esc(contact.email)}</span></div>` : ''}
+                  ${contact.telegram ? `<div class="pub-contact-item">${icon('send', 15)}<span>${esc(contact.telegram)}</span></div>` : ''}
                 </div>
               </div>
             </section>

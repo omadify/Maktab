@@ -24,6 +24,15 @@ function createWindow() {
     }
     return { action: 'deny' };
   });
+
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('file://')) {
+      event.preventDefault();
+      if (url.startsWith('https://') || url.startsWith('http://')) {
+        shell.openExternal(url);
+      }
+    }
+  });
 }
 
 app.whenReady().then(() => {

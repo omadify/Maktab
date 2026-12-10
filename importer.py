@@ -56,8 +56,11 @@ def parse_xlsx_bytes(raw_bytes):
     """Parse the first worksheet of an .xlsx file purely in memory using stdlib zipfile + ET."""
     rows = []
     with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+        max_xml_bytes = 10 * 1024 * 1024
         shared = []
         if "xl/sharedStrings.xml" in zf.namelist():
+            if zf.getinfo("xl/sharedStrings.xml").file_size > max_xml_bytes:
+                raise ValueError("Excel fayli juda katta")
             root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
             for si in root.iter():
                 if si.tag.endswith("}si") or si.tag == "si":
@@ -72,6 +75,8 @@ def parse_xlsx_bytes(raw_bytes):
         if not sheet_name:
             raise ValueError("Excel faylida varaq (sheet) topilmadi")
 
+        if zf.getinfo(sheet_name).file_size > max_xml_bytes:
+            raise ValueError("Excel varag‘i juda katta")
         sroot = ET.fromstring(zf.read(sheet_name))
         for row_el in sroot.iter():
             if not (row_el.tag.endswith("}row") or row_el.tag == "row"):
@@ -85,6 +90,8 @@ def parse_xlsx_bytes(raw_bytes):
                 col_idx = 0
                 for ch in col_letters.upper():
                     col_idx = col_idx * 26 + (ord(ch) - ord("A") + 1)
+                if col_idx > 50:
+                    continue
                 if col_idx > 0:
                     while len(row_vals) < col_idx - 1:
                         row_vals.append("")

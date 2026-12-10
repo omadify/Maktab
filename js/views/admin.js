@@ -1,5 +1,5 @@
 // User Management Pro, Report Center & 2-Column V6 Settings (Appearance, Notifications, Security, Active Sessions)
-import { IND, ROLE, IMAP, SEC, getRanking, extractSubjectLabel, extractHomeroomClass, makeLogin } from '../config.js';
+import { IND, ROLE, IMAP, SEC, getRanking, extractSubjectLabel, extractHomeroomClass, makeLogin, getRoleLabel } from '../config.js';
 import { api, isV4SecurityActive } from '../api.js';
 import { icon } from '../icons.js';
 import {
@@ -568,16 +568,30 @@ function renderBulkImportTab(body, ctx, setLastCreds) {
     if (f.size > 5 * 1024 * 1024) return toast('Import fayli 5 MB dan oshmasligi kerak.', 'error');
     $('#fn').textContent = `${f.name} (${Math.round(f.size / 1024)} KB)`;
     if (f.name.endsWith('.xlsx')) {
-      if (typeof window.XLSX === 'undefined') return toast('Excel kutubxonasi yuklanmoqda, biroz kuting…', 'warning');
-      const r = new FileReader();
-      r.onload = ev => {
-        const wb = window.XLSX.read(ev.target.result, { type: 'binary' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const data = window.XLSX.utils.sheet_to_json(ws, { header: 1 });
-        $('#bt').value = data.filter(row => row && row.length).map(row => row.join('; ')).join('\n');
-        validateAndPreview();
-      };
-      r.readAsBinaryString(f);
+      const loadXlsx = () => new Promise((resolve, reject) => {
+        if (typeof window.XLSX !== 'undefined') return resolve(window.XLSX);
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        s.crossOrigin = 'anonymous';
+        s.onload = () => resolve(window.XLSX);
+        s.onerror = () => reject(new Error('Excel kutubxonasini yuklab bo‘lmadi.'));
+        document.head.appendChild(s);
+      });
+      loadXlsx().then(XLSX => {
+        const r = new FileReader();
+        r.onload = ev => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+            $('#bt').value = data.filter(row => row && row.length).map(row => row.join('; ')).join('\n');
+            validateAndPreview();
+          } catch {
+            toast('Excel faylini o‘qib bo‘lmadi.', 'error');
+          }
+        };
+        r.readAsArrayBuffer(f);
+      }).catch(err => toast(err.message, 'error'));
     } else {
       const r = new FileReader();
       r.onload = ev => { $('#bt').value = ev.target.result; validateAndPreview(); };
@@ -991,7 +1005,8 @@ export function renderSettings(el, ctx) {
       sw.onclick = async () => {
         const nextVal = sw.getAttribute('aria-checked') !== 'true';
         sw.setAttribute('aria-checked', String(nextVal));
-        const nextPrefs = { ...notifPrefs, [r.key]: nextVal };
+        const curPrefs = me.preferences?.notif_prefs || {};
+        const nextPrefs = { ...curPrefs, [r.key]: nextVal };
         me.preferences = { ...(me.preferences || {}), notif_prefs: nextPrefs };
         await api.updateMyPreferences({ notif_prefs: nextPrefs });
         toast('Bildirishnoma sozlamasi saqlandi.', 'success');
@@ -1022,6 +1037,7 @@ export function renderSettings(el, ctx) {
   if (settingsSection === 'sessions') {
     pane.innerHTML = `<div class="card"><div class="skeleton" style="height:140px;width:100%"></div></div>`;
     api.fetchMySessions().then(res => {
+      if (settingsSection !== 'sessions' || !pane.isConnected) return;
       if (!res.available) {
         pane.innerHTML = `<div class="card">${emptyStateHtml({ iconName: 'laptop', title: 'Faol sessiyalar ro‘yxati ulanmagan', desc: 'Ushbu bo‘lim V6 SQL migratsiyasi qo‘llangandan so‘ng faol qurilmalaringizni real vaqtda ko‘rsatadi.' })}</div>`;
         return;

@@ -1,8 +1,8 @@
 // Role-Specific Executive Dashboards, My Results & Deep Analytics V6
-import { IND, IMAP, ROLE, SEC, calcScores, filterEntriesByPeriod, getRanking, getDeadlines, extractSubjectLabel, isIndicatorAllowedForUser, getTotalMaxPoints } from '../config.js';
+import { IND, IMAP, ROLE, SEC, SITE_CONFIG, calcScores, filterEntriesByPeriod, getRanking, getDeadlines, extractSubjectLabel, isIndicatorAllowedForUser } from '../config.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { $, $$, esc, toast, confirmDialog, avatarHtml, badgeStatus, emptyStateHtml, formatDateUz, formatDateTimeTashkent, getTodayTashkent } from '../ui.js';
+import { $, $$, esc, safeUrl, toast, confirmDialog, avatarHtml, badgeStatus, emptyStateHtml, formatDateUz, formatDateTimeTashkent, getTodayTashkent } from '../ui.js';
 import { scoreRingSvg, segmentedScoreRingSvg, syncLiquidPills } from '../motion.js';
 import { renderAreaChart, renderLineChart, renderBarChart, renderHorizontalBarChart, renderDonutChart } from '../charts.js';
 
@@ -140,13 +140,13 @@ function renderDirectorDashboard(el, ctx) {
         <div class="bento-card bento-focal glass-interactive glass-specular bento-col-8 stagger-item bento-focal-split">
           <div style="min-width:0">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-              <span class="badge badge-primary">${curYear - 1}–${curYear} o‘quv yili</span>
+              <span class="badge badge-primary">${new Date().getMonth() >= 8 ? `${curYear}–${curYear + 1}` : `${curYear - 1}–${curYear}`} o‘quv yili</span>
               <span class="badge badge-neutral">26-AF · Cheklovsiz reyting</span>
               <span style="font-size:12px;color:var(--text-muted)">${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</span>
             </div>
             <h1 class="page-title" style="font-size:26px">${getGreetingUz()}, ${esc(me.name.split(' ')[0])}</h1>
             <p class="page-desc" style="font-size:13.5px;margin-top:6px">
-              Norin tuman ixtisoslashtirilgan maktabi — pedagoglar samaradorligi, tasdiqlash navbati va murojaatlar boshqaruv markazi.
+              ${esc(SITE_CONFIG.brand?.schoolName || 'Norin tuman ixtisoslashtirilgan maktabi')} — pedagoglar samaradorligi, tasdiqlash navbati va murojaatlar boshqaruv markazi.
             </p>
             <div class="page-actions" style="margin-top:18px">
               <button type="button" class="btn btn-primary" id="dir-reviews">${icon('check-circle', 15)} Tasdiqlash (${pendingEntries.length})</button>
@@ -573,16 +573,12 @@ function renderTeacherDashboard(el, ctx) {
   const waitA = Math.round(waitSum('A') * 10) / 10;
   const waitB = Math.round(waitSum('B') * 10) / 10;
   const waitC = Math.round(waitSum('C') * 10) / 10;
-  const remA = Math.max(0, Math.round((50 - k.A) * 10) / 10);
-  const remB = Math.max(0, Math.round((30 - k.B) * 10) / 10);
-  const remC = Math.max(0, Math.round((50 - k.C) * 10) / 10);
-
   const opportunities = IND
-    .filter(i => i.max != null && isIndicatorAllowedForUser(i.id, me))
+    .filter(i => isIndicatorAllowedForUser(i.id, me))
     .map(i => {
       const st = k.by[i.id] || { ok: 0, wait: 0 };
-      const remaining = Math.max(0, Math.round((i.max - st.ok - st.wait) * 10) / 10);
-      return { ...i, ok: st.ok, wait: st.wait, remaining };
+      const topPts = (i.types || []).reduce((m, t) => Math.max(m, Number(t[1] || 0)), 0);
+      return { ...i, ok: st.ok, wait: st.wait, remaining: st.ok === 0 && st.wait === 0 ? topPts : 0 };
     })
     .filter(x => x.remaining > 0)
     .sort((a, b) => b.remaining - a.remaining)
@@ -809,7 +805,7 @@ export function renderMyResults(el, ctx) {
                       <td>
                         <div style="font-weight:500">${esc(e.type)} × ${e.qty} ta</div>
                         <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">${esc(e.descr)}</div>
-                        ${e.fpath ? `<a href="${esc(e.fpath)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;margin-top:4px">${icon('paperclip', 12)} Tasdiqlovchi hujjat</a>` : ''}
+                        ${safeUrl(e.fpath) ? `<a href="${esc(safeUrl(e.fpath))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;margin-top:4px">${icon('paperclip', 12)} Tasdiqlovchi hujjat</a>` : ''}
                         ${e.note ? `<div style="font-size:12px;color:var(--error);margin-top:4px">Mas’ul izohi: ${esc(e.note)}</div>` : ''}
                       </td>
                       <td><b>+${e.pts}</b></td>
@@ -840,7 +836,7 @@ export function renderMyResults(el, ctx) {
                   <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px">${esc(e.descr)}</div>
                   ${e.note ? `<div style="font-size:12px;color:var(--error);margin-top:6px">Izoh: ${esc(e.note)}</div>` : ''}
                   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-                    ${e.fpath ? `<a href="${esc(e.fpath)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 13)} Hujjat</a>` : ''}
+                    ${safeUrl(e.fpath) ? `<a href="${esc(safeUrl(e.fpath))}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${icon('external-link', 13)} Hujjat</a>` : ''}
                     ${e.status === 'rejected' ? `<button type="button" class="btn btn-secondary btn-sm" data-appeal-entry="${e.id}">${icon('message-square', 13)} Apellyatsiya</button>` : ''}
                     ${e.status !== 'approved' ? `<button type="button" class="btn btn-danger btn-sm" data-del-entry="${e.id}">${icon('trash-2', 14)} O‘chirish</button>` : ''}
                   </div>

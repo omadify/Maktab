@@ -12,6 +12,14 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({
   "'": '&#39;'
 }[m]));
 
+// Strict URL sanitizer — blocks javascript:, data:, vbscript:, quotes & CSS injection characters
+export function safeUrl(url) {
+  const raw = String(url ?? '').trim();
+  if (!raw || /[\s"'`<>()\\]/.test(raw)) return '';
+  if (/^https?:\/\//i.test(raw) || (raw.startsWith('/') && !raw.startsWith('//'))) return raw;
+  return '';
+}
+
 // RFC-4180 CSV escaping + Formula Injection defense (=, +, -, @, tab, CR)
 export function csvCell(s) {
   let v = String(s ?? '');
@@ -178,6 +186,7 @@ export function toast(message, type = 'info', duration = 3800) {
 let activeModalCleanup = null;
 let previousFocusEl = null;
 let modalCloseGuard = null;
+let pendingConfirmResolve = null;
 
 export function setModalCloseGuard(fn) {
   modalCloseGuard = fn;
@@ -189,6 +198,11 @@ export async function closeModal(force = false) {
     if (!allow) return false;
   }
   modalCloseGuard = null;
+  if (pendingConfirmResolve) {
+    const fn = pendingConfirmResolve;
+    pendingConfirmResolve = null;
+    fn(false);
+  }
   const root = document.getElementById('modal-root');
   if (root) root.innerHTML = '';
   if (activeModalCleanup) {
@@ -296,6 +310,14 @@ export function openDetailDrawer({ title, subtitle = '', bodyHtml, footerHtml = 
 
 export function confirmDialog({ title, message, confirmText = 'Tasdiqlash', cancelText = 'Bekor qilish', danger = false }) {
   return new Promise(resolve => {
+    let settled = false;
+    const finish = val => {
+      if (settled) return;
+      settled = true;
+      pendingConfirmResolve = null;
+      resolve(val);
+    };
+    pendingConfirmResolve = finish;
     openModal({
       title,
       bodyHtml: `<p style="margin:0;color:var(--text-2);line-height:1.6">${esc(message)}</p>`,
@@ -304,8 +326,8 @@ export function confirmDialog({ title, message, confirmText = 'Tasdiqlash', canc
         <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cfm-ok">${esc(confirmText)}</button>
       `,
       onMount: panel => {
-        panel.querySelector('#cfm-cancel').onclick = () => { closeModal(true); resolve(false); };
-        panel.querySelector('#cfm-ok').onclick = () => { closeModal(true); resolve(true); };
+        panel.querySelector('#cfm-cancel').onclick = () => { finish(false); closeModal(true); };
+        panel.querySelector('#cfm-ok').onclick = () => { finish(true); closeModal(true); };
       }
     });
   });
@@ -331,8 +353,9 @@ export function avatarHtml(name, size = '', avatarUrl = null) {
   for (let i = 0; i < String(name).length; i++) hash = (hash * 31 + String(name).charCodeAt(i)) | 0;
   const [bg, fg, bd] = AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
   const sizeCls = size ? ` avatar-${size}` : '';
-  if (avatarUrl) {
-    return `<span class="avatar${sizeCls}" style="background:${bg};color:${fg};border-color:${bd}" aria-hidden="true"><img class="avatar-img" src="${esc(avatarUrl)}" alt="${esc(name || '')}" onerror="this.remove()"><span>${esc(initials)}</span></span>`;
+  const cleanAvatar = safeUrl(avatarUrl);
+  if (cleanAvatar) {
+    return `<span class="avatar${sizeCls}" style="background:${bg};color:${fg};border-color:${bd}" aria-hidden="true"><img class="avatar-img" src="${esc(cleanAvatar)}" alt="${esc(name || '')}" onerror="this.remove()"><span>${esc(initials)}</span></span>`;
   }
   return `<span class="avatar${sizeCls}" style="background:${bg};color:${fg};border-color:${bd}" aria-hidden="true">${esc(initials)}</span>`;
 }
