@@ -27,8 +27,8 @@ jobs:
       - name: Install Electron & electron-builder
         run: npm install --no-save electron electron-builder
 
-      - name: Package Windows EXE (NSIS & Portable)
-        run: npx electron-builder --win nsis portable --publish never
+      - name: Package Windows EXE (NSIS Installer)
+        run: npx electron-builder --win nsis --publish never
 
       - name: Upload Windows EXE artifacts
         uses: actions/upload-artifact@v4
