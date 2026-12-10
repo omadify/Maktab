@@ -33,7 +33,7 @@ function appealBadge(status) {
 export function renderAppeals(el, ctx) {
   const { me, users, entries, appeals } = ctx;
   const userMap = new Map(users.map(u => [u.id, u]));
-  const isStaff = ['director', 'it_admin', 'reviewer'].includes(me.role);
+  const isStaff = ['director', 'owner', 'it_admin', 'reviewer'].includes(me.role);
   const canCreate = me.role === 'teacher';
 
   if (!appeals?.available) {
@@ -104,7 +104,7 @@ export function renderAppeals(el, ctx) {
     const owner = userMap.get(ap.uid);
     const msgs = ap.messages || [];
     const linkedEntry = ap.entry_id ? entries.find(e => e.id === ap.entry_id) : null;
-    const canManageCase = ['director', 'it_admin'].includes(me.role) || (me.role === 'reviewer' && ap.uid !== me.id);
+    const canManageCase = ['director', 'owner', 'it_admin'].includes(me.role) || (me.role === 'reviewer' && ap.uid !== me.id);
 
     return `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--border)">

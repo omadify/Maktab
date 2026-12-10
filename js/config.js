@@ -263,6 +263,167 @@ export const ROLE = {
   director: 'Maktab direktori'
 };
 
+export function isOwnerRole(role) {
+  return role === 'owner';
+}
+
+export function isDirectorOrOwner(role) {
+  return role === 'director' || role === 'owner';
+}
+
+export function getRoleLabel(role) {
+  if (role === 'owner') return 'Platforma egasi';
+  return ROLE[role] || role || 'Xodim';
+}
+
+export const ACCENT_PRESETS = {
+  royal:   { label: 'Qirollik ko‘k', hex: '#2563eb', hover: '#1d4ed8', soft: 'rgba(37, 99, 235, 0.11)', glow: 'rgba(37, 99, 235, 0.24)' },
+  emerald: { label: 'Zumrad yashil', hex: '#059669', hover: '#047857', soft: 'rgba(5, 150, 105, 0.11)', glow: 'rgba(5, 150, 105, 0.24)' },
+  indigo:  { label: 'Indigo premium', hex: '#4f46e5', hover: '#4338ca', soft: 'rgba(79, 70, 229, 0.11)', glow: 'rgba(79, 70, 229, 0.24)' },
+  amber:   { label: 'Oltin qahrabo', hex: '#d97706', hover: '#b45309', soft: 'rgba(217, 119, 6, 0.12)', glow: 'rgba(217, 119, 6, 0.24)' },
+  violet:  { label: 'Binafsha', hex: '#7c3aed', hover: '#6d28d9', soft: 'rgba(124, 58, 237, 0.11)', glow: 'rgba(124, 58, 237, 0.24)' },
+  rose:    { label: 'Yoqut qizil', hex: '#e11d48', hover: '#be123c', soft: 'rgba(225, 29, 72, 0.11)', glow: 'rgba(225, 29, 72, 0.24)' }
+};
+
+function createDefaultSiteConfig() {
+  return {
+    brand: {
+      schoolName: 'Norin tuman ixtisoslashtirilgan maktabi',
+      shortName: 'Norin IM',
+      subLabel: 'Rasmiy reyting va samaradorlik platformasi',
+      badgeText: '26-AF Buyruq Standarti',
+      footerText: 'Norin tuman ixtisoslashtirilgan maktabi · Norin IM'
+    },
+    hero: {
+      title: 'Norin tuman ixtisoslashtirilgan maktabi',
+      tagline: 'Pedagoglar salohiyati va natijadorligini baholashning yagona raqamli platformasi',
+      lead: 'O‘qituvchilar salohiyati, o‘quvchilar yutuqlari va fan bo‘yicha faollikni shaffof, adolatli va hujjatlashtirilgan tarzda baholash ekotizimi.',
+      primaryCta: 'Xodimlar kabinetiga kirish',
+      secondaryCta: 'Mezonlarni ko‘rish',
+      noticeBanner: ''
+    },
+    sections: {
+      showHeroStats: true,
+      showPillars: true,
+      showExplorer: true,
+      showProcess: true,
+      showFaq: true,
+      showAnnouncements: true,
+      showContact: true
+    },
+    contact: {
+      leadershipNote: 'Maktab ma’muriyati va 26-AF baholash komissiyasi dushanba–shanba 08:00 – 17:00 oralig‘ida faoliyat yuritadi.',
+      address: 'Namangan viloyati, Norin tumani',
+      phone: '',
+      email: '',
+      telegram: ''
+    },
+    theme: {
+      accentPreset: 'royal',
+      accent: '#2563eb',
+      radius: 16,
+      defaultMode: 'system',
+      customCss: ''
+    },
+    modules: {
+      announcements: true,
+      appeals: true,
+      dev_plan: true,
+      criteria: true,
+      ranking: true,
+      monitoring: true,
+      maintenanceMode: false,
+      maintenanceMessage: 'Platformada texnik yangilanish olib borilmoqda. Tez orada qayta ishga tushadi.'
+    },
+    faq: [
+      {
+        q: 'Baholash tizimi qanday hisoblanadi?',
+        a: '26-AF-sonli buyruqqa muvofiq pedagog faoliyati uch bo‘limda (A — Pedagoglar salohiyati, B — O‘quvchilar yutuqlari, C — Fan bo‘yicha faollik) hamda ijro intizomi mezonlari asosida avtomatik hisoblanadi.'
+      },
+      {
+        q: 'Yuborilgan yutuqlarni kim tasdiqlaydi?',
+        a: 'Har bir kiritilgan yutuq va yuklangan PDF/skan hujjat faqat tegishli yo‘nalishga biriktirilgan mas’ul ekspert yoki maktab direktori tomonidan ko‘rib chiqiladi.'
+      },
+      {
+        q: 'Baholash natijasidan norozi bo‘lganda nima qilish mumkin?',
+        a: 'Pedagoglar shaxsiy kabinetdagi «Murojaatlar va apellyatsiyalar» bo‘limi orqali asoslantirilgan murojaat yuborishlari mumkin. Barcha qarorlar audit tarixida saqlanadi.'
+      },
+      {
+        q: 'Shaxsiy ma’lumotlar va hujjatlar xavfsizligi qanday ta’minlangan?',
+        a: 'Ommaviy bosh sahifada hech qanday shaxsiy reyting ballari yoki hujjatlar ko‘rsatilmaydi. Barcha ichki ma’lumotlar rolga asoslangan kirish nazorati (RBAC) orqali himoyalangan.'
+      }
+    ]
+  };
+}
+
+export const DEFAULT_SITE_CONFIG = createDefaultSiteConfig();
+export const SITE_CONFIG = createDefaultSiteConfig();
+
+export function exportSiteConfig() {
+  return JSON.parse(JSON.stringify(SITE_CONFIG));
+}
+
+function hexToRgba(hex, alpha) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || '').trim());
+  if (!m) return `rgba(37, 99, 235, ${alpha})`;
+  return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
+}
+
+export function applySiteThemeToDom() {
+  if (typeof document === 'undefined') return;
+  const rootEl = document.documentElement;
+  const t = SITE_CONFIG.theme || {};
+  const preset = ACCENT_PRESETS[t.accentPreset];
+  const hex = (t.accent && /^#[0-9a-f]{6}$/i.test(t.accent)) ? t.accent : (preset?.hex || '#2563eb');
+  rootEl.style.setProperty('--primary', hex);
+  rootEl.style.setProperty('--primary-hover', preset && preset.hex.toLowerCase() === hex.toLowerCase() ? preset.hover : hex);
+  rootEl.style.setProperty('--primary-soft', hexToRgba(hex, 0.11));
+  rootEl.style.setProperty('--primary-glow', hexToRgba(hex, 0.24));
+  rootEl.style.setProperty('--primary-border', hexToRgba(hex, 0.28));
+  const rad = Number(t.radius);
+  if (Number.isFinite(rad) && rad >= 6 && rad <= 28) {
+    rootEl.style.setProperty('--radius-lg', `${rad}px`);
+  }
+  if (SITE_CONFIG.brand?.shortName) {
+    document.title = `${SITE_CONFIG.brand.shortName} — ${SITE_CONFIG.brand.subLabel || 'Reyting platformasi'}`;
+  }
+  let styleTag = document.getElementById('owner-custom-css');
+  const css = String(t.customCss || '').trim();
+  if (css) {
+    if (!styleTag) {
+      styleTag = document.createElement('style');
+      styleTag.id = 'owner-custom-css';
+      document.head.appendChild(styleTag);
+    }
+    styleTag.textContent = css;
+  } else if (styleTag) {
+    styleTag.remove();
+  }
+}
+
+export function applySiteConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') return exportSiteConfig();
+  for (const key of ['brand', 'hero', 'sections', 'contact', 'theme', 'modules']) {
+    if (cfg[key] && typeof cfg[key] === 'object') {
+      Object.assign(SITE_CONFIG[key], cfg[key]);
+    }
+  }
+  if (Array.isArray(cfg.faq)) {
+    const cleanFaq = cfg.faq
+      .filter(item => item && String(item.q || '').trim() && String(item.a || '').trim())
+      .map(item => ({ q: String(item.q).trim(), a: String(item.a).trim() }));
+    if (cleanFaq.length > 0) {
+      SITE_CONFIG.faq.splice(0, SITE_CONFIG.faq.length, ...cleanFaq);
+    }
+  }
+  applySiteThemeToDom();
+  return exportSiteConfig();
+}
+
+export function resetSiteConfig() {
+  return applySiteConfig(createDefaultSiteConfig());
+}
+
 export function calcAuthoritativePts(indId, typeName, qty) {
   const ind = IMAP[Number(indId)];
   const q = Number(qty);

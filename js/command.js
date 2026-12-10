@@ -47,16 +47,16 @@ export function buildNotifications(ctx) {
       action: () => {
         api.markNotificationRead(sn.id);
         if (isAppeal) ctx.navigate('appeals');
-        else ctx.navigate(me.role === 'director' || me.role === 'it_admin' ? 'dashboard' : 'my_results');
+        else ctx.navigate(['director', 'owner', 'it_admin'].includes(me.role) ? 'dashboard' : 'my_results');
       }
     });
   }
 
   // 2. Pending review tasks for Director & Reviewer
-  if ((me.role === 'director' || me.role === 'reviewer') && prefs.reviews !== false) {
+  if ((['director', 'owner', 'reviewer'].includes(me.role)) && prefs.reviews !== false) {
     const pending = entries.filter(e => {
       if (e.status !== 'pending') return false;
-      if (me.role === 'director') return true;
+      if (me.role === 'director' || me.role === 'owner') return true;
       const ind = IMAP[e.ind];
       return ind && ind.resp.includes(me.name);
     });
@@ -75,7 +75,7 @@ export function buildNotifications(ctx) {
   }
 
   // 3. Open appeals waiting for action
-  if ((me.role === 'director' || me.role === 'reviewer') && prefs.appeals !== false) {
+  if ((['director', 'owner', 'reviewer'].includes(me.role)) && prefs.appeals !== false) {
     const openAppeals = appeals.filter(a => a.status === 'new' || a.status === 'in_review' || a.status === 'needs_info');
     if (openAppeals.length > 0) {
       const id = `open_appeals_${openAppeals.length}`;
@@ -159,7 +159,7 @@ export function buildNotifications(ctx) {
       desc: `${deadlines.n20} kun qoldi (har oyning 20-sanasi)`,
       action: () => {
         markLocalNotifRead(d20Id);
-        ctx.navigate(['director', 'it_admin'].includes(me.role) ? 'reports' : 'add_entry');
+        ctx.navigate(['director', 'owner', 'it_admin'].includes(me.role) ? 'reports' : 'add_entry');
       }
     });
 
@@ -196,7 +196,7 @@ export function buildNotifications(ctx) {
 export function openGlobalSearch(ctx) {
   const { me, users, entries, announcements = { rows: [] }, navigate, openProfile, navPages = [] } = ctx;
   const ranking = getRanking(users, entries);
-  const canSeeStaffUsers = ['director', 'it_admin', 'reviewer'].includes(me.role);
+  const canSeeStaffUsers = ['director', 'owner', 'it_admin', 'reviewer'].includes(me.role);
   const annRows = Array.isArray(announcements) ? announcements : (announcements?.rows || []);
   let selectedIdx = 0;
 
@@ -355,7 +355,7 @@ export function openGlobalSearch(ctx) {
         // 5. Permitted entries (when query >= 2 chars)
         if (query.length >= 2) {
           const visibleEntries = entries.filter(e => {
-            if (me.role === 'director') return true;
+            if (me.role === 'director' || me.role === 'owner') return true;
             if (me.role === 'reviewer') {
               const ind = IMAP[e.ind];
               return e.uid === me.id || (ind && ind.resp.includes(me.name));
@@ -384,7 +384,7 @@ export function openGlobalSearch(ctx) {
                   `,
                   onSelect: () => {
                     closeModal(true);
-                    if (e.status === 'pending' && ['director', 'reviewer'].includes(me.role)) {
+                    if (e.status === 'pending' && ['director', 'owner', 'reviewer'].includes(me.role)) {
                       navigate('reviews');
                     } else {
                       openProfile(e.uid);

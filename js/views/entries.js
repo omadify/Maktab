@@ -576,7 +576,7 @@ export function renderAddEntry(el, ctx) {
 export function renderReviews(el, ctx) {
   const { me, users, entries } = ctx;
   const userMap = new Map(users.map(u => [u.id, u]));
-  const isDirector = me.role === 'director';
+  const isDirector = me.role === 'director' || me.role === 'owner';
 
   const scopedEntries = entries.filter(e => {
     if (isDirector) return true;
@@ -836,7 +836,7 @@ export function renderReviews(el, ctx) {
    ========================================================================== */
 export function renderCriteria(el, ctx) {
   const highlightId = ctx.params?.highlightInd || null;
-  const isDirector = ctx.me.role === 'director';
+  const isDirector = ctx.me.role === 'director' || ctx.me.role === 'owner';
   if (!isDirector) critState.editing = false;
 
   // Working draft when director is in edit mode

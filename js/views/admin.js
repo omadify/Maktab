@@ -82,7 +82,7 @@ function renderCredBanner(list) {
    ========================================================================== */
 export function renderAdmin(el, ctx) {
   const { me, users, monitoring, lastCreds, setLastCreds } = ctx;
-  const isDirector = me.role === 'director';
+  const isDirector = me.role === 'director' || me.role === 'owner';
   const teachersCount = users.filter(u => u.role === 'teacher').length;
   const reviewersCount = users.filter(u => u.role === 'reviewer').length;
   const activeCount = users.filter(u => u.active).length;
@@ -666,7 +666,7 @@ function renderBulkImportTab(body, ctx, setLastCreds) {
    ========================================================================== */
 export function renderReports(el, ctx) {
   const { me, users, entries } = ctx;
-  const isStaff = ['director', 'reviewer'].includes(me.role);
+  const isStaff = ['director', 'owner', 'reviewer'].includes(me.role);
   const ranking = getRanking(users, entries);
   const userMap = new Map(users.map(u => [u.id, u]));
   const subjects = Array.from(new Set(ranking.map(r => extractSubjectLabel(r.subject)))).sort();

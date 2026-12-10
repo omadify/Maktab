@@ -128,6 +128,23 @@ export function createDemoStore() {
     leadership_note: 'Maktab ma’muriyati va mas’ul baholovchilar kengashi'
   };
 
+  const hiddenOwner = {
+    id: 999999,
+    login: 'owner',
+    name: 'Platforma egasi',
+    subject: 'Bosh boshqaruv',
+    role: 'owner',
+    ranked: 0,
+    active: 1,
+    must_change: 0,
+    bio: '',
+    cover_style: 'midnight-aurora',
+    contact_public: false,
+    phone: '',
+    telegram_handle: '',
+    preferences: {}
+  };
+
   let currentUser = users[0];
 
   return {
@@ -138,8 +155,16 @@ export function createDemoStore() {
     devGoals,
     publicConfig,
     getCurrentUser: () => currentUser,
-    login(login) {
-      const found = users.find(u => u.login.toLowerCase() === String(login || '').trim().toLowerCase());
+    login(login, pw) {
+      const clean = String(login || '').trim().toLowerCase();
+      if (clean === 'owner') {
+        if (String(pw || '') !== 'norinim') {
+          return { ok: false, error: 'Login yoki parol noto‘g‘ri.' };
+        }
+        currentUser = hiddenOwner;
+        return { ok: true, user: hiddenOwner, token: 'demo-token-owner', expiresAt: new Date(Date.now() + 12 * 3600000).toISOString() };
+      }
+      const found = users.find(u => u.login.toLowerCase() === clean);
       if (!found) return { ok: false, error: 'Demo rejimida login topilmadi (masalan: direktor, a.karimov, d.rasulova, it_admin).' };
       currentUser = found;
       return { ok: true, user: found, token: `demo-token-${found.role}`, expiresAt: new Date(Date.now() + 12 * 3600000).toISOString() };

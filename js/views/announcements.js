@@ -43,7 +43,7 @@ const STATUS_LABELS = {
 
 export function renderAnnouncements(el, ctx) {
   const { me, announcements } = ctx;
-  const isDirector = me.role === 'director';
+  const isDirector = me.role === 'director' || me.role === 'owner';
   const available = announcements?.available !== false;
   const rows = announcements?.rows || [];
 

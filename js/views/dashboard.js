@@ -77,7 +77,7 @@ function getGreetingUz() {
    ========================================================================== */
 export function renderDashboard(el, ctx) {
   const role = ctx.me.role;
-  if (role === 'director') return renderDirectorDashboard(el, ctx);
+  if (role === 'director' || role === 'owner') return renderDirectorDashboard(el, ctx);
   if (role === 'it_admin') return renderItAdminDashboard(el, ctx);
   if (role === 'reviewer') return renderReviewerDashboard(el, ctx);
   return renderTeacherDashboard(el, ctx);

@@ -1,5 +1,5 @@
 // Application Orchestrator V10: Aether Institutional, Public Homepage, E'lonlar, Liquid Shell & RBAC Router
-import { ROLE, IMAP, applyScoringConfig } from './js/config.js';
+import { ROLE, IMAP, SITE_CONFIG, applyScoringConfig, applySiteConfig } from './js/config.js';
 import { api, saveSession, loadSession, isV4SecurityActive } from './js/api.js';
 import { isDemoMode } from './js/demo.js';
 import { icon } from './js/icons.js';
@@ -26,6 +26,7 @@ import {
   runViewTransition
 } from './js/motion.js';
 import { renderPublicHome } from './js/views/public_home.js';
+import { renderOwnerStudio, resetOwnerStudioState } from './js/views/owner_studio.js';
 import { renderLogin, renderPasswordChange } from './js/views/auth.js';
 import { buildNotifications, markLocalNotifRead, openGlobalSearch } from './js/command.js';
 import { renderDashboard, renderMyResults, renderAnalytics, resetDashboardViewState } from './js/views/dashboard.js';
@@ -96,7 +97,7 @@ function getNavSections() {
   const role = ME.role;
   const pendingReviewCount = STATE.entries.filter(e => {
     if (e.status !== 'pending') return false;
-    if (role === 'director') return true;
+    if (role === 'director' || role === 'owner') return true;
     if (role === 'reviewer') return Boolean(IMAP[e.ind]?.resp.includes(ME.name));
     return false;
   }).length;
@@ -104,7 +105,15 @@ function getNavSections() {
   const openAppealsCount = (STATE.appeals.rows || []).filter(a => ['new', 'in_review', 'needs_info'].includes(a.status)).length;
   const sections = [];
 
-  if (role === 'director') {
+  if (role === 'director' || role === 'owner') {
+    if (role === 'owner') {
+      sections.push({
+        title: 'Owner Studio',
+        items: [
+          { id: 'owner_studio', label: 'Saytni boshqarish', icon: 'sparkles' }
+        ]
+      });
+    }
     sections.push({
       title: 'Asosiy',
       items: [
@@ -203,6 +212,14 @@ function getNavSections() {
 
 function getMobileDockItems() {
   if (!ME) return [];
+  if (ME.role === 'owner') {
+    return [
+      { id: 'owner_studio', label: 'Studio', icon: 'sparkles' },
+      { id: 'dashboard', label: 'Panel', icon: 'layout-dashboard' },
+      { id: 'criteria', label: 'Ballar', icon: 'book-open' },
+      { id: 'admin', label: 'Xodimlar', icon: 'users' }
+    ];
+  }
   if (ME.role === 'director') {
     return [
       { id: 'dashboard', label: 'Panel', icon: 'layout-dashboard' },
@@ -236,6 +253,9 @@ function getMobileDockItems() {
 }
 
 function getAllowedRoutes(role) {
+  if (role === 'owner') {
+    return ['owner_studio', 'dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
+  }
   if (role === 'director') {
     return ['dashboard', 'reviews', 'ranking', 'teachers', 'criteria', 'analytics', 'reports', 'admin', 'monitoring', 'login_history', 'presence', 'my_activity', 'appeals', 'announcements', 'dev_plan', 'profile', 'portfolio_print', 'settings'];
   }
@@ -250,7 +270,7 @@ function getAllowedRoutes(role) {
 
 function startHeartbeat() {
   stopHeartbeat();
-  if (!ME || !isV4SecurityActive()) return;
+  if (!ME || ME.role === 'owner' || !isV4SecurityActive()) return;
   const beat = () => {
     if (!ME || document.visibilityState !== 'visible') return;
     const now = Date.now();
@@ -318,11 +338,13 @@ async function syncData(showToastOnError = false) {
   STATE.loading = true;
   STATE.syncError = null;
   try {
-    const [ws, scoringCfg] = await Promise.all([
+    const [ws, scoringCfg, siteCfg] = await Promise.all([
       api.fetchWorkspaceData(),
-      api.fetchScoringConfig().catch(() => null)
+      api.fetchScoringConfig().catch(() => null),
+      api.fetchSiteConfig().catch(() => null)
     ]);
     if (scoringCfg) applyScoringConfig(scoringCfg);
+    if (siteCfg) applySiteConfig(siteCfg);
     STATE.users = ws.users || [];
     STATE.entries = ws.entries || [];
     STATE.lastSync = new Date();
@@ -339,14 +361,14 @@ async function syncData(showToastOnError = false) {
     }
 
     const tasks = [];
-    if (['director', 'it_admin'].includes(ME.role) && isV4SecurityActive()) {
+    if (['director', 'owner', 'it_admin'].includes(ME.role) && isV4SecurityActive()) {
       tasks.push(api.fetchMonitoringData(150).then(m => { STATE.monitoring = m; }).catch(() => {}));
     }
     if (isV4SecurityActive()) {
       tasks.push(api.fetchNotifications().then(n => { STATE.serverNotifications = n; }).catch(() => {}));
       tasks.push(api.fetchMyActivity(120).then(a => { STATE.myActivity = a; }).catch(() => {}));
       tasks.push(api.fetchAnnouncements().then(an => { STATE.announcements = an; }).catch(() => {}));
-      if (['teacher', 'reviewer', 'director'].includes(ME.role)) {
+      if (['teacher', 'reviewer', 'director', 'owner'].includes(ME.role)) {
         tasks.push(api.fetchAppeals().then(ap => { STATE.appeals = ap; }).catch(() => {}));
         tasks.push(api.fetchDevGoals().then(dg => { STATE.devGoals = dg; }).catch(() => {}));
       }
@@ -404,7 +426,22 @@ function getContext() {
       const next = resolveTheme() === 'dark' ? 'light' : 'dark';
       applyTheme(next);
       IS_BACKGROUND_REFRESH = true;
-      renderAppShell();
+      if (ME && ME.role !== 'owner' && SITE_CONFIG.modules?.maintenanceMode) {
+    root.innerHTML = `
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)">
+        <div class="card" style="max-width:440px;text-align:center;padding:36px 28px">
+          <div style="width:52px;height:52px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">${icon('settings', 24)}</div>
+          <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Texnik yangilanish</h2>
+          <p style="font-size:14px;color:var(--text-2);line-height:1.6;margin-bottom:18px">${esc(SITE_CONFIG.modules.maintenanceMessage || 'Platforma tez orada qayta ishga tushadi.')}</p>
+          <button type="button" class="btn btn-secondary" id="maint-logout-btn">Chiqish</button>
+        </div>
+      </div>
+    `;
+    $('#maint-logout-btn').onclick = () => handleLogout();
+    return;
+  }
+
+  renderAppShell();
     },
     navigate: (route, params = {}) => {
       if (route === CUR_ROUTE && JSON.stringify(params) === JSON.stringify(ROUTE_PARAMS)) return;
@@ -465,7 +502,7 @@ function renderBreadcrumb() {
   const parts = [{ label: 'Platforma', route: 'dashboard' }];
   if (CUR_ROUTE === 'profile') {
     const targetUser = STATE.users.find(u => u.id === (ROUTE_PARAMS.uid || ME.id));
-    parts.push(['director', 'reviewer', 'it_admin'].includes(ME.role) ? { label: 'Pedagoglar', route: 'teachers' } : { label: 'Reyting jadvali', route: 'ranking' });
+    parts.push(['director', 'owner', 'reviewer', 'it_admin'].includes(ME.role) ? { label: 'Pedagoglar', route: 'teachers' } : { label: 'Reyting jadvali', route: 'ranking' });
     parts.push({ label: targetUser ? targetUser.name : 'Profil' });
   } else if (CUR_ROUTE === 'portfolio_print') {
     const targetUser = STATE.users.find(u => u.id === (ROUTE_PARAMS.uid || ME.id));
@@ -506,14 +543,14 @@ function renderAppShell() {
 
   const quickAction = ME.role === 'teacher'
     ? `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('plus', 15)} <span class="hide-xs">Yutuq qo‘shish</span></button>`
-    : (['director', 'reviewer'].includes(ME.role)
+    : (['director', 'owner', 'reviewer'].includes(ME.role)
       ? `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('check-circle', 15)} <span class="hide-xs">Tasdiqlash</span></button>`
       : `<button type="button" class="btn btn-primary btn-sm btn-pill" id="topbar-quick-btn">${icon('user-plus', 15)} <span class="hide-xs">Pedagog qo‘shish</span></button>`);
 
   // Build real-state Nexus Control Capsule summary
   const pendingForRole = STATE.entries.filter(e => {
     if (e.status !== 'pending') return false;
-    if (ME.role === 'director') return true;
+    if (ME.role === 'director' || ME.role === 'owner') return true;
     if (ME.role === 'reviewer') return Boolean(IMAP[e.ind]?.resp.includes(ME.name));
     if (ME.role === 'teacher') return e.uid === ME.id;
     return false;
@@ -524,7 +561,7 @@ function renderAppShell() {
     ? 'Oflayn rejim'
     : STATE.loading
       ? 'Sinxronlanmoqda…'
-      : (['director', 'reviewer'].includes(ME.role)
+      : (['director', 'owner', 'reviewer'].includes(ME.role)
         ? (pendingForRole > 0 ? `${pendingForRole} ta navbatda` : 'Navbat bo‘sh')
         : (ME.role === 'teacher'
           ? (pendingForRole > 0 ? `${pendingForRole} ta tekshiruvda` : 'Tizim barqaror')
@@ -604,7 +641,7 @@ function renderAppShell() {
               </div>
               <div class="dropdown-sep"></div>
               <div style="display:flex;flex-direction:column;gap:4px">
-                ${['director', 'reviewer'].includes(ME.role) ? `
+                ${['director', 'owner', 'reviewer'].includes(ME.role) ? `
                   <button type="button" class="dropdown-item" id="cap-reviews">${icon('check-circle', 15)} Tasdiqlash navbati (${pendingForRole})</button>
                 ` : ''}
                 ${ME.role === 'teacher' ? `
@@ -735,7 +772,22 @@ function renderAppShell() {
       SIDEBAR_COLLAPSED = !SIDEBAR_COLLAPSED;
       localStorage.setItem('reyting_sidebar_collapsed', SIDEBAR_COLLAPSED ? '1' : '0');
       IS_BACKGROUND_REFRESH = true;
-      renderAppShell();
+      if (ME && ME.role !== 'owner' && SITE_CONFIG.modules?.maintenanceMode) {
+    root.innerHTML = `
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)">
+        <div class="card" style="max-width:440px;text-align:center;padding:36px 28px">
+          <div style="width:52px;height:52px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">${icon('settings', 24)}</div>
+          <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Texnik yangilanish</h2>
+          <p style="font-size:14px;color:var(--text-2);line-height:1.6;margin-bottom:18px">${esc(SITE_CONFIG.modules.maintenanceMessage || 'Platforma tez orada qayta ishga tushadi.')}</p>
+          <button type="button" class="btn btn-secondary" id="maint-logout-btn">Chiqish</button>
+        </div>
+      </div>
+    `;
+    $('#maint-logout-btn').onclick = () => handleLogout();
+    return;
+  }
+
+  renderAppShell();
     };
   }
 
@@ -755,7 +807,7 @@ function renderAppShell() {
   $('#global-search-btn').onclick = () => openGlobalSearch(ctx);
   $('#topbar-quick-btn').onclick = () => {
     if (ME.role === 'teacher') ctx.navigate('add_entry');
-    else if (['director', 'reviewer'].includes(ME.role)) ctx.navigate('reviews');
+    else if (['director', 'owner', 'reviewer'].includes(ME.role)) ctx.navigate('reviews');
     else ctx.navigate('admin');
   };
   $('#theme-toggle-btn').onclick = () => ctx.toggleTheme();
@@ -825,7 +877,22 @@ function renderAppShell() {
       STATE.serverNotifications.forEach(sn => { sn.is_read = true; });
       await api.markNotificationRead(null);
       IS_BACKGROUND_REFRESH = true;
-      renderAppShell();
+      if (ME && ME.role !== 'owner' && SITE_CONFIG.modules?.maintenanceMode) {
+    root.innerHTML = `
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)">
+        <div class="card" style="max-width:440px;text-align:center;padding:36px 28px">
+          <div style="width:52px;height:52px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">${icon('settings', 24)}</div>
+          <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Texnik yangilanish</h2>
+          <p style="font-size:14px;color:var(--text-2);line-height:1.6;margin-bottom:18px">${esc(SITE_CONFIG.modules.maintenanceMessage || 'Platforma tez orada qayta ishga tushadi.')}</p>
+          <button type="button" class="btn btn-secondary" id="maint-logout-btn">Chiqish</button>
+        </div>
+      </div>
+    `;
+    $('#maint-logout-btn').onclick = () => handleLogout();
+    return;
+  }
+
+  renderAppShell();
     };
   }
 
@@ -859,7 +926,8 @@ function renderAppShell() {
     return;
   }
 
-  if (CUR_ROUTE === 'dashboard') renderDashboard(main, ctx);
+  if (CUR_ROUTE === 'owner_studio') renderOwnerStudio(main, ctx);
+  else if (CUR_ROUTE === 'dashboard') renderDashboard(main, ctx);
   else if (CUR_ROUTE === 'my_results') renderMyResults(main, ctx);
   else if (CUR_ROUTE === 'add_entry') renderAddEntry(main, ctx);
   else if (CUR_ROUTE === 'ranking') renderRanking(main, ctx);
@@ -931,6 +999,21 @@ function render() {
     return;
   }
 
+  if (ME && ME.role !== 'owner' && SITE_CONFIG.modules?.maintenanceMode) {
+    root.innerHTML = `
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)">
+        <div class="card" style="max-width:440px;text-align:center;padding:36px 28px">
+          <div style="width:52px;height:52px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">${icon('settings', 24)}</div>
+          <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Texnik yangilanish</h2>
+          <p style="font-size:14px;color:var(--text-2);line-height:1.6;margin-bottom:18px">${esc(SITE_CONFIG.modules.maintenanceMessage || 'Platforma tez orada qayta ishga tushadi.')}</p>
+          <button type="button" class="btn btn-secondary" id="maint-logout-btn">Chiqish</button>
+        </div>
+      </div>
+    `;
+    $('#maint-logout-btn').onclick = () => handleLogout();
+    return;
+  }
+
   renderAppShell();
 }
 
@@ -956,6 +1039,17 @@ window.addEventListener('offline', () => { IS_OFFLINE = true; toast('Internet al
 initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } });
 
 (async function init() {
+  try {
+    const cachedSite = localStorage.getItem('norin_site_config_v1');
+    if (cachedSite) applySiteConfig(JSON.parse(cachedSite));
+    const cachedScore = localStorage.getItem('norin_scoring_config_v1');
+    if (cachedScore) applyScoringConfig(JSON.parse(cachedScore));
+  } catch {}
+  Promise.all([
+    api.fetchSiteConfig().then(c => { if (c) applySiteConfig(c); }).catch(() => {}),
+    api.fetchScoringConfig().then(c => { if (c) applyScoringConfig(c); }).catch(() => {})
+  ]).then(() => { if (!ME && PUBLIC_VIEW === 'home') render(); });
+
   const applyHashRoute = () => {
     const raw = (window.location.hash || '').replace(/^#/, '');
     if (!raw || !ME) return;

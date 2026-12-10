@@ -66,7 +66,7 @@ export function renderRanking(el, ctx) {
             iconName: 'trophy',
             title: 'Hozircha reytingda pedagoglar mavjud emas',
             desc: 'Maktab ma’muriyati va mas’ul baholovchilar reytingda qatnashmaydi. Pedagoglar ro‘yxati yuklangach, reyting jadvali avtomatik shakllanadi.',
-            actionHtml: ['director', 'it_admin'].includes(me.role)
+            actionHtml: ['director', 'owner', 'it_admin'].includes(me.role)
               ? `<button type="button" class="btn btn-primary" id="rk-goto-admin">${icon('user-plus', 15)} Pedagoglarni yuklash</button>`
               : ''
           })}

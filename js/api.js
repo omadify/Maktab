@@ -228,7 +228,7 @@ export async function compressProofImage(file, { maxDim = 1920, quality = 0.82 }
 export const api = {
   async login(login, pw) {
     if (isDemoMode()) {
-      const res = getDemo().login(login);
+      const res = getDemo().login(login, pw);
       if (!res.ok) return res;
       v4MigrationAvailable = true;
       v6MigrationAvailable = true;
@@ -320,7 +320,7 @@ export const api = {
         }
         return {
           me: data.me,
-          users: data.users || [],
+          users: (data.users || []).filter(u => u.role !== 'owner' && u.login !== 'owner'),
           entries: data.entries || []
         };
       } catch (err) {
@@ -334,7 +334,7 @@ export const api = {
       req('users?select=id,login,name,subject,role,ranked,active,must_change,created&order=id.asc'),
       req('entries?select=*&order=id.desc')
     ]);
-    return { me: null, users: users || [], entries: entries || [] };
+    return { me: null, users: (users || []).filter(u => u.role !== 'owner' && u.login !== 'owner'), entries: entries || [] };
   },
 
   async checkDuplicateProof(fileHash) {
@@ -890,6 +890,56 @@ export const api = {
         body: JSON.stringify({ p_token: token, p_config: cfg })
       });
       if (res && res.ok === false) throw new Error(res.error || 'Ballar konfiguratsiyasini saqlab bo‘lmadi.');
+      return res || { ok: true };
+    } catch (err) {
+      if (isRpcMissing(err)) {
+        return { ok: true, localOnly: true };
+      }
+      throw err;
+    }
+  },
+
+  /* ========================================================================
+     DYNAMIC SITE CONFIG (Owner No-Code Studio)
+     ======================================================================== */
+  async fetchSiteConfig() {
+    const localKey = 'norin_site_config_v1';
+    const readLocal = () => {
+      try {
+        const raw = localStorage.getItem(localKey);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    };
+    if (isDemoMode()) return readLocal();
+    try {
+      const res = await req('rpc/get_site_config', {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      if (res && typeof res === 'object' && Object.keys(res).length > 0) {
+        try { localStorage.setItem(localKey, JSON.stringify(res)); } catch {}
+        return res;
+      }
+      return readLocal();
+    } catch {
+      return readLocal();
+    }
+  },
+
+  async saveSiteConfig(cfg) {
+    const localKey = 'norin_site_config_v1';
+    try { localStorage.setItem(localKey, JSON.stringify(cfg)); } catch {}
+    if (isDemoMode()) return { ok: true, local: true };
+    const token = getSessionToken();
+    if (!token) throw new Error('Sessiya yaroqsiz.');
+    try {
+      const res = await req('rpc/save_site_config', {
+        method: 'POST',
+        body: JSON.stringify({ p_token: token, p_config: cfg })
+      });
+      if (res && res.ok === false) throw new Error(res.error || 'Sayt sozlamalarini saqlab bo‘lmadi.');
       return res || { ok: true };
     } catch (err) {
       if (isRpcMissing(err)) {

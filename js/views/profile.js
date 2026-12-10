@@ -192,9 +192,9 @@ export function renderProfile(el, ctx) {
   const user = users.find(u => u.id === targetUid) || me;
   const isOwn = user.id === me.id;
   const isTeacherAccount = user.role === 'teacher';
-  const isStaff = ['director', 'reviewer', 'it_admin'].includes(me.role);
-  const canViewPrivate = isOwn || me.role === 'director' || me.role === 'reviewer';
-  const canViewContacts = isOwn || me.role === 'director' || Boolean(user.contact_public);
+  const isStaff = ['director', 'owner', 'reviewer', 'it_admin'].includes(me.role);
+  const canViewPrivate = isOwn || me.role === 'director' || me.role === 'owner' || me.role === 'reviewer';
+  const canViewContacts = isOwn || me.role === 'director' || me.role === 'owner' || Boolean(user.contact_public);
 
   const allUserEntries = isTeacherAccount ? entries.filter(e => e.uid === user.id) : [];
   const visibleEntries = canViewPrivate ? allUserEntries : allUserEntries.filter(e => e.status === 'approved');
