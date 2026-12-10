@@ -99,7 +99,7 @@ export const IMAP = Object.fromEntries(IND.map(i => [i.id, i]));
 
 export const DISCIPLINE_RULES = [
   { id: 'kadrlar', name: 'Kadrlar bo‘limi', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
-  { id: 'xibao', name: 'XIBAO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+  { id: 'xibao', name: 'XIBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
   { id: 'mmibdo', name: 'MMIBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
   { id: 'oibdo', name: 'O‘IBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
   { id: 'kutubxona', name: 'Kutubxona', max: 10, mode: '±', active: true, note: 'D1 (+ / -)' },
@@ -240,7 +240,7 @@ export function buildHandwrittenPresetConfig() {
   };
   base.discipline = [
     { id: 'kadrlar', name: 'Kadrlar bo‘limi', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
-    { id: 'xibao', name: 'XIBAO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
+    { id: 'xibao', name: 'XIBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
     { id: 'mmibdo', name: 'MMIBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
     { id: 'oibdo', name: 'O‘IBDO‘', max: 20, mode: '±', active: true, note: 'D1 (+ / -)' },
     { id: 'kutubxona', name: 'Kutubxona', max: 10, mode: '±', active: true, note: 'D1 (+ / -)' },
