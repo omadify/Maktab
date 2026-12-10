@@ -141,7 +141,7 @@ function renderDirectorDashboard(el, ctx) {
           <div style="min-width:0">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
               <span class="badge badge-primary">${curYear - 1}–${curYear} o‘quv yili</span>
-              <span class="badge badge-neutral">26-AF · ${getTotalMaxPoints()} ballik tizim</span>
+              <span class="badge badge-neutral">26-AF · Cheklovsiz reyting</span>
               <span style="font-size:12px;color:var(--text-muted)">${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</span>
             </div>
             <h1 class="page-title" style="font-size:26px">${getGreetingUz()}, ${esc(me.name.split(' ')[0])}</h1>
@@ -157,10 +157,10 @@ function renderDirectorDashboard(el, ctx) {
           </div>
 
           <div class="glass-frosted" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;flex-shrink:0">
-            ${scoreRingSvg({ value: avgScore, max: getTotalMaxPoints() || 130, size: 96, stroke: 9, color: 'var(--primary)', sub: `/ ${getTotalMaxPoints()}` })}
+            ${scoreRingSvg({ value: avgScore, max: Math.max(avgScore, 100), size: 96, stroke: 9, color: 'var(--primary)', sub: 'o‘rtacha' })}
             <div>
               <div class="bento-eyebrow">Maktab indeksi</div>
-              <div style="font-size:18px;font-weight:750;margin-top:2px;color:var(--text);font-variant-numeric:tabular-nums">${Math.round((avgScore / (getTotalMaxPoints() || 130)) * 100)}% samaradorlik</div>
+              <div style="font-size:18px;font-weight:750;margin-top:2px;color:var(--text);font-variant-numeric:tabular-nums">${avgScore} ball o‘rtacha</div>
               <div style="font-size:12px;color:var(--text-2);margin-top:3px">${ranking.length} nafar pedagog</div>
               <div style="font-size:11.5px;color:var(--success);margin-top:2px">${approvedCount} ta yutuq</div>
             </div>
@@ -603,7 +603,7 @@ function renderTeacherDashboard(el, ctx) {
                 <span class="badge badge-neutral">${esc(me.subject || 'Pedagog')}</span>
               </div>
               <h1 class="page-title">${getGreetingUz()}, ${esc(me.name)}</h1>
-              <p class="page-desc" style="margin-top:4px">Tasdiqlangan rasmiy ball: <b>${k.T} / ${getTotalMaxPoints()} ball</b> (${Math.round((k.T / (getTotalMaxPoints() || 130)) * 100)}%) · ${myEntries.filter(e => e.status === 'pending').length} ta tekshiruvda</p>
+              <p class="page-desc" style="margin-top:4px">Tasdiqlangan rasmiy ball: <b>${k.T} ball</b> · ${myEntries.filter(e => e.status === 'pending').length} ta tekshiruvda</p>
               <div class="page-actions" style="margin-top:14px">
                 <button type="button" class="btn btn-primary" id="td-add">${icon('plus', 15)} Yutuq qo‘shish</button>
                 <button type="button" class="btn btn-secondary" id="td-port">${icon('printer', 15)} A4 Portfolio</button>
@@ -613,7 +613,7 @@ function renderTeacherDashboard(el, ctx) {
           </div>
 
           <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-            ${segmentedScoreRingSvg({ a: k.A, b: k.B, c: k.C, total: k.T, max: getTotalMaxPoints() || 130, size: 138, stroke: 12 })}
+            ${segmentedScoreRingSvg({ a: k.A, b: k.B, c: k.C, total: k.T, max: Math.max(k.T, 1), size: 138, stroke: 12 })}
             <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot online"></span><span>Tasdiqlangan: <b>${myEntries.filter(e => e.status === 'approved').length}</b></span></div>
               <div style="display:flex;align-items:center;gap:8px"><span class="presence-dot recent"></span><span>Tekshiruvda: <b>${myEntries.filter(e => e.status === 'pending').length}</b></span></div>
@@ -625,16 +625,16 @@ function renderTeacherDashboard(el, ctx) {
         <div class="bento-card glass-interactive bento-col-5 stagger-item" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
           <div class="bento-eyebrow">26-AF Bo‘limlar kesimi</div>
           <div>
-            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-a)">A · Salohiyat</span><span style="font-variant-numeric:tabular-nums"><b>${k.A}</b> / 50 ${waitA > 0 ? `<small style="color:var(--warning)">(+${waitA})</small>` : ''}</span></div>
-            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.A / 50) * 100}%;background:var(--sec-a)"></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-a)">A · Salohiyat</span><span style="font-variant-numeric:tabular-nums"><b>${k.A} ball</b> ${waitA > 0 ? `<small style="color:var(--warning)">(+${waitA})</small>` : ''}</span></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.A / (k.T || 1)) * 100}%;background:var(--sec-a)"></i></div>
           </div>
           <div>
-            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-b)">B · O‘quvchilar</span><span style="font-variant-numeric:tabular-nums"><b>${k.B}</b> / 30 ${waitB > 0 ? `<small style="color:var(--warning)">(+${waitB})</small>` : ''}</span></div>
-            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.B / 30) * 100}%;background:var(--sec-b)"></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-b)">B · O‘quvchilar</span><span style="font-variant-numeric:tabular-nums"><b>${k.B} ball</b> ${waitB > 0 ? `<small style="color:var(--warning)">(+${waitB})</small>` : ''}</span></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.B / (k.T || 1)) * 100}%;background:var(--sec-b)"></i></div>
           </div>
           <div>
-            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-c)">C · Faollik</span><span style="font-variant-numeric:tabular-nums"><b>${k.C}</b> / 50 ${waitC > 0 ? `<small style="color:var(--warning)">(+${waitC})</small>` : ''}</span></div>
-            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.C / 50) * 100}%;background:var(--sec-c)"></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span style="font-weight:600;color:var(--sec-c)">C · Faollik</span><span style="font-variant-numeric:tabular-nums"><b>${k.C} ball</b> ${waitC > 0 ? `<small style="color:var(--warning)">(+${waitC})</small>` : ''}</span></div>
+            <div class="progress-single"><i class="bar-fill-anim" style="width:${(k.C / (k.T || 1)) * 100}%;background:var(--sec-c)"></i></div>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);padding-top:6px;border-top:1px solid var(--border)">
             <span>Qolgan imkoniyat: <b>${Math.round((remA + remB + remC) * 10) / 10} ball</b></span>
@@ -742,30 +742,30 @@ export function renderMyResults(el, ctx) {
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">Tasdiqlangan ball</span><span class="kpi-icon primary">${icon('trophy', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value">${k.T}</span><span class="kpi-unit">/ ${getTotalMaxPoints()}</span></div>
+          <div class="kpi-value-row"><span class="kpi-value">${k.T}</span><span class="kpi-unit">ball</span></div>
           <div class="progress-stack">
-            <i class="seg-a" style="width:${(k.A / (getTotalMaxPoints() || 130)) * 100}%"></i>
-            <i class="seg-b" style="width:${(k.B / (getTotalMaxPoints() || 130)) * 100}%"></i>
-            <i class="seg-c" style="width:${(k.C / (getTotalMaxPoints() || 130)) * 100}%"></i>
+            <i class="seg-a" style="width:${(k.A / (k.T || 1)) * 100}%"></i>
+            <i class="seg-b" style="width:${(k.B / (k.T || 1)) * 100}%"></i>
+            <i class="seg-c" style="width:${(k.C / (k.T || 1)) * 100}%"></i>
           </div>
           <div class="kpi-foot"><span>Kutilayotgan ball rasmiy reytingga kirmaydi</span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">A bo‘lim (Salohiyat)</span><span class="kpi-icon primary">${icon('award', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value">${k.A}</span><span class="kpi-unit">/ 50</span></div>
-          <div class="progress-single"><i style="width:${(k.A / 50) * 100}%;background:var(--sec-a)"></i></div>
+          <div class="kpi-value-row"><span class="kpi-value">${k.A}</span><span class="kpi-unit">ball</span></div>
+          <div class="progress-single"><i style="width:${(k.A / (k.T || 1)) * 100}%;background:var(--sec-a)"></i></div>
           <div class="kpi-foot"><span>${SEC.A[0]}</span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">B bo‘lim (O‘quvchilar)</span><span class="kpi-icon success">${icon('graduation-cap', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value">${k.B}</span><span class="kpi-unit">/ 30</span></div>
-          <div class="progress-single"><i style="width:${(k.B / 30) * 100}%;background:var(--sec-b)"></i></div>
+          <div class="kpi-value-row"><span class="kpi-value">${k.B}</span><span class="kpi-unit">ball</span></div>
+          <div class="progress-single"><i style="width:${(k.B / (k.T || 1)) * 100}%;background:var(--sec-b)"></i></div>
           <div class="kpi-foot"><span>${SEC.B[0]}</span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">C bo‘lim (Faollik)</span><span class="kpi-icon warning">${icon('trending-up', 16)}</span></div>
-          <div class="kpi-value-row"><span class="kpi-value">${k.C}</span><span class="kpi-unit">/ 50</span></div>
-          <div class="progress-single"><i style="width:${(k.C / 50) * 100}%;background:var(--sec-c)"></i></div>
+          <div class="kpi-value-row"><span class="kpi-value">${k.C}</span><span class="kpi-unit">ball</span></div>
+          <div class="progress-single"><i style="width:${(k.C / (k.T || 1)) * 100}%;background:var(--sec-c)"></i></div>
           <div class="kpi-foot"><span>${SEC.C[0]}</span></div>
         </div>
       </div>

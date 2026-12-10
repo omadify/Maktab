@@ -35,32 +35,17 @@ async function test(name, fn) {
 }
 
 // 1. Rating Engine & 26-AF Decree Compliance (Absolute Functional Preservation)
-await test('26-AF schema has 15 indicators and 130 max points (A=50, B=30, C=50)', () => {
+await test('26-AF schema has 15 uncapped indicators', () => {
   assert.equal(IND.length, 15);
-  assert.equal(SEC.A[1], 50);
-  assert.equal(SEC.B[1], 30);
-  assert.equal(SEC.C[1], 50);
-  assert.equal(SEC.A[1] + SEC.B[1] + SEC.C[1], 130);
-  const certIds = new Set([3, 4, 15, 21]);
   for (const ind of IND) {
-    if (certIds.has(ind.id)) {
-      assert.equal(ind.max, null, `Certificate indicator ${ind.id} must be uncapped`);
-    } else {
-      assert.ok(typeof ind.max === 'number' && ind.max > 0, `Non-certificate indicator ${ind.id} must have numeric max`);
-    }
+    assert.equal(ind.max, null, `Indicator ${ind.id} must be uncapped`);
   }
-  const sumA = IND.filter(i => i.sec === 'A' && i.max != null).reduce((s, i) => s + i.max, 0);
-  const sumB = IND.filter(i => i.sec === 'B' && i.max != null).reduce((s, i) => s + i.max, 0);
-  const sumC = IND.filter(i => i.sec === 'C' && i.max != null).reduce((s, i) => s + i.max, 0);
-  assert.equal(sumA, 35);
-  assert.equal(sumB, 25);
-  assert.equal(sumC, 40);
 });
 
-await test('calcAuthoritativePts validates indicator, type, qty, caps non-certs, and leaves certs uncapped', () => {
-  assert.equal(calcAuthoritativePts(1, 'PhD / dotsent', 2), 10);
+await test('calcAuthoritativePts validates indicator, type, qty and leaves all indicators uncapped', () => {
+  assert.equal(calcAuthoritativePts(1, 'PhD / dotsent', 2), 16);
   assert.equal(calcAuthoritativePts(18, '90% va yuqori (sinf/chorak)', 3), 12);
-  assert.equal(calcAuthoritativePts(18, '90% va yuqori (sinf/chorak)', 10), 20);
+  assert.equal(calcAuthoritativePts(18, '90% va yuqori (sinf/chorak)', 10), 40);
   // Teacher certificates: level-based & uncapped (including CEFR B1-C1)
   assert.equal(calcAuthoritativePts(3, 'Milliy sertifikat (C)', 1), 1);
   assert.equal(calcAuthoritativePts(3, 'Milliy sertifikat (A+)', 3), 18);
@@ -84,7 +69,7 @@ await test('calcAuthoritativePts validates indicator, type, qty, caps non-certs,
   assert.equal(calcAuthoritativePts(1, 'Oliy toifa', 51), null);
 });
 
-await test('calcScores caps per-indicator approved & pending and excludes rejected', () => {
+await test('calcScores sums approved & pending without caps and excludes rejected', () => {
   const rows = [
     { ind: 1, status: 'approved', pts: 8 },
     { ind: 1, status: 'approved', pts: 6 },
@@ -94,14 +79,14 @@ await test('calcScores caps per-indicator approved & pending and excludes reject
     { ind: 18, status: 'rejected', pts: 10 }
   ];
   const sc = calcScores(rows);
-  assert.equal(sc.by[1].ok, 10);
-  assert.equal(sc.by[1].wait, 0);
+  assert.equal(sc.by[1].ok, 14);
+  assert.equal(sc.by[1].wait, 5);
   assert.equal(sc.by[2].ok, 0);
   assert.equal(sc.by[2].wait, 4);
-  assert.equal(sc.A, 10);
+  assert.equal(sc.A, 14);
   assert.equal(sc.B, 5);
   assert.equal(sc.C, 0);
-  assert.equal(sc.T, 15);
+  assert.equal(sc.T, 19);
 });
 
 await test('getRanking sorts by Total DESC, Section A DESC, Name ASC and excludes inactive/unranked/non-teachers', () => {

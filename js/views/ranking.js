@@ -27,7 +27,7 @@ export function exportRankingCSV(rows, periodLabel = 'Barcha davr') {
     r.C,
     r.T
   ].map(csvCell).join(';'));
-  const header = `\ufeffUmumiy o‘rin;F.I.Sh.;Fan;Salohiyat (${SEC.A[1]});Yutuqlar (${SEC.B[1]});Rag‘bat (${SEC.C[1]});Jami (${getTotalMaxPoints()})\n`;
+  const header = '\ufeffUmumiy o‘rin;F.I.Sh.;Fan;Salohiyat (A);Yutuqlar (B);Rag‘bat (C);Jami ball\n';
   const blob = new Blob([header + csvRows.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -86,7 +86,7 @@ export function renderRanking(el, ctx) {
       <div class="page-header">
         <div>
           <h1 class="page-title">Reyting jadvali</h1>
-          <p class="page-desc">Jami ${globalRanking.length} nafar pedagog · ${getTotalMaxPoints()} ballik shkala (A: ${SEC.A[1]}, B: ${SEC.B[1]}, C: ${SEC.C[1]})</p>
+          <p class="page-desc">Jami ${globalRanking.length} nafar pedagog · A, B va C bo‘limlar bo‘yicha umumiy ball</p>
         </div>
         <div class="page-actions">
           <button type="button" class="btn btn-secondary" id="rk-export-btn">${icon('download', 15)} Excel (CSV) yuklab olish</button>
@@ -113,13 +113,13 @@ export function renderRanking(el, ctx) {
               </div>
               <div>
                 <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px">
-                  <span style="font-size:25px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums">${r.T} <small style="font-size:12.5px;font-weight:500;color:var(--text-muted)">/ ${getTotalMaxPoints()}</small></span>
+                  <span style="font-size:25px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums">${r.T} <small style="font-size:12.5px;font-weight:500;color:var(--text-muted)">ball</small></span>
                   <span style="font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums">A:${r.A} · B:${r.B} · C:${r.C}</span>
                 </div>
                 <div class="progress-stack">
-                  <i class="seg-a" style="width:${(r.A / (getTotalMaxPoints() || 130)) * 100}%"></i>
-                  <i class="seg-b" style="width:${(r.B / (getTotalMaxPoints() || 130)) * 100}%"></i>
-                  <i class="seg-c" style="width:${(r.C / (getTotalMaxPoints() || 130)) * 100}%"></i>
+                  <i class="seg-a" style="width:${(r.A / (r.T || 1)) * 100}%"></i>
+                  <i class="seg-b" style="width:${(r.B / (r.T || 1)) * 100}%"></i>
+                  <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
                 </div>
               </div>
             </div>
@@ -247,12 +247,12 @@ export function renderRanking(el, ctx) {
                     </div>
                   </td>
                   <td style="color:var(--text-2)">${esc(r.subject)}</td>
-                  <td><span style="font-size:15.5px;font-weight:700;color:var(--primary)">${r.T}</span> <span style="font-size:11.5px;color:var(--text-muted)">/ ${getTotalMaxPoints()}</span></td>
+                  <td><span style="font-size:15.5px;font-weight:700;color:var(--primary)">${r.T}</span> <span style="font-size:11.5px;color:var(--text-muted)">ball</span></td>
                   <td>
                     <div class="progress-stack">
-                      <i class="seg-a" style="width:${(r.A / (getTotalMaxPoints() || 130)) * 100}%"></i>
-                      <i class="seg-b" style="width:${(r.B / (getTotalMaxPoints() || 130)) * 100}%"></i>
-                      <i class="seg-c" style="width:${(r.C / (getTotalMaxPoints() || 130)) * 100}%"></i>
+                      <i class="seg-a" style="width:${(r.A / (r.T || 1)) * 100}%"></i>
+                      <i class="seg-b" style="width:${(r.B / (r.T || 1)) * 100}%"></i>
+                      <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
                     </div>
                   </td>
                   <td>${r.A}</td>
@@ -288,13 +288,13 @@ export function renderRanking(el, ctx) {
                 </div>
                 <div style="text-align:right;flex-shrink:0">
                   <div style="font-size:17px;font-weight:700;color:var(--primary)">${r.T}</div>
-                  <div style="font-size:11px;color:var(--text-muted)">/ ${getTotalMaxPoints()}</div>
+                  <div style="font-size:11px;color:var(--text-muted)">ball</div>
                 </div>
               </div>
               <div class="progress-stack" style="margin-bottom:8px">
-                <i class="seg-a" style="width:${(r.A / (getTotalMaxPoints() || 130)) * 100}%"></i>
-                <i class="seg-b" style="width:${(r.B / (getTotalMaxPoints() || 130)) * 100}%"></i>
-                <i class="seg-c" style="width:${(r.C / (getTotalMaxPoints() || 130)) * 100}%"></i>
+                <i class="seg-a" style="width:${(r.A / (r.T || 1)) * 100}%"></i>
+                <i class="seg-b" style="width:${(r.B / (r.T || 1)) * 100}%"></i>
+                <i class="seg-c" style="width:${(r.C / (r.T || 1)) * 100}%"></i>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:10px">
                 <span>A: <b>${r.A}</b>/50</span><span>B: <b>${r.B}</b>/30</span><span>C: <b>${r.C}</b>/50</span><span>Yutuq: <b>${r.approvedCount}</b></span>

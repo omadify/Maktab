@@ -67,20 +67,20 @@ const LEGACY_CERT_PTS = {
 };
 
 const _I = [
-  [1, 'A', 'Ilmiy daraja', 10, ['N.Meliboyeva'], 'Diplom, ilmiy daraja guvohnomasi', [['DSc / professor', 10], ['PhD / dotsent', 8], ['TOP–1000 OTM diplomi', 6]]],
-  [2, 'A', 'Malaka toifasi', 5, ['N.Meliboyeva'], 'Attestatsiya guvohnomasi', [['Oliy toifa', 5], ['Birinchi toifa', 4], ['Ikkinchi toifa', 3]]],
+  [1, 'A', 'Ilmiy daraja', null, ['N.Meliboyeva'], 'Diplom, ilmiy daraja guvohnomasi', [['DSc / professor', 10], ['PhD / dotsent', 8], ['TOP–1000 OTM diplomi', 6]]],
+  [2, 'A', 'Malaka toifasi', null, ['N.Meliboyeva'], 'Attestatsiya guvohnomasi', [['Oliy toifa', 5], ['Birinchi toifa', 4], ['Ikkinchi toifa', 3]]],
   [3, 'A', 'Mutaxassislik fanidan sertifikat', null, ['D.Rasulova'], 'IELTS, CEFR, SAT, TESOL, milliy sertifikat', TEACHER_CERT_TYPES],
   [4, 'A', 'Boshqa fandan sertifikat', null, ['D.Rasulova'], 'Sertifikat nusxasi', TEACHER_CERT_TYPES],
-  [5, 'A', 'Malaka oshirish va stajirovka', 5, ['N.Meliboyeva'], 'Sertifikat, buyruq, QR-kodli hujjat', [['Stajirovka', 3], ['Malaka oshirish kursi', 2]]],
-  [6, 'A', 'Pedagog tanlovlari', 5, ['D.Rasulova'], 'Diplom, buyruq', [['Xalqaro g‘olib', 5], ['Respublika g‘olibi', 4], ['Viloyat g‘olibi', 2], ['Pedagog sifatida ishtirok', 1]]],
-  [7, 'A', 'Metodik va mualliflik ishlari', 10, ['D.Rasulova'], 'Qo‘llanma, maqola, videodars, fan kengashi qarori', [['Metodik qo‘llanma', 4], ['Ilmiy maqola', 2], ['Videodars', 2], ['Ommalashtirilgan tajriba', 2]]],
-  [14, 'B', 'Olimpiada va tanlov g‘oliblari (o‘quvchi)', 10, ['D.Rasulova', 'S.Murodov'], 'Diplom, buyruq', [['Xalqaro g‘olib', 5], ['Respublika g‘olibi', 3], ['Viloyat g‘olibi', 2], ['Ishtirokchi', 1]]],
+  [5, 'A', 'Malaka oshirish va stajirovka', null, ['N.Meliboyeva'], 'Sertifikat, buyruq, QR-kodli hujjat', [['Stajirovka', 3], ['Malaka oshirish kursi', 2]]],
+  [6, 'A', 'Pedagog tanlovlari', null, ['D.Rasulova'], 'Diplom, buyruq', [['Xalqaro g‘olib', 5], ['Respublika g‘olibi', 4], ['Viloyat g‘olibi', 2], ['Pedagog sifatida ishtirok', 1]]],
+  [7, 'A', 'Metodik va mualliflik ishlari', null, ['D.Rasulova'], 'Qo‘llanma, maqola, videodars, fan kengashi qarori', [['Metodik qo‘llanma', 4], ['Ilmiy maqola', 2], ['Videodars', 2], ['Ommalashtirilgan tajriba', 2]]],
+  [14, 'B', 'Olimpiada va tanlov g‘oliblari (o‘quvchi)', null, ['D.Rasulova', 'S.Murodov'], 'Diplom, buyruq', [['Xalqaro g‘olib', 5], ['Respublika g‘olibi', 3], ['Viloyat g‘olibi', 2], ['Ishtirokchi', 1]]],
   [15, 'B', 'O‘quvchilar sertifikatlari', null, ['S.Murodov', 'D.Rasulova'], 'IELTS, CEFR, SAT, milliy sertifikat', STUDENT_CERT_TYPES_B],
-  [16, 'B', 'STEAM, StartUp, ilmiy loyihalar', 10, ['S.Murodov', 'D.Rasulova'], 'Loyiha, patent, grant, diplom', [['Tanlov g‘olibi', 5], ['Loyiha ishtiroki', 2]]],
-  [17, 'B', 'Ma’naviy-ma’rifiy va sport yutuqlari', 5, ['A.Karimjonov', 'S.Murodov'], 'Diplom, bayonnoma', [['G‘olib', 2], ['Sovrindor', 1], ['Ishtirokchi', 1]]],
-  [18, 'C', 'O‘quvchilar o‘zlashtirishi (fan bo‘yicha)', 20, ['D.Rasulova'], 'Elektron jurnal, CHSB tahlili (sinf va chorak)', [['90% va yuqori (sinf/chorak)', 4], ['80–89% (sinf/chorak)', 3], ['70–79% (sinf/chorak)', 2]]],
-  [19, 'C', 'Fan tanlovlarida ishtirok (o‘quvchi va pedagog)', 10, ['D.Rasulova'], 'Ishtirokchilar ro‘yxati, buyruq, sertifikat', [['Xalqaro tanlovda o‘quvchi ishtiroki', 2], ['Respublika tanlovida o‘quvchi ishtiroki', 1], ['Pedagogning o‘zi ishtiroki', 2]]],
-  [20, 'C', 'Sport va ma’naviy-ma’rifiy tadbirlardagi ishtirok', 10, ['A.Karimjonov', 'S.Murodov'], 'Tadbirlar rejasi, bayonnoma, foto/video, buyruq', [['O‘quvchini tayyorlab qatnashtirish', 1], ['Pedagogning o‘zi ishtiroki', 1], ['Tashkilotchi / murabbiy', 2], ['Sovrinli o‘rin (o‘quvchi)', 3]]],
+  [16, 'B', 'STEAM, StartUp, ilmiy loyihalar', null, ['S.Murodov', 'D.Rasulova'], 'Loyiha, patent, grant, diplom', [['Tanlov g‘olibi', 5], ['Loyiha ishtiroki', 2]]],
+  [17, 'B', 'Ma’naviy-ma’rifiy va sport yutuqlari', null, ['A.Karimjonov', 'S.Murodov'], 'Diplom, bayonnoma', [['G‘olib', 2], ['Sovrindor', 1], ['Ishtirokchi', 1]]],
+  [18, 'C', 'O‘quvchilar o‘zlashtirishi (fan bo‘yicha)', null, ['D.Rasulova'], 'Elektron jurnal, CHSB tahlili (sinf va chorak)', [['90% va yuqori (sinf/chorak)', 4], ['80–89% (sinf/chorak)', 3], ['70–79% (sinf/chorak)', 2]]],
+  [19, 'C', 'Fan tanlovlarida ishtirok (o‘quvchi va pedagog)', null, ['D.Rasulova'], 'Ishtirokchilar ro‘yxati, buyruq, sertifikat', [['Xalqaro tanlovda o‘quvchi ishtiroki', 2], ['Respublika tanlovida o‘quvchi ishtiroki', 1], ['Pedagogning o‘zi ishtiroki', 2]]],
+  [20, 'C', 'Sport va ma’naviy-ma’rifiy tadbirlardagi ishtirok', null, ['A.Karimjonov', 'S.Murodov'], 'Tadbirlar rejasi, bayonnoma, foto/video, buyruq', [['O‘quvchini tayyorlab qatnashtirish', 1], ['Pedagogning o‘zi ishtiroki', 1], ['Tashkilotchi / murabbiy', 2], ['Sovrinli o‘rin (o‘quvchi)', 3]]],
   [21, 'C', 'Sertifikat olgan o‘quvchilarni tayyorlagan ustoz', null, ['S.Murodov', 'D.Rasulova'], 'IELTS, CEFR, SAT, milliy sertifikat nusxasi', STUDENT_CERT_TYPES_C]
 ];
 
@@ -153,14 +153,7 @@ export function applyScoringConfig(cfg) {
     for (const patch of cfg.indicators) {
       const ind = IMAP[Number(patch?.id)];
       if (!ind) continue;
-      if ('max' in patch) {
-        if (patch.max === null || patch.max === '' || patch.max === undefined) {
-          ind.max = null;
-        } else {
-          const m = Number(patch.max);
-          if (Number.isFinite(m) && m >= 0) ind.max = m;
-        }
-      }
+      ind.max = null;
       if (Array.isArray(patch.types) && patch.types.length > 0) {
         const cleanTypes = [];
         for (const t of patch.types) {
@@ -201,42 +194,42 @@ export function buildHandwrittenPresetConfig() {
   const base = cloneScoringPayload(DEFAULT_SCORING_CONFIG.sec, DEFAULT_SCORING_CONFIG.indicators.map(i => ({ ...i })), DEFAULT_SCORING_CONFIG.discipline);
   const byId = Object.fromEntries(base.indicators.map(i => [i.id, i]));
 
-  // 1-bet: A2, A6, A7, B14, B16, B17, C18
+  // 1-bet: A2, A6, A7, B14, B16, B17, C18 (barcha indikatorlar cheksiz)
   if (byId[2]) {
-    byId[2].max = 5;
+    byId[2].max = null;
     byId[2].types = [['Oliy toifa', 5], ['Birinchi toifa', 3], ['Ikkinchi toifa', 1]];
   }
   if (byId[6]) {
-    byId[6].max = 20;
+    byId[6].max = null;
     byId[6].types = [['Xalqaro g‘olib', 20], ['Respublika g‘olibi', 15], ['Viloyat g‘olibi', 10], ['Pedagog sifatida ishtirok', 3]];
   }
   if (byId[7]) {
-    byId[7].max = 12;
+    byId[7].max = null;
     byId[7].types = byId[7].types.map(t => [t[0], 3]);
   }
   if (byId[14]) {
-    byId[14].max = 25;
+    byId[14].max = null;
     byId[14].types = [['Xalqaro g‘olib (sovrinli o‘rin)', 25], ['Respublika g‘olibi (sovrinli o‘rin)', 20], ['Viloyat g‘olibi (sovrinli o‘rin)', 15], ['Ishtirokchi', 3]];
   }
   if (byId[16]) {
-    byId[16].max = 20;
+    byId[16].max = null;
     byId[16].types = [['Tanlov g‘olibi', 20], ['Loyiha ishtiroki', 5]];
   }
   if (byId[17]) {
-    byId[17].max = 15;
+    byId[17].max = null;
     byId[17].types = [['Fan g‘olibi', 15], ['Sovrindor', 10], ['Ishtirokchi', 2]];
   }
   if (byId[18]) {
-    byId[18].max = 20;
+    byId[18].max = null;
     byId[18].types = [['90% va yuqori (sinf/chorak)', 10], ['80–89% (sinf/chorak)', 8], ['70–79% (sinf/chorak)', 5]];
   }
   // 2-bet: C19, C20
   if (byId[19]) {
-    byId[19].max = 15;
+    byId[19].max = null;
     byId[19].types = [['Xalqaro tanlovda o‘quvchi ishtiroki', 15], ['Respublika tanlovida o‘quvchi ishtiroki', 10], ['Pedagogning o‘zi ishtiroki', 5]];
   }
   if (byId[20]) {
-    byId[20].max = 10;
+    byId[20].max = null;
     byId[20].types = [['O‘quvchini tayyorlab qatnashtirish', 5], ['Pedagogning o‘zi ishtiroki', 5], ['Tashkilotchi / murabbiy', 5], ['Sovrinli o‘rin (o‘quvchi)', 10]];
   }
 
@@ -432,7 +425,7 @@ export function calcAuthoritativePts(indId, typeName, qty) {
   const unit = found ? found[1] : LEGACY_CERT_PTS[ind.id]?.[typeName];
   if (unit == null) return null;
   const raw = unit * q;
-  return Math.round((ind.max != null ? Math.min(raw, ind.max) : raw) * 100) / 100;
+  return Math.round(raw * 100) / 100;
 }
 
 export function calcScores(rows) {
@@ -447,10 +440,8 @@ export function calcScores(rows) {
   const by = {};
   const S = { A: 0, B: 0, C: 0 };
   for (const i of IND) {
-    const rawOk = ok[i.id] || 0;
-    const rawWait = wait[i.id] || 0;
-    const o = Math.round((i.max != null ? Math.min(rawOk, i.max) : rawOk) * 100) / 100;
-    const w = Math.round((i.max != null ? Math.min(rawWait, Math.max(0, i.max - o)) : rawWait) * 100) / 100;
+    const o = Math.round((ok[i.id] || 0) * 100) / 100;
+    const w = Math.round((wait[i.id] || 0) * 100) / 100;
     by[i.id] = { ok: o, wait: w };
     S[i.sec] += o;
   }

@@ -806,7 +806,7 @@ function renderProfileStats(body, k, approvedEntries) {
     <div class="stack-v">
       <div class="card card-compact" style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:16px">
-          ${scoreRingSvg({ value: k.T, max: 130, size: 96, stroke: 9, color: 'var(--primary)', sub: '/ 130' })}
+          ${scoreRingSvg({ value: k.T, max: Math.max(k.T, 1), size: 96, stroke: 9, color: 'var(--primary)', sub: 'ball' })}
           <div>
             <h3 class="card-title">Umumiy samaradorlik ko‘rsatkichi</h3>
             <p class="card-subtitle">Tasdiqlangan ${approvedEntries.length} ta yutuq asosida hisoblangan real ballar</p>
@@ -1001,18 +1001,17 @@ function buildPortfolioSheetHtml(user, approvedEntries, k, rank) {
         </div>
         <div style="text-align:right">
           <div style="font-size:25px;font-weight:800;color:#3267DB">${k.T} ball</div>
-          <div style="font-size:12px;color:#748297">Maksimal ball: 130</div>
           <div style="font-size:11.5px;color:#748297;margin-top:2px">Sana: ${new Date().toLocaleDateString('uz-UZ')}</div>
         </div>
       </div>
 
       <table style="margin-bottom:22px">
-        <thead><tr><th>Bo‘lim</th><th>Maksimal</th><th>To‘plangan ball</th><th>Ko‘rsatkich (%)</th></tr></thead>
+        <thead><tr><th>Bo‘lim</th><th>To‘plangan ball</th></tr></thead>
         <tbody>
-          <tr><td><b>A bo‘lim:</b> ${SEC.A[0]}</td><td>50</td><td><b>${k.A}</b></td><td>${Math.round((k.A / 50) * 100)}%</td></tr>
-          <tr><td><b>B bo‘lim:</b> ${SEC.B[0]}</td><td>30</td><td><b>${k.B}</b></td><td>${Math.round((k.B / 30) * 100)}%</td></tr>
-          <tr><td><b>C bo‘lim:</b> ${SEC.C[0]}</td><td>50</td><td><b>${k.C}</b></td><td>${Math.round((k.C / 50) * 100)}%</td></tr>
-          <tr style="background:#F5F7FB;font-weight:700"><td>JAMI REYTING BALI</td><td>130</td><td style="color:#3267DB">${k.T}</td><td>${Math.round((k.T / 130) * 100)}%</td></tr>
+          <tr><td><b>A bo‘lim:</b> ${SEC.A[0]}</td><td><b>${k.A}</b></td></tr>
+          <tr><td><b>B bo‘lim:</b> ${SEC.B[0]}</td><td><b>${k.B}</b></td></tr>
+          <tr><td><b>C bo‘lim:</b> ${SEC.C[0]}</td><td><b>${k.C}</b></td></tr>
+          <tr style="background:#F5F7FB;font-weight:700"><td>JAMI REYTING BALI</td><td style="color:#3267DB">${k.T}</td></tr>
         </tbody>
       </table>
 

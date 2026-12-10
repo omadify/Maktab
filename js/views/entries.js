@@ -851,7 +851,7 @@ export function renderCriteria(el, ctx) {
         <div class="page-header">
           <div>
             <h1 class="page-title">Baholash mezonlari (26-AF buyruq)</h1>
-            <p class="page-desc">3 ta bo‘lim, ${IND.length} ta indikator, ijro intizomi va jami ${totalMax} ballik baholash tizimi.</p>
+            <p class="page-desc">3 ta bo‘lim, ${IND.length} ta indikator va ijro intizomi bo‘yicha cheklovsiz baholash tizimi.</p>
           </div>
           <div class="page-actions" style="display:flex;gap:8px;flex-wrap:wrap">
             ${ctx.me.role === 'teacher'
@@ -873,24 +873,17 @@ export function renderCriteria(el, ctx) {
 
         ${isDirector && critState.editing ? `
           <div class="card card-compact" style="border-color:var(--primary);background:var(--primary-soft)">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-              <div>
-                <div style="font-weight:700;font-size:14px;color:var(--primary)">Direktor boshqaruv rejimi faol</div>
-                <div style="font-size:12.5px;color:var(--text-2);margin-top:2px">Barcha sertifikatlar, tanlovlar, ko‘rsatkichlar va ijro intizomi ballarini o‘zgartirishingiz, yangi tur qo‘shishingiz yoki o‘chirishingiz mumkin.</div>
-              </div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-                <label style="font-size:12px;font-weight:600">A maks: <input type="number" step="1" min="0" class="input" id="sec-max-A" value="${Number(draft.sec.A[1])}" style="width:74px;display:inline-block;padding:4px 8px"></label>
-                <label style="font-size:12px;font-weight:600">B maks: <input type="number" step="1" min="0" class="input" id="sec-max-B" value="${Number(draft.sec.B[1])}" style="width:74px;display:inline-block;padding:4px 8px"></label>
-                <label style="font-size:12px;font-weight:600">C maks: <input type="number" step="1" min="0" class="input" id="sec-max-C" value="${Number(draft.sec.C[1])}" style="width:74px;display:inline-block;padding:4px 8px"></label>
-              </div>
+            <div>
+              <div style="font-weight:700;font-size:14px;color:var(--primary)">Direktor boshqaruv rejimi faol</div>
+              <div style="font-size:12.5px;color:var(--text-2);margin-top:2px">Barcha sertifikatlar, tanlovlar, ko‘rsatkichlar va ijro intizomi ballarini o‘zgartirishingiz, yangi tur qo‘shishingiz yoki o‘chirishingiz mumkin.</div>
             </div>
           </div>
         ` : ''}
 
         <div class="grid-3">
-          <div class="card card-compact"><span class="badge badge-primary">A bo‘lim · ${activeSec.A[1]} ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.A[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">1–7 indikatorlar · Salohiyat va metodika</div></div>
-          <div class="card card-compact"><span class="badge badge-success">B bo‘lim · ${activeSec.B[1]} ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.B[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">14–17 indikatorlar · Olimpiada va loyihalar</div></div>
-          <div class="card card-compact"><span class="badge badge-warning">C bo‘lim · ${activeSec.C[1]} ball</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.C[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">18–21 indikatorlar · O‘zlashtirish va faollik</div></div>
+          <div class="card card-compact"><span class="badge badge-primary">A bo‘lim</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.A[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">1–7 indikatorlar · Salohiyat va metodika</div></div>
+          <div class="card card-compact"><span class="badge badge-success">B bo‘lim</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.B[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">14–17 indikatorlar · Olimpiada va loyihalar</div></div>
+          <div class="card card-compact"><span class="badge badge-warning">C bo‘lim</span><div style="font-size:15px;font-weight:600;margin-top:8px">${esc(activeSec.C[0])}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">18–21 indikatorlar · O‘zlashtirish va faollik</div></div>
         </div>
 
         <div class="card">
@@ -1007,18 +1000,6 @@ export function renderCriteria(el, ctx) {
                 <span class="badge ${i.sec === 'A' ? 'badge-primary' : (i.sec === 'B' ? 'badge-success' : 'badge-warning')}">${i.sec}-${i.id}</span>
                 <h4 style="font-size:14.5px;font-weight:600;margin-top:6px">${esc(i.name)}</h4>
               </div>
-              ${critState.editing ? `
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-                  <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;cursor:pointer">
-                    <input type="checkbox" data-ind-uncap="${i.id}" ${curMax == null ? 'checked' : ''}> Cheksiz
-                  </label>
-                  ${curMax != null
-                    ? `<input type="number" step="0.5" min="0" class="input" data-ind-max="${i.id}" value="${Number(curMax)}" style="width:68px;padding:4px 6px;font-size:12.5px;text-align:right" title="Maksimal ball">`
-                    : `<span class="badge badge-primary" style="font-size:11px">Cheklanmagan</span>`}
-                </div>
-              ` : `
-                <span class="badge ${curMax != null ? 'badge-neutral' : 'badge-primary'}" style="font-weight:700">${curMax != null ? `Maks: ${curMax} ball` : 'Cheklanmagan'}</span>
-              `}
             </div>
             <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px">
               ${curTypes.map((t, tIdx) => critState.editing ? `

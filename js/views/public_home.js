@@ -44,7 +44,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
       <article class="card pub-ind-card glass-interactive stagger-item">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span class="badge badge-${tone}">${i.sec}-${i.id}</span>
-          <span style="font-size:12.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums">${i.max === null ? 'Cheklanmagan' : `Maks: ${i.max} ball`}</span>
+          <span style="font-size:12.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums">${(i.types || []).length} ta daraja</span>
         </div>
         <div style="font-size:14.5px;font-weight:650;color:var(--text);line-height:1.4">${esc(i.name)}</div>
         <div style="font-size:12px;color:var(--text-muted)">${(i.types || []).length} ta baholash darajasi · ${esc(i.doc)}</div>
@@ -122,7 +122,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             <div class="pub-hero-copy">
               <div class="pub-cinema-badge pub-text-mask">
                 ${icon('sparkles', 14)}
-                <span>${esc(badgeText)} · ${totalMax} ballik tizim</span>
+                <span>${esc(badgeText)} · Cheklovsiz reyting tizimi</span>
               </div>
               <h1 id="pub-hero-title" class="pub-hero-title pub-text-mask pub-text-mask-d1">${esc(heroTitle)}</h1>
               <p class="pub-hero-tagline pub-text-mask pub-text-mask-d2">${esc(tagline)}</p>
@@ -141,25 +141,25 @@ export async function renderPublicHome(root, { onOpenLogin }) {
             ${secVis.showHeroStats !== false ? `<div class="pub-hero-bento glass-frosted glass-specular glass-interactive" data-parallax="0.04">
               <div class="pub-bento-head">
                 <span class="badge badge-primary">Rasmiy ko‘rsatkichlar</span>
-                <span style="font-size:12px;color:var(--text-muted)">A (${SEC.A[1]}) · B (${SEC.B[1]}) · C (${SEC.C[1]})</span>
+                <span style="font-size:12px;color:var(--text-muted)">A · B · C bo‘limlar</span>
               </div>
 
               <div class="pub-ring-showcase">
                 ${segmentedScoreRingSvg({ a: SEC.A[1], b: SEC.B[1], c: SEC.C[1], total: totalMax, max: totalMax || 130, size: 84, stroke: 8 })}
                 <div style="min-width:0">
-                  <div style="font-size:13.5px;font-weight:700;color:var(--text)">26-AF ${totalMax} ballik tuzilma</div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--text)">26-AF reyting tuzilmasi</div>
                   <div style="font-size:12px;color:var(--text-muted);margin-top:3px;line-height:1.45">
-                    <span style="color:var(--sec-a);font-weight:600">A: ${SEC.A[1]}</span> ·
-                    <span style="color:var(--sec-b);font-weight:600">B: ${SEC.B[1]}</span> ·
-                    <span style="color:var(--sec-c);font-weight:600">C: ${SEC.C[1]}</span> ballik muvozanatli tizim
+                    <span style="color:var(--sec-a);font-weight:600">A: Salohiyat</span> ·
+                    <span style="color:var(--sec-b);font-weight:600">B: O‘quvchilar</span> ·
+                    <span style="color:var(--sec-c);font-weight:600">C: Faollik</span> — cheklovsiz ball tizimi
                   </div>
                 </div>
               </div>
 
               <div class="pub-stat-grid">
                 <div class="pub-stat-tile glass-interactive">
-                  <div class="pub-stat-val" data-count="${totalMax}">${totalMax}</div>
-                  <div class="pub-stat-lbl">Maksimal ball</div>
+                  <div class="pub-stat-val">∞</div>
+                  <div class="pub-stat-lbl">Cheklovsiz ball</div>
                 </div>
                 <div class="pub-stat-tile glass-interactive">
                   <div class="pub-stat-val" data-count="${stats.indicators_count || 15}">${stats.indicators_count || 15}</div>
@@ -239,9 +239,9 @@ export async function renderPublicHome(root, { onOpenLogin }) {
                 <p class="pub-section-desc">Bo‘limni tanlab, har bir mezonning maksimal balli va baholash darajalarini ko‘ring.</p>
               </div>
               <div class="liquid-control-group" id="pub-sec-tabs" role="tablist" aria-label="26-AF bo‘limlari">
-                <button type="button" class="seg-btn ${activeSec === 'A' ? 'active' : ''}" data-pub-sec="A">A · Salohiyat (${SEC.A[1]})</button>
-                <button type="button" class="seg-btn ${activeSec === 'B' ? 'active' : ''}" data-pub-sec="B">B · O‘quvchilar (${SEC.B[1]})</button>
-                <button type="button" class="seg-btn ${activeSec === 'C' ? 'active' : ''}" data-pub-sec="C">C · Faollik (${SEC.C[1]})</button>
+                <button type="button" class="seg-btn ${activeSec === 'A' ? 'active' : ''}" data-pub-sec="A">A · Salohiyat</button>
+                <button type="button" class="seg-btn ${activeSec === 'B' ? 'active' : ''}" data-pub-sec="B">B · O‘quvchilar</button>
+                <button type="button" class="seg-btn ${activeSec === 'C' ? 'active' : ''}" data-pub-sec="C">C · Faollik</button>
               </div>
             </div>
             <div class="pub-ind-grid" id="pub-ind-grid">
