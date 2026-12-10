@@ -3,6 +3,12 @@
   "appName": "Norin IM",
   "webDir": "dist",
   "server": {
-    "androidScheme": "https"
+    "url": "https://maktab-reyting.onrender.com",
+    "androidScheme": "https",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "appendUserAgent": "NorinIM-APK/2.1.2"
   }
 }

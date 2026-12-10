@@ -2,6 +2,7 @@ const { app, BrowserWindow, shell, dialog } = require('electron');
 const path = require('path');
 
 const LIVE_URL = 'https://maktab-reyting.onrender.com/';
+const VERSION_JSON_URL = 'https://maktab-reyting.onrender.com/version.json';
 const RELEASES_API = 'https://api.github.com/repos/omadify/Maktab/releases/latest';
 
 function isNewerVersion(latestTag, currentVer) {
@@ -14,28 +15,49 @@ function isNewerVersion(latestTag, currentVer) {
   return false;
 }
 
-async function checkForDesktopUpdate(win) {
+async function fetchLatestExeRelease() {
+  try {
+    const res = await fetch(VERSION_JSON_URL, {
+      cache: 'no-store',
+      headers: { 'User-Agent': 'Norin-IM-Desktop' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const tag = data?.tag || (data?.version ? `v${data.version}` : '');
+      const downloadUrl = data?.exeUrl || data?.releaseUrl;
+      if (tag && downloadUrl) return { tag, downloadUrl };
+    }
+  } catch {}
+
   try {
     const res = await fetch(RELEASES_API, {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Norin-IM-Desktop' }
     });
-    if (!res.ok) return;
+    if (!res.ok) return null;
     const rel = await res.json();
     const tag = rel?.tag_name || '';
-    if (!isNewerVersion(tag, app.getVersion())) return;
     const exeAsset = (rel.assets || []).find(a => /\.exe$/i.test(a.name));
     const downloadUrl = exeAsset?.browser_download_url || rel.html_url;
-    if (!downloadUrl) return;
+    return tag && downloadUrl ? { tag, downloadUrl } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function checkForDesktopUpdate(win) {
+  try {
+    const latest = await fetchLatestExeRelease();
+    if (!latest || !isNewerVersion(latest.tag, app.getVersion())) return;
     const { response } = await dialog.showMessageBox(win, {
       type: 'info',
       title: 'Yangi versiya mavjud',
-      message: `Norin IM ilovasining yangi versiyasi (${tag}) chiqdi!`,
+      message: `Norin IM ilovasining yangi versiyasi (${latest.tag}) chiqdi!`,
       detail: 'Yangilash tugmasini bossangiz, yangi o‘rnatish fayli (.exe) yuklab olinadi.',
       buttons: ['Yuklab olish', 'Keyinroq'],
       defaultId: 0,
       cancelId: 1
     });
-    if (response === 0) shell.openExternal(downloadUrl);
+    if (response === 0) shell.openExternal(latest.downloadUrl);
   } catch {}
 }
 

@@ -1177,9 +1177,13 @@ initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } })
   render();
 
   // Check for newer Android APK release once per session when running inside Capacitor APK
-  if (window.Capacitor?.isNativePlatform?.() && !sessionStorage.getItem('norin_apk_upd_checked')) {
+  const uaMatch = navigator.userAgent.match(/NorinIM-APK\/([\d.]+)/);
+  const isAndroidApk = Boolean(window.Capacitor?.isNativePlatform?.() || uaMatch);
+  if (isAndroidApk && !sessionStorage.getItem('norin_apk_upd_checked')) {
     sessionStorage.setItem('norin_apk_upd_checked', '1');
-    const BUNDLED_APP_VER = document.querySelector('meta[name="app-version"]')?.content || '2.1.1';
+    const INSTALLED_APK_VER = uaMatch
+      ? uaMatch[1]
+      : (document.querySelector('meta[name="app-version"]')?.content || '2.1.2');
     const isNewerVer = (latest, cur) => {
       const a = String(latest || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
       const b = String(cur || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1189,29 +1193,47 @@ initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } })
       }
       return false;
     };
-    fetch('https://api.github.com/repos/omadify/Maktab/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
-      .then(r => (r.ok ? r.json() : null))
-      .then(async rel => {
-        const apk = (rel?.assets || []).find(a => /\.apk$/i.test(a.name));
-        const tag = rel?.tag_name || '';
-        if (apk?.browser_download_url && isNewerVer(tag, BUNDLED_APP_VER)) {
-          const ok = await confirmDialog({
-            title: `Yangi Android ilova (${tag})`,
-            message: 'Norin IM ilovasining yangi versiyasi chiqdi. Yangi APK faylini yuklab olishni xohlaysizmi?',
-            confirmText: 'Yuklab olish',
-            cancelText: 'Keyinroq'
-          });
-          if (ok) {
-            const a = document.createElement('a');
-            a.href = apk.browser_download_url;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-          }
+    const fetchLatestApk = async () => {
+      try {
+        const res = await fetch('https://maktab-reyting.onrender.com/version.json', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          const tag = data?.tag || (data?.version ? `v${data.version}` : '');
+          if (tag && data?.apkUrl) return { tag, apkUrl: data.apkUrl };
         }
-      })
-      .catch(() => {});
+      } catch {}
+      try {
+        const res = await fetch('https://api.github.com/repos/omadify/Maktab/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (!res.ok) return null;
+        const rel = await res.json();
+        const apk = (rel?.assets || []).find(a => /\.apk$/i.test(a.name));
+        return rel?.tag_name && apk?.browser_download_url
+          ? { tag: rel.tag_name, apkUrl: apk.browser_download_url }
+          : null;
+      } catch {
+        return null;
+      }
+    };
+    fetchLatestApk().then(async latest => {
+      if (latest && isNewerVer(latest.tag, INSTALLED_APK_VER)) {
+        const ok = await confirmDialog({
+          title: `Yangi Android ilova (${latest.tag})`,
+          message: 'Norin IM ilovasining yangi versiyasi chiqdi. Yangi APK faylini yuklab olishni xohlaysizmi?',
+          confirmText: 'Yuklab olish',
+          cancelText: 'Keyinroq'
+        });
+        if (ok) {
+          const a = document.createElement('a');
+          a.href = latest.apkUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+      }
+    }).catch(() => {});
   }
 })();

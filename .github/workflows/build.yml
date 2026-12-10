@@ -95,17 +95,40 @@ jobs:
             console.log("Android version synced:", ver, "versionCode:", code);
           '
 
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Rename and stage APK artifact
+      - name: Configure permanent Release signing & build APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p release-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/Norin-IM-v${VERSION}.apk"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+            node -e '
+              const fs = require("fs");
+              const p = "android/app/build.gradle";
+              let g = fs.readFileSync(p, "utf8");
+              const signingBlock = `    signingConfigs {\n        release {\n            storeFile file("release.keystore")\n            storePassword System.getenv("ANDROID_KEYSTORE_PASS")\n            keyAlias System.getenv("ANDROID_KEY_ALIAS")\n            keyPassword System.getenv("ANDROID_KEY_PASS")\n            storeType "PKCS12"\n        }\n    }\n`;
+              if (!g.includes("signingConfigs")) {
+                g = g.replace(/buildTypes\s*\{/, signingBlock + "    buildTypes {");
+              }
+              g = g.replace(/buildTypes\s*\{\s*release\s*\{/, "buildTypes {\n        release {\n            signingConfig signingConfigs.release");
+              fs.writeFileSync(p, g);
+            '
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleRelease
+            cd ..
+            cp android/app/build/outputs/apk/release/app-release.apk "release-apk/Norin-IM-v${VERSION}.apk"
+          else
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleDebug
+            cd ..
+            cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/Norin-IM-v${VERSION}.apk"
+          fi
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
