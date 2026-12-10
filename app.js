@@ -1179,7 +1179,7 @@ initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } })
   // Check for newer Android APK release once per session when running inside Capacitor APK
   if (window.Capacitor?.isNativePlatform?.() && !sessionStorage.getItem('norin_apk_upd_checked')) {
     sessionStorage.setItem('norin_apk_upd_checked', '1');
-    const BUNDLED_APP_VER = '2.1.0';
+    const BUNDLED_APP_VER = document.querySelector('meta[name="app-version"]')?.content || '2.1.1';
     const isNewerVer = (latest, cur) => {
       const a = String(latest || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
       const b = String(cur || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1201,7 +1201,15 @@ initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } })
             confirmText: 'Yuklab olish',
             cancelText: 'Keyinroq'
           });
-          if (ok) window.open(apk.browser_download_url, '_blank', 'noopener');
+          if (ok) {
+            const a = document.createElement('a');
+            a.href = apk.browser_download_url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+          }
         }
       })
       .catch(() => {});

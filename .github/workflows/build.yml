@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-windows:
     name: Build Windows (.exe)
@@ -72,15 +75,74 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Cache Android debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: norin-im-android-debug-keystore-v1
+
+      - name: Sync Android versionName & versionCode from package.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const ver = require("./package.json").version || "2.1.1";
+            const [maj = 0, min = 0, pat = 0] = ver.split(".").map(n => parseInt(n, 10) || 0);
+            const code = maj * 10000 + min * 100 + pat;
+            let gradle = fs.readFileSync("android/app/build.gradle", "utf8");
+            gradle = gradle.replace(/versionCode\s+\d+/, "versionCode " + code);
+            gradle = gradle.replace(/versionName\s+"[^"]*"/, "versionName \"" + ver + "\"");
+            fs.writeFileSync("android/app/build.gradle", gradle);
+            console.log("Android version synced:", ver, "versionCode:", code);
+          '
+
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Rename and stage APK artifact
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/Norin-IM-v${VERSION}.apk"
+
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Norin-IM-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: release-apk/*.apk
           if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release (.exe & .apk)
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Windows EXE artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Norin-IM-Windows-EXE
+          path: release-assets
+          merge-multiple: true
+
+      - name: Download Android APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Norin-IM-Android-APK
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Norin IM ${TAG}" --notes "Norin IM ${TAG} — Windows (.exe) va Android (.apk) rasmiy o‘rnatish fayllari." --latest
+          fi
+          gh release upload "$TAG" release-assets/*.exe release-assets/*.apk --clobber
