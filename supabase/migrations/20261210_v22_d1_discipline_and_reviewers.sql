@@ -285,10 +285,8 @@ set config = jsonb_set(
 updated_at = now()
 where config ? 'discipline';
 
--- 6. Add missing D1 department reviewer accounts (Kadrlar bo‘limi, XIBDO‘, Kutubxona)
+-- 6. Add Kadrlar bo‘limi reviewer account (XIBDO‘ and Kutubxona can be added later with real staff names via Admin panel)
 insert into public.users (login, pw, pw_hash, name, subject, role, ranked, active, must_change, created)
 values
-  ('kadrlar', '', crypt('Kadrlar#2026', gen_salt('bf', 10)), 'Kadrlar bo‘limi', 'Kadrlar bo‘limi (D1)', 'reviewer', 0, 1, 1, extract(epoch from now())::bigint),
-  ('xibdo', '', crypt('Xibdo#2026', gen_salt('bf', 10)), 'XIBDO‘', 'Xo‘jalik ishlari (D1)', 'reviewer', 0, 1, 1, extract(epoch from now())::bigint),
-  ('kutubxona', '', crypt('Kutubxona#2026', gen_salt('bf', 10)), 'Kutubxona', 'Axborot-resurs markazi (D1)', 'reviewer', 0, 1, 1, extract(epoch from now())::bigint)
+  ('kadrlar', '', crypt('Kadrlar#2026', gen_salt('bf', 10)), 'Kadrlar bo‘limi', 'Kadrlar bo‘limi (D1)', 'reviewer', 0, 1, 1, extract(epoch from now())::bigint)
 on conflict (login) do nothing;
