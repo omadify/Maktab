@@ -88,7 +88,7 @@ export async function renderPublicHome(root, { onOpenLogin }) {
         <header class="pub-nav glass-nav glass-specular" id="pub-topbar">
           <div class="pub-nav-inner">
             <div class="brand-mark">
-              <div class="brand-logo">${icon('graduation-cap', 19)}</div>
+              <div class="brand-logo" style="background:#fff;padding:3px;border:1px solid var(--border)"><img src="assets/piima-logo.svg" alt="PIIMA" style="width:100%;height:100%;object-fit:contain;display:block"></div>
               <div class="brand-text">
                 <div class="brand-name">${esc(schoolName)}</div>
                 <div class="brand-sub">${esc(shortSub)}</div>

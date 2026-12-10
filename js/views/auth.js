@@ -23,8 +23,8 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
         </div>
 
         <div style="display:flex;align-items:center;gap:14px">
-          <div class="brand-logo" style="width:48px;height:48px;border-radius:14px">
-            ${icon('graduation-cap', 25)}
+          <div class="brand-logo" style="width:48px;height:48px;border-radius:14px;background:#fff;padding:5px;border:1px solid var(--border)">
+            <img src="assets/piima-logo.svg" alt="PIIMA" style="width:100%;height:100%;object-fit:contain;display:block">
           </div>
           <div>
             <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:var(--text)">Pedagoglar Reyting Platformasi</div>

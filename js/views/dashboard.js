@@ -140,7 +140,7 @@ function renderDirectorDashboard(el, ctx) {
         <div class="bento-card bento-focal glass-interactive glass-specular bento-col-8 stagger-item bento-focal-split">
           <div style="min-width:0">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-              <span class="badge badge-primary">${new Date().getMonth() >= 8 ? `${curYear}–${curYear + 1}` : `${curYear - 1}–${curYear}`} o‘quv yili</span>
+              <span class="badge badge-primary">${esc(SITE_CONFIG.brand?.academicYear || '2026–2027')} o‘quv yili</span>
               <span class="badge badge-neutral">26-AF · Cheklovsiz reyting</span>
               <span style="font-size:12px;color:var(--text-muted)">${lastSync ? formatDateTimeTashkent(lastSync) : 'Hozirgina'}</span>
             </div>

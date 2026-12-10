@@ -154,8 +154,7 @@ export function renderAdmin(el, ctx) {
 }
 
 async function renderArchiveYearTab(body, ctx) {
-  const now = new Date();
-  const defYear = now.getMonth() >= 8 ? `${now.getFullYear()}-${now.getFullYear() + 1}` : `${now.getFullYear() - 1}-${now.getFullYear()}`;
+  const defYear = '2026-2027';
   body.innerHTML = `
     <div class="stack-v">
       <div class="card">

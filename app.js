@@ -634,7 +634,7 @@ function renderAppShell() {
       <aside class="sidebar glass-nav glass-specular noprint" aria-label="Asosiy navigatsiya">
         <div class="sidebar-head">
           <div class="brand-mark">
-            <div class="brand-logo">${icon('graduation-cap', 18)}</div>
+            <div class="brand-logo" style="background:#fff;padding:3px;border:1px solid var(--border)"><img src="assets/piima-logo.svg" alt="PIIMA" style="width:100%;height:100%;object-fit:contain;display:block"></div>
             <div class="brand-text">
               <div class="brand-name">${esc(SITE_CONFIG.brand?.shortName || 'Norin IM')}</div>
               <div class="brand-sub">${esc(SITE_CONFIG.brand?.subLabel || 'Norin tuman maktabi')}</div>
