@@ -75,7 +75,7 @@ _STUDENT_CERT_TYPES_C = [
     ("Milliy sertifikat (o‘quvchi uchun) — A+", 4),
 ]
 
-# ---- 26-AF buyruq asosidagi 15 ta indikator (sertifikatlar cheklanmagan) ----
+# ---- 26-AF buyruq asosidagi indikatorlar (sertifikatlar cheklanmagan) ----
 _RAW_INDICATORS = [
     (1, "A", "Ilmiy daraja", None, "N.Meliboyeva", "Diplom, ilmiy daraja guvohnomasi", [("DSc / professor", 10), ("PhD / dotsent", 8), ("TOP–1000 OTM diplomi", 6)]),
     (2, "A", "Malaka toifasi", None, "N.Meliboyeva", "Attestatsiya guvohnomasi", [("Oliy toifa", 5), ("Birinchi toifa", 4), ("Ikkinchi toifa", 3)]),
@@ -84,6 +84,8 @@ _RAW_INDICATORS = [
     (5, "A", "Malaka oshirish va stajirovka", None, "N.Meliboyeva", "Sertifikat, buyruq, QR-kodli hujjat", [("Stajirovka", 3), ("Malaka oshirish kursi", 2)]),
     (6, "A", "Pedagog tanlovlari", None, "D.Rasulova", "Diplom, buyruq", [("Xalqaro g‘olib", 5), ("Respublika g‘olibi", 4), ("Viloyat g‘olibi", 2), ("Pedagog sifatida ishtirok", 1)]),
     (7, "A", "Metodik va mualliflik ishlari", None, "D.Rasulova", "Qo‘llanma, maqola, videodars, fan kengashi qarori", [("Metodik qo‘llanma", 4), ("Ilmiy maqola", 2), ("Videodars", 2), ("Ommalashtirilgan tajriba", 2)]),
+    (8, "A", "Metodik va ilmiy ish", None, "D.Rasulova", "Ochiq dars bayonnomasi, qo‘llanma, maqola, tajriba almashish hujjati", [("Ochiq darslar", 20), ("Qo‘llanma va maqolalar", 20), ("Tajriba almashish", 20)]),
+    (9, "A", "Fan bo‘yicha faollik", None, "D.Rasulova, S.Murodov", "To‘garak rejasi, loyiha hujjati, ustoz-shogird bayonnomasi", [("To‘garaklar", 10), ("Loyihalar", 10), ("Ustoz-shogird ishi", 10)]),
     (14, "B", "Olimpiada va tanlov g‘oliblari (o‘quvchi)", None, "D.Rasulova, S.Murodov", "Diplom, buyruq", [("Xalqaro g‘olib", 5), ("Respublika g‘olibi", 3), ("Viloyat g‘olibi", 2), ("Ishtirokchi", 1)]),
     (15, "B", "O‘quvchilar sertifikatlari", None, "S.Murodov, D.Rasulova", "IELTS, CEFR, SAT, milliy sertifikat", _STUDENT_CERT_TYPES_B),
     (16, "B", "STEAM, StartUp, ilmiy loyihalar", None, "S.Murodov, D.Rasulova", "Loyiha, patent, grant, diplom", [("Tanlov g‘olibi", 5), ("Loyiha ishtiroki", 2)]),

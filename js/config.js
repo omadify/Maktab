@@ -74,6 +74,8 @@ const _I = [
   [5, 'A', 'Malaka oshirish va stajirovka', null, ['N.Meliboyeva'], 'Sertifikat, buyruq, QR-kodli hujjat', [['Stajirovka', 3], ['Malaka oshirish kursi', 2]]],
   [6, 'A', 'Pedagog tanlovlari', null, ['D.Rasulova'], 'Diplom, buyruq', [['Xalqaro g‘olib', 5], ['Respublika g‘olibi', 4], ['Viloyat g‘olibi', 2], ['Pedagog sifatida ishtirok', 1]]],
   [7, 'A', 'Metodik va mualliflik ishlari', null, ['D.Rasulova'], 'Qo‘llanma, maqola, videodars, fan kengashi qarori', [['Metodik qo‘llanma', 4], ['Ilmiy maqola', 2], ['Videodars', 2], ['Ommalashtirilgan tajriba', 2]]],
+  [8, 'A', 'Metodik va ilmiy ish', null, ['D.Rasulova'], 'Ochiq dars bayonnomasi, qo‘llanma, maqola, tajriba almashish hujjati', [['Ochiq darslar', 20], ['Qo‘llanma va maqolalar', 20], ['Tajriba almashish', 20]]],
+  [9, 'A', 'Fan bo‘yicha faollik', null, ['D.Rasulova', 'S.Murodov'], 'To‘garak rejasi, loyiha hujjati, ustoz-shogird bayonnomasi', [['To‘garaklar', 10], ['Loyihalar', 10], ['Ustoz-shogird ishi', 10]]],
   [14, 'B', 'Olimpiada va tanlov g‘oliblari (o‘quvchi)', null, ['D.Rasulova', 'S.Murodov'], 'Diplom, buyruq', [['Xalqaro g‘olib', 5], ['Respublika g‘olibi', 3], ['Viloyat g‘olibi', 2], ['Ishtirokchi', 1]]],
   [15, 'B', 'O‘quvchilar sertifikatlari', null, ['S.Murodov', 'D.Rasulova'], 'IELTS, CEFR, SAT, milliy sertifikat', STUDENT_CERT_TYPES_B],
   [16, 'B', 'STEAM, StartUp, ilmiy loyihalar', null, ['S.Murodov', 'D.Rasulova'], 'Loyiha, patent, grant, diplom', [['Tanlov g‘olibi', 5], ['Loyiha ishtiroki', 2]]],

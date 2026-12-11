@@ -707,7 +707,7 @@ function renderProfileOverview(body, k, approvedEntries, canViewPrivate, user) {
 
       <div class="card">
         <div class="card-header">
-          <div><h3 class="card-title">15 ta indikator bo‘yicha natijalar</h3><p class="card-subtitle">Tasdiqlangan (${approvedEntries.length} ta yutuq) natijalar kesimi</p></div>
+          <div><h3 class="card-title">${IND.length} ta indikator bo‘yicha natijalar</h3><p class="card-subtitle">Tasdiqlangan (${approvedEntries.length} ta yutuq) natijalar kesimi</p></div>
         </div>
         <div class="table-wrap">
           <table class="data-table">

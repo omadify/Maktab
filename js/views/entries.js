@@ -609,7 +609,7 @@ export function renderReviews(el, ctx) {
           <h1 class="page-title">Tasdiqlash markazi</h1>
           <p class="page-desc">
             ${isDirector
-              ? 'Maktab direktori sifatida barcha 15 ta indikator bo‘yicha arizalarni ko‘rib chiqish.'
+              ? `Maktab direktori sifatida barcha ${IND.length} ta indikator bo‘yicha arizalarni ko‘rib chiqish.`
               : `Mas’ul ekspert (${esc(me.name)}) ga biriktirilgan mezonlar navbati.`}
           </p>
         </div>

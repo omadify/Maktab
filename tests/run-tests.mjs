@@ -35,8 +35,8 @@ async function test(name, fn) {
 }
 
 // 1. Rating Engine & 26-AF Decree Compliance (Absolute Functional Preservation)
-await test('26-AF schema has 15 uncapped indicators', () => {
-  assert.equal(IND.length, 15);
+await test('26-AF schema has 17 uncapped indicators', () => {
+  assert.equal(IND.length, 17);
   for (const ind of IND) {
     assert.equal(ind.max, null, `Indicator ${ind.id} must be uncapped`);
   }
@@ -53,6 +53,13 @@ await test('calcAuthoritativePts validates indicator, type, qty and leaves all i
   assert.equal(calcAuthoritativePts(3, 'Ingliz tili (CEFR) — B1', 2), 4);
   assert.equal(calcAuthoritativePts(3, 'Ingliz tili (CEFR) — C1', 2), 10);
   assert.equal(calcAuthoritativePts(3, 'Ingliz tili (CEFR) — C2', 1), null);
+  // Pedagogik faoliyat (A-8 & A-9)
+  assert.equal(calcAuthoritativePts(8, 'Ochiq darslar', 1), 20);
+  assert.equal(calcAuthoritativePts(8, 'Qo‘llanma va maqolalar', 2), 40);
+  assert.equal(calcAuthoritativePts(8, 'Tajriba almashish', 1), 20);
+  assert.equal(calcAuthoritativePts(9, 'To‘garaklar', 1), 10);
+  assert.equal(calcAuthoritativePts(9, 'Loyihalar', 1), 10);
+  assert.equal(calcAuthoritativePts(9, 'Ustoz-shogird ishi', 2), 20);
   // Student certificates: unified Milliy (C..A+) & CEFR (B1..C1), uncapped
   assert.equal(calcAuthoritativePts(15, 'Milliy sertifikat (C)', 1), 0.5);
   assert.equal(calcAuthoritativePts(15, 'Milliy sertifikat (A+)', 5), 15);

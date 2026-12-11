@@ -1,5 +1,6 @@
 // Owner Studio — Stealth Super-Admin Full No-Code Site & Platform Manager
 import {
+  IND,
   ACCENT_PRESETS,
   exportSiteConfig,
   applySiteConfig,
@@ -168,7 +169,7 @@ export function renderOwnerStudio(el, ctx) {
       const pubToggles = [
         ['showHeroStats', 'Hero statistik kartalari va doiraviy diagramma'],
         ['showPillars', 'Baholashning 3 asosiy ustuni (A / B / C)'],
-        ['showExplorer', 'Interaktiv mezonlar katalogi (15 ta indikator)'],
+        ['showExplorer', `Interaktiv mezonlar katalogi (${IND.length} ta indikator)`],
         ['showProcess', '4 bosqichli shaffof baholash jarayoni'],
         ['showFaq', 'Ko‘p beriladigan savollar (FAQ)'],
         ['showAnnouncements', 'Ochiq e’lonlar bo‘limi'],
