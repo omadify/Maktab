@@ -653,7 +653,7 @@ function renderTeacherDashboard(el, ctx) {
         <div class="stack-v">
           <div class="card card-compact">
             <div class="card-header" style="margin-bottom:10px">
-              <div><h3 class="card-title">Rivojlanish imkoniyatlari</h3><p class="card-subtitle">Ball to‘plash mumkin bo‘lgan mezonlar</p></div>
+              <div><h3 class="card-title">Tavsiya etilgan mezonlar</h3><p class="card-subtitle">Ball to‘plash mumkin bo‘lgan mezonlar</p></div>
             </div>
             ${opportunities.length === 0
               ? `<p style="margin:0;font-size:13px;color:var(--success)">Barcha mezonlar bo‘yicha natijalar kiritilgan!</p>`

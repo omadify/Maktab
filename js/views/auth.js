@@ -63,8 +63,8 @@ export function renderLogin(root, { onLoginSuccess, onBackHome = null }) {
           <div class="auth-glass-tile glass-interactive">
             <div class="kpi-icon warning">${icon('target', 17)}</div>
             <div>
-              <div style="font-size:13.5px;font-weight:600;color:var(--text)">Rivojlanish va murojaatlar</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Shaxsiy rivojlanish rejasi, faoliyat tarixi va apellyatsiya markazi.</div>
+              <div style="font-size:13.5px;font-weight:600;color:var(--text)">Murojaatlar va e’lonlar</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Maktab e’lonlari, faoliyat tarixi va apellyatsiya markazi.</div>
             </div>
           </div>
 

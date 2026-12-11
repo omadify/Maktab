@@ -1126,16 +1126,25 @@ initThemeListener(() => { if (ME) { IS_BACKGROUND_REFRESH = true; render(); } })
 initScriptEngine();
 
 (async function init() {
-  try {
-    const cachedSite = localStorage.getItem('norin_site_config_v1');
-    if (cachedSite) applySiteConfig(JSON.parse(cachedSite));
-    const cachedScore = localStorage.getItem('norin_scoring_config_v1');
-    if (cachedScore) applyScoringConfig(JSON.parse(cachedScore));
-  } catch {}
+  if (!isDemoMode()) {
+    try {
+      const cachedSite = localStorage.getItem('norin_site_config_v2');
+      if (cachedSite) applySiteConfig(JSON.parse(cachedSite));
+      const cachedScore = localStorage.getItem('norin_scoring_config_v1');
+      if (cachedScore) applyScoringConfig(JSON.parse(cachedScore));
+    } catch {}
+  }
   Promise.all([
     api.fetchSiteConfig().then(c => { if (c) applySiteConfig(c); }).catch(() => {}),
     api.fetchScoringConfig().then(c => { if (c) applyScoringConfig(c); }).catch(() => {})
-  ]).then(() => { if (!ME && PUBLIC_VIEW === 'home') render(); });
+  ]).then(() => {
+    if (ME) {
+      IS_BACKGROUND_REFRESH = true;
+      render();
+    } else if (PUBLIC_VIEW === 'home') {
+      render();
+    }
+  });
 
   const applyHashRoute = () => {
     const raw = (window.location.hash || '').replace(/^#/, '');

@@ -1092,7 +1092,9 @@ export function renderSettings(el, ctx) {
     const rows = [
       { key: 'reviews', title: 'Yutuqlar tasdiqlanishi va rad etilishi', desc: 'Arizalaringiz bo‘yicha ekspert qarori chiqqanda bildirishnoma olish' },
       { key: 'appeals', title: 'Murojaatlar va apellyatsiya javoblari', desc: 'Murojaatingizga javob yoki holat o‘zgarishi kelganda xabar berish' },
-      { key: 'goals', title: 'Rivojlanish rejasi muddatlari', desc: 'Shaxsiy maqsadlaringiz muddati 7 kun ichida yaqinlashganda eslatma' },
+      ...(SITE_CONFIG.modules?.dev_plan !== false
+        ? [{ key: 'goals', title: 'Rivojlanish rejasi muddatlari', desc: 'Shaxsiy maqsadlaringiz muddati 7 kun ichida yaqinlashganda eslatma' }]
+        : []),
       { key: 'deadlines', title: 'Rasmiy hisobot muddatlari (20 va 25-sana)', desc: 'Har oylik hujjat topshirish va yakuniy hisobot eslatmalari' }
     ];
     pane.innerHTML = `

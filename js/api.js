@@ -1007,7 +1007,7 @@ export const api = {
      DYNAMIC SITE CONFIG (Owner No-Code Studio)
      ======================================================================== */
   async fetchSiteConfig() {
-    const localKey = 'norin_site_config_v1';
+    const localKey = 'norin_site_config_v2';
     const readLocal = () => {
       try {
         const raw = localStorage.getItem(localKey);
@@ -1033,7 +1033,7 @@ export const api = {
   },
 
   async saveSiteConfig(cfg) {
-    const localKey = 'norin_site_config_v1';
+    const localKey = 'norin_site_config_v2';
     try { localStorage.setItem(localKey, JSON.stringify(cfg)); } catch {}
     if (isDemoMode()) return { ok: true, local: true };
     const token = getSessionToken();

@@ -1,5 +1,5 @@
 // Global Command Palette (Ctrl/Cmd+K + Keyboard Nav) & Real Notification Center V6
-import { IND, IMAP, getDeadlines, getRanking } from './config.js';
+import { IND, IMAP, SITE_CONFIG, getDeadlines, getRanking } from './config.js';
 import { api } from './api.js';
 import { icon } from './icons.js';
 import { esc, openModal, closeModal, avatarHtml, formatDateTimeTashkent } from './ui.js';
@@ -114,7 +114,7 @@ export function buildNotifications(ctx) {
   }
 
   // 5. Personal development goal upcoming deadlines (real user goals within 7 days)
-  if (prefs.goals !== false && Array.isArray(devGoals) && devGoals.length > 0) {
+  if (SITE_CONFIG.modules?.dev_plan !== false && prefs.goals !== false && Array.isArray(devGoals) && devGoals.length > 0) {
     const nowMs = Date.now();
     for (const g of devGoals) {
       if (g.status !== 'active' || !g.target_date) continue;
