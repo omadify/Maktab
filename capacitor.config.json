@@ -9,7 +9,7 @@
     "errorPath": "offline.html"
   },
   "android": {
-    "appendUserAgent": "NorinIM-APK/2.1.4",
+    "appendUserAgent": "NorinIM-APK/2.1.5",
     "backgroundColor": "#0f172a"
   }
 }

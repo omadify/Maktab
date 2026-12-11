@@ -226,10 +226,12 @@ await test('All V10 ES modules, assets, emoji-free UI, and non-blocking dialogs 
 });
 
 // 5. SQL V4 + V6 Migration Checks
-await test('SQL V4 & V6 migrations contain all 15 indicators, security tables, and V6 module RPCs', () => {
+await test('SQL V4, V6 & V26 migrations contain all 17 indicators, security tables, and V6 module RPCs', () => {
   const sqlV4 = fs.readFileSync('supabase/migrations/20261127_v4_security_monitoring.sql', 'utf8');
+  const sqlV26 = fs.readFileSync('supabase/migrations/20261211_v26_pedagogik_faoliyat_a8_a9.sql', 'utf8');
+  const combinedIndSql = `${sqlV4}\n${sqlV26}`;
   for (const ind of IND) {
-    assert.ok(sqlV4.includes(`when ${ind.id} then`), `Missing indicator ${ind.id} in SQL calc_authoritative_pts`);
+    assert.ok(combinedIndSql.includes(`when ${ind.id} then`), `Missing indicator ${ind.id} in SQL calc_authoritative_pts`);
   }
   for (const tbl of ['user_sessions', 'login_history', 'activity_logs', 'user_presence', 'notifications']) {
     assert.ok(sqlV4.includes(`public.${tbl}`), `Missing table ${tbl} in V4 SQL migration`);
@@ -302,13 +304,13 @@ await test('Golden 26-AF edge cases: zero, exact cap, above cap, uncapped certs,
   assert.equal(zero.C, 0);
   assert.equal(zero.T, 0);
 
-  // Uncapped sums across all 15 indicators
+  // Uncapped sums across all 17 indicators
   const allRows = IND.map(i => ({ ind: i.id, status: 'approved', pts: 10 }));
   const fullUncapped = calcScores(allRows);
-  assert.equal(fullUncapped.A, 70);
+  assert.equal(fullUncapped.A, 90);
   assert.equal(fullUncapped.B, 40);
   assert.equal(fullUncapped.C, 40);
-  assert.equal(fullUncapped.T, 150);
+  assert.equal(fullUncapped.T, 170);
 
   // High values never cap on any indicator
   const overRows = [
