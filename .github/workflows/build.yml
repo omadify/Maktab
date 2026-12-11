@@ -27,8 +27,11 @@ jobs:
           node scripts/build-public.mjs
           node tests/run-tests.mjs
 
-      - name: Install Electron & electron-builder
-        run: npm install --no-save electron electron-builder
+      - name: Install Electron, electron-builder & sharp
+        run: npm install --no-save electron electron-builder sharp
+
+      - name: Generate Windows EXE icons (PIIMA)
+        run: node scripts/generate-app-icons.mjs
 
       - name: Package Windows EXE (NSIS Installer)
         run: npx electron-builder --win nsis --publish never
@@ -67,13 +70,18 @@ jobs:
       - name: Build web bundle
         run: node scripts/build-public.mjs
 
-      - name: Install Capacitor 6
-        run: npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+      - name: Install Capacitor 6 & asset generator
+        run: npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets sharp
 
       - name: Add and sync Android project
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Generate Android PIIMA launcher & splash icons
+        run: |
+          node scripts/generate-app-icons.mjs
+          npx @capacitor/assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff' --splashBackgroundColor '#0f172a' --splashBackgroundColorDark '#0f172a'
 
       - name: Cache Android debug keystore
         uses: actions/cache@v4

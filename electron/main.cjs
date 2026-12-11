@@ -1,5 +1,9 @@
 const { app, BrowserWindow, shell, dialog } = require('electron');
+const fs = require('fs');
 const path = require('path');
+
+const ICON_PATH = path.join(__dirname, '..', 'build', 'icon.png');
+const APP_ICON = fs.existsSync(ICON_PATH) ? ICON_PATH : undefined;
 
 const LIVE_URL = 'https://maktab-reyting.onrender.com/';
 const VERSION_JSON_URL = 'https://maktab-reyting.onrender.com/version.json';
@@ -74,6 +78,7 @@ function createWindow() {
     transparent: false,
     alwaysOnTop: true,
     backgroundColor: '#0f172a',
+    ...(APP_ICON ? { icon: APP_ICON } : {}),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -89,6 +94,7 @@ function createWindow() {
     minHeight: 640,
     show: false,
     backgroundColor: '#0f172a',
+    ...(APP_ICON ? { icon: APP_ICON } : {}),
     title: 'Norin IM — Pedagog Reyting',
     autoHideMenuBar: true,
     webPreferences: {

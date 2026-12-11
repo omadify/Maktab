@@ -6,5 +6,7 @@ dist/
 node_modules/
 release/
 android/
+build/
+resources/
 .env
 *.db
